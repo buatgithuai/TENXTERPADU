@@ -1138,6 +1138,14 @@ window.tenxEnsureChart = function(){
 #financeApp .kgai-spin{display:inline-block;width:13px;height:13px;border:2px solid var(--line);border-top-color:var(--navy);border-radius:50%;animation:kgaispin .8s linear infinite;vertical-align:-2px;margin-right:6px;}
 @keyframes kgaispin{to{transform:rotate(360deg);}}
 
+/* ---- Export laporan keuangan (PDF & Excel) ---- */
+#financeApp .kg-export{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;background:#fff;border:1.5px solid var(--line);border-left:4px solid var(--yellow);border-radius:12px;padding:12px 16px;margin-bottom:18px;}
+#financeApp .kg-export .kx-txt{display:flex;flex-direction:column;gap:3px;font-size:12px;color:var(--muted);line-height:1.4;min-width:0;flex:1 1 240px;}
+#financeApp .kg-export .kx-txt b{font-size:14px;color:var(--navy);}
+#financeApp .kg-export .kx-btns{display:flex;gap:8px;flex-wrap:wrap;}
+#financeApp .kg-export .btn[disabled]{opacity:.6;cursor:wait;}
+@media(max-width:520px){#financeApp .kg-export .kx-btns{width:100%;}#financeApp .kg-export .kx-btns .btn{flex:1;}}
+
 /* ---- Hide/show + Asisten chat ---- */
 #financeApp .kgai-collapsed .kgai-body,#financeApp .kgai-collapsed .kgai-opts{display:none;}
 #financeApp .kgai-collapsed .kgai-head{margin-bottom:0;}
@@ -2725,6 +2733,14 @@ body.tx-track #trackApp{display:block !important;}
         <button data-p="tahun_ini" onclick="setKgLabaPeriod('tahun_ini')">Tahun Ini</button>
         <button data-p="semua" onclick="setKgLabaPeriod('semua')">Semua Waktu</button>
         <input type="month" id="kgLabaMonth" onchange="setKgLabaPeriod('pilih')" title="Pilih bulan tertentu">
+      </div>
+
+      <div class="kg-export">
+        <div class="kx-txt"><b>📑 Laporan Keuangan Otomatis</b><span id="kgExportInfo">Laba rugi, rincian per bulan, pemasukan, pengeluaran &amp; piutang — sesuai periode yang dipilih.</span></div>
+        <div class="kx-btns">
+          <button class="btn small gold" onclick="kgExportPdf(this)">⬇ Unduh PDF</button>
+          <button class="btn small" onclick="kgExportXlsx(this)">⬇ Unduh Excel</button>
+        </div>
       </div>
 
       <div class="kg-summary" id="kgLabaSummary"></div>
@@ -5903,6 +5919,7 @@ function renderKgLaba(){
   if(!document.getElementById('kgLabaSummary')) return;
   if(document.getElementById('financeApp').style.display==='none') return;   // hemat render saat halaman tidak dibuka
   const L = kgComputeLaba();
+  try{ kgExportInfoUpdate(L); }catch(e){}
   const isLoss = L.net < 0;
 
   document.getElementById('kgLabaSummary').innerHTML = `
@@ -6487,6 +6504,416 @@ function kgAiExport(){
   XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(rows.length ? rows : [{Info:'Tidak ada nota di bulan ini'}]), 'Margin per Nota');
   XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(kgAi.insights.map(i=>({Temuan:i.title, Penjelasan:i.text}))), 'Analisis Omset');
   XLSX.writeFile(wb, 'Analisis-Margin-Nota-'+kgAi.month+'.xlsx');
+}
+
+/* =====================================================================
+   ===================== FINANCE: EXPORT LAPORAN KEUANGAN (PDF & EXCEL) =====================
+   Satu klik -> laporan lengkap sesuai periode yang sedang dipilih di halaman Finance:
+   Laba/Rugi, rincian per bulan, daftar pemasukan, daftar pengeluaran, dan piutang nota.
+   Semua angka diambil dari data yang sama dengan dashboard (tidak perlu susun manual).
+   ===================================================================== */
+function kgExportInfoUpdate(L){
+  const el = document.getElementById('kgExportInfo');
+  if(el) el.textContent = 'Laba rugi, rincian per bulan, pemasukan, pengeluaran & piutang — periode: ' + L.label;
+}
+/* Font standar PDF hanya mendukung karakter Latin: bersihkan emoji / simbol aneh */
+function kgSafe(s){
+  return String(s==null ? '' : s)
+    .replace(/[\u2013\u2014\u2212]/g,'-').replace(/[\u2018\u2019]/g,"'").replace(/[\u201C\u201D]/g,'"')
+    .replace(/[^\x20-\x7E\u00A0-\u00FF]/g,'').replace(/\s+/g,' ').trim();
+}
+function kgNum(n){
+  n = Math.round(Number(n)||0);
+  return (n<0 ? '-' : '') + Math.abs(n).toLocaleString('id-ID');
+}
+function kgDmy(s){ return (s && s.length>=10) ? s.slice(8,10)+'/'+s.slice(5,7)+'/'+s.slice(0,4) : (s||'-'); }
+function kgPrintStamp(d){
+  const b = ['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
+  return d.getDate()+' '+b[d.getMonth()]+' '+d.getFullYear()+', '+String(d.getHours()).padStart(2,'0')+'.'+String(d.getMinutes()).padStart(2,'0');
+}
+function kgRepFileName(R, ext){
+  return 'Laporan-Keuangan-TENX-' + R.label.replace(/[^A-Za-z0-9]+/g,'-').replace(/^-|-$/g,'') + '.' + ext;
+}
+function kgDownloadBlob(blob, name){
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = name;
+  document.body.appendChild(a); a.click(); document.body.removeChild(a);
+  setTimeout(()=>URL.revokeObjectURL(url), 4000);
+}
+
+/* Kumpulkan semua data laporan untuk periode terpilih */
+function kgRepData(){
+  const f = kgLabaFilter();
+  const L = kgComputeLaba();
+
+  const incomeRows = [];
+  combinedTransactions().forEach(t=>{
+    (t.entries||[]).forEach(e=>{
+      if(!(e.date && e.amount>0 && f.fn(e.date))) return;
+      const manual = t.type==='manual';
+      incomeRows.push({
+        date: e.date,
+        type: manual ? 'Manual' : 'Nota',
+        no: manual ? '-' : '#'+t.id,
+        cust: manual ? ((t.custName && t.custName!=='-') ? t.custName : ((t.raw && t.raw.desc) || 'Transaksi manual')) : (t.custName || '-'),
+        amount: e.amount
+      });
+    });
+  });
+  incomeRows.sort((a,b)=> a.date.localeCompare(b.date) || a.no.localeCompare(b.no));
+
+  const expRows = L.exps.slice()
+    .sort((a,b)=> (a.date||'').localeCompare(b.date||'') || (a.createdAt||'').localeCompare(b.createdAt||''))
+    .map(x=>({
+      date: x.date,
+      desc: x.desc || x.category || 'Pengeluaran',
+      cat: x.category || '-',
+      grp: x.group==='hpp' ? 'HPP' : 'Operasional',
+      inv: kgExpInvList(x).map(n=>'#'+n).join(', '),
+      amount: Number(x.amount)||0
+    }));
+
+  /* Piutang = nota yang belum lunas per hari ini (semua periode) */
+  const piutang = invoicesCache
+    .map(inv=>({
+      no: '#'+inv.invNo, cust: inv.custName || '-',
+      date: inv.invDate || (inv.createdAt||'').slice(0,10),
+      total: Number(inv.total||0), paid: Number(inv.totalDibayar||0)
+    }))
+    .map(p=>({...p, sisa: p.total - p.paid}))
+    .filter(p=>p.sisa>0)
+    .sort((a,b)=> (a.date||'').localeCompare(b.date||''));
+
+  const catSum = grp=>{
+    const o = {};
+    L.exps.filter(x=>x.group===grp).forEach(x=>{ const c=x.category||'Lainnya'; o[c]=(o[c]||0)+(Number(x.amount)||0); });
+    return Object.entries(o).sort((a,b)=>b[1]-a[1]);
+  };
+
+  return { L, label:L.label, incomeRows, expRows, piutang, bep:kgBepCalc(L),
+           hppCats:catSum('hpp'), opsCats:catSum('ops'), now:new Date() };
+}
+function kgRepHasData(R){ return !!(R.incomeRows.length || R.expRows.length || R.L.monthRows.length); }
+
+/* ===================== PDF ===================== */
+function kgBuildPdf(R){
+  const { jsPDF } = window.jspdf;
+  const L = R.L;
+  const pdf = new jsPDF({orientation:'portrait', unit:'mm', format:'a4'});
+  const W=210, H=297, M=14, CW=W-M*2, BOT=H-17;
+  const NAVY=[21,36,82], GOLD=[245,197,24], GREEN=[31,157,85], RUST=[179,68,31], MUTED=[107,114,128], LINE=[227,230,238], BG=[238,241,248], INK=[26,26,26];
+  let y = 0;
+  const T = (s,x,yy,o)=> pdf.text(kgSafe(s), x, yy, o);
+  const color = c=> pdf.setTextColor(c[0],c[1],c[2]);
+  const ensure = h=>{ if(y+h>BOT){ pdf.addPage(); y=M; } };
+
+  /* --- Kop --- */
+  pdf.setFillColor(...NAVY); pdf.rect(0,0,W,30,'F');
+  pdf.setFillColor(...GOLD); pdf.rect(0,30,W,1.6,'F');
+  pdf.setFont('helvetica','bold'); pdf.setFontSize(19); pdf.setTextColor(255,255,255); T('TENX APPAREL', M, 14);
+  pdf.setFontSize(10.5); color(GOLD); T('LAPORAN KEUANGAN', M, 21.5);
+  pdf.setFont('helvetica','normal'); pdf.setFontSize(8.5); pdf.setTextColor(198,208,236);
+  T('Periode: ' + R.label, W-M, 13, {align:'right'});
+  T('Dicetak: ' + kgPrintStamp(R.now), W-M, 18.5, {align:'right'});
+  T('Pemasukan dihitung dari uang yang sudah masuk (DP & pelunasan)', W-M, 24, {align:'right'});
+  y = 40;
+
+  /* --- Kartu ringkasan --- */
+  const kp = [
+    ['PEMASUKAN', L.income, GREEN],
+    ['TOTAL PENGELUARAN', L.expense, RUST],
+    ['UNTUNG KOTOR', L.gross, L.gross<0 ? RUST : NAVY],
+    [L.net<0 ? 'RUGI BERSIH' : 'UNTUNG BERSIH', L.net, L.net<0 ? RUST : GREEN]
+  ];
+  const bw = (CW-9)/4;
+  kp.forEach((k,i)=>{
+    const x = M + i*(bw+3);
+    pdf.setFillColor(...BG); pdf.roundedRect(x, y, bw, 21, 2, 2, 'F');
+    pdf.setFillColor(...k[2]); pdf.rect(x, y, bw, 1.2, 'F');
+    pdf.setFont('helvetica','bold'); pdf.setFontSize(6.5); color(MUTED); T(k[0], x+3, y+7);
+    pdf.setFontSize(10.5); color(k[2]); T(kgRp(k[1]), x+3, y+14.5);
+  });
+  y += 21 + 5;
+  pdf.setFont('helvetica','normal'); pdf.setFontSize(8.5); color(MUTED);
+  T('Margin kotor ' + kgPctTxt(L.grossPct) + '   |   Margin bersih ' + kgPctTxt(L.netPct) + '   |   Rata-rata margin bersih / bulan ' + kgPctTxt(L.avgNetPct), M, y);
+  y += 2;
+
+  /* --- Helper section / baris laporan / tabel --- */
+  const section = title=>{
+    ensure(24); y += 6;
+    pdf.setFont('helvetica','bold'); pdf.setFontSize(11); color(NAVY); T(title, M, y);
+    y += 2;
+    pdf.setLineWidth(0.7); pdf.setDrawColor(...GOLD); pdf.line(M, y, M+22, y);
+    pdf.setLineWidth(0.2); pdf.setDrawColor(...LINE); pdf.line(M+22, y, M+CW, y);
+    y += 5.5;
+  };
+  const srow = (label, val, o)=>{
+    o = o || {};
+    const h = o.sub ? 5.4 : 7.2;
+    ensure(h+1);
+    if(o.shade){ pdf.setFillColor(...BG); pdf.rect(M, y-4.8, CW, h, 'F'); }
+    pdf.setFont('helvetica', o.bold ? 'bold' : 'normal');
+    pdf.setFontSize(o.sub ? 8.5 : 9.5);
+    color(o.color || (o.sub ? MUTED : INK));
+    T(label, M + (o.sub ? 7 : 2), y);
+    if(val!=='' && val!==null) T(val, M+CW-2, y, {align:'right'});
+    if(!o.shade){ pdf.setDrawColor(...LINE); pdf.setLineWidth(0.15); pdf.line(M, y+1.9, M+CW, y+1.9); }
+    y += h;
+  };
+  const empty = msg=>{
+    ensure(10); pdf.setFont('helvetica','italic'); pdf.setFontSize(9); color(MUTED); T(msg, M+2, y); y += 8;
+  };
+  const note = msg=>{
+    ensure(8); pdf.setFont('helvetica','normal'); pdf.setFontSize(7.8); color(MUTED);
+    const ls = pdf.splitTextToSize(kgSafe(msg), CW);
+    ls.forEach(l=>{ ensure(4.2); pdf.text(l, M, y); y += 4; });
+    y += 1;
+  };
+  /* cols: [{h, w, a:'l'|'r'}]  rows: array of arrays (+ properti _tot untuk baris total) */
+  const table = (cols, rows)=>{
+    const hdr = ()=>{
+      pdf.setFillColor(...NAVY); pdf.rect(M, y, CW, 7, 'F');
+      pdf.setFont('helvetica','bold'); pdf.setFontSize(8); pdf.setTextColor(255,255,255);
+      let x = M;
+      cols.forEach(c=>{ if(c.a==='r') T(c.h, x+c.w-1.8, y+4.7, {align:'right'}); else T(c.h, x+1.8, y+4.7); x += c.w; });
+      y += 7;
+    };
+    const rowFont = tot=>{ pdf.setFont('helvetica', tot ? 'bold' : 'normal'); pdf.setFontSize(8.2); color(INK); };
+    ensure(7+9); hdr();
+    rows.forEach((r,ri)=>{
+      rowFont(r._tot);
+      const cells = cols.map((c,i)=>{ const v = kgSafe(r[i]); return c.a==='r' ? [v] : pdf.splitTextToSize(v, c.w-3.6); });
+      const lines = Math.max(...cells.map(a=>a.length));
+      const h = lines*3.8 + 2.8;
+      if(y+h>BOT){ pdf.addPage(); y=M; hdr(); rowFont(r._tot); }
+      if(r._tot){ pdf.setFillColor(...BG); pdf.rect(M, y, CW, h, 'F'); }
+      else if(ri%2===1){ pdf.setFillColor(248,249,252); pdf.rect(M, y, CW, h, 'F'); }
+      let x = M;
+      cols.forEach((c,i)=>{
+        if(c.a==='r') pdf.text(cells[i][0], x+c.w-1.8, y+4.3, {align:'right'});
+        else cells[i].forEach((l,li)=> pdf.text(l, x+1.8, y+4.3+li*3.8));
+        x += c.w;
+      });
+      pdf.setDrawColor(...LINE); pdf.setLineWidth(0.15); pdf.line(M, y+h, M+CW, y+h);
+      y += h;
+    });
+    y += 2;
+  };
+
+  /* --- 1. Laba / Rugi --- */
+  section('1. Laporan Laba / Rugi');
+  const pc = v=> '  (' + kgPctTxt(v) + ')';
+  srow('Pemasukan (uang sudah masuk)', kgRp(L.income), {bold:true});
+  srow('Pengeluaran Produksi (HPP)', '- ' + kgRp(L.hpp), {bold:true});
+  R.hppCats.forEach(([c,v])=> srow(c, kgRp(v), {sub:true}));
+  srow('Untung Kotor' + pc(L.grossPct), kgRp(L.gross), {bold:true, shade:true, color:L.gross<0?RUST:NAVY});
+  srow('Pengeluaran Operasional', '- ' + kgRp(L.ops), {bold:true});
+  R.opsCats.forEach(([c,v])=> srow(c, kgRp(v), {sub:true}));
+  srow((L.net<0 ? 'Rugi Bersih' : 'Untung Bersih') + pc(L.netPct), kgRp(L.net), {bold:true, shade:true, color:L.net<0?RUST:GREEN});
+  srow('Rata-rata margin bersih per bulan', kgPctTxt(L.avgNetPct), {});
+  if(R.bep) srow('Titik impas (BEP) pemasukan per bulan', kgRp(R.bep.BEP), {});
+
+  /* --- 2. Per bulan --- */
+  section('2. Rincian per Bulan');
+  note('Semua nominal dalam Rupiah (Rp).');
+  if(!L.monthRows.length) empty('Belum ada data pada periode ini.');
+  else {
+    const rows = [...L.monthRows].reverse().map(r=>[kgMonthLabel(r.key), kgNum(r.income), kgNum(r.hpp), kgNum(r.ops), kgNum(r.gross), kgNum(r.net), kgPctTxt(r.netPct)]);
+    const tot = [ 'TOTAL', kgNum(L.income), kgNum(L.hpp), kgNum(L.ops), kgNum(L.gross), kgNum(L.net), kgPctTxt(L.netPct) ]; tot._tot = true;
+    rows.push(tot);
+    table([
+      {h:'Bulan',w:26},{h:'Pemasukan',w:28,a:'r'},{h:'HPP',w:26,a:'r'},{h:'Operasional',w:26,a:'r'},
+      {h:'Untung Kotor',w:26,a:'r'},{h:'Untung Bersih',w:28,a:'r'},{h:'Margin',w:22,a:'r'}
+    ], rows);
+  }
+
+  /* --- 3. Pemasukan --- */
+  section('3. Rincian Pemasukan (Uang Masuk)');
+  if(!R.incomeRows.length) empty('Tidak ada pemasukan pada periode ini.');
+  else {
+    const rows = R.incomeRows.map(r=>[kgDmy(r.date), r.type, r.no, r.cust, kgNum(r.amount)]);
+    const tot = ['', '', '', 'TOTAL PEMASUKAN (' + R.incomeRows.length + ' transaksi)', kgNum(L.income)]; tot._tot = true;
+    rows.push(tot);
+    table([{h:'Tanggal',w:24},{h:'Jenis',w:18},{h:'No. Nota',w:32},{h:'Pelanggan / Keterangan',w:76},{h:'Jumlah (Rp)',w:32,a:'r'}], rows);
+  }
+
+  /* --- 4. Pengeluaran --- */
+  section('4. Rincian Pengeluaran');
+  if(!R.expRows.length) empty('Tidak ada pengeluaran pada periode ini.');
+  else {
+    const rows = R.expRows.map(r=>[kgDmy(r.date), r.desc, r.cat, r.grp, r.inv || '-', kgNum(r.amount)]);
+    const tot = ['', 'TOTAL PENGELUARAN (' + R.expRows.length + ' item)', '', '', '', kgNum(L.expense)]; tot._tot = true;
+    rows.push(tot);
+    table([{h:'Tanggal',w:22},{h:'Keterangan',w:52},{h:'Kategori',w:32},{h:'Kelompok',w:22},{h:'No. Nota',w:22},{h:'Jumlah (Rp)',w:32,a:'r'}], rows);
+  }
+
+  /* --- 5. Piutang --- */
+  section('5. Piutang: Nota Belum Lunas');
+  note('Posisi per tanggal cetak (' + kgPrintStamp(R.now) + '), mencakup semua nota yang masih ada sisa tagihan, tidak terbatas pada periode laporan.');
+  if(!R.piutang.length) empty('Tidak ada nota yang belum lunas.');
+  else {
+    const rows = R.piutang.map(p=>[p.no, p.cust, kgDmy(p.date), kgNum(p.total), kgNum(p.paid), kgNum(p.sisa)]);
+    const sum = k=> R.piutang.reduce((s,p)=>s+p[k],0);
+    const tot = ['TOTAL', R.piutang.length + ' nota', '', kgNum(sum('total')), kgNum(sum('paid')), kgNum(sum('sisa'))]; tot._tot = true;
+    rows.push(tot);
+    table([{h:'No. Nota',w:30},{h:'Pelanggan',w:50},{h:'Tgl Nota',w:22},{h:'Total Nota',w:26,a:'r'},{h:'Sudah Dibayar',w:26,a:'r'},{h:'Sisa Tagihan',w:28,a:'r'}], rows);
+  }
+
+  /* --- Footer semua halaman --- */
+  const n = pdf.getNumberOfPages();
+  for(let i=1;i<=n;i++){
+    pdf.setPage(i);
+    pdf.setDrawColor(...LINE); pdf.setLineWidth(0.2); pdf.line(M, H-12, W-M, H-12);
+    pdf.setFont('helvetica','normal'); pdf.setFontSize(7.5); color(MUTED);
+    T('TENX APPAREL  |  Laporan Keuangan  |  ' + R.label, M, H-8);
+    T('Halaman ' + i + ' dari ' + n, W-M, H-8, {align:'right'});
+  }
+  return pdf;
+}
+
+function kgExportPdf(btn){
+  if(!(window.jspdf && window.jspdf.jsPDF)){ alert('Library PDF belum termuat. Periksa koneksi internet lalu coba lagi.'); return; }
+  let R;
+  try{ R = kgRepData(); }catch(e){ console.error(e); alert('Gagal mengambil data laporan: ' + (e.message||e)); return; }
+  if(!kgRepHasData(R)){ alert('Belum ada data pemasukan / pengeluaran pada periode "' + R.label + '". Pilih periode lain.'); return; }
+  const old = btn ? btn.textContent : '';
+  if(btn){ btn.disabled = true; btn.textContent = 'Menyusun PDF…'; }
+  setTimeout(()=>{
+    try{
+      const pdf = kgBuildPdf(R);
+      kgDownloadBlob(pdf.output('blob'), kgRepFileName(R,'pdf'));
+    }catch(e){ console.error('Export PDF gagal', e); alert('Gagal membuat PDF: ' + (e.message||e)); }
+    if(btn){ btn.disabled = false; btn.textContent = old; }
+  }, 40);
+}
+
+/* ===================== EXCEL ===================== */
+function kgBuildXlsx(R){
+  const L = R.L;
+  const wb = XLSX.utils.book_new();
+  const enc = XLSX.utils.encode_cell;
+  const RP = '#,##0;[Red]-#,##0', PCT = '0.0%', DT = 'dd/mm/yyyy';
+  const serial = s=> Math.round((Date.UTC(+s.slice(0,4), +s.slice(5,7)-1, +s.slice(8,10)) - Date.UTC(1899,11,30))/86400000);
+  /* sel angka / rumus */
+  const money = (v,f)=>({t:'n', v:Number(v)||0, z:RP, ...(f?{f}:{})});
+  const pct   = (v,f)=>({t:'n', v:(v===null||v===undefined||isNaN(v)) ? 0 : v/100, z:PCT, ...(f?{f}:{})});
+  const date  = s=> s ? {t:'n', v:serial(s), z:DT} : '';
+  /* rows -> worksheet */
+  const mk = (rows, widths)=>{
+    const ws = {}; let maxC = 0;
+    rows.forEach((row,r)=> row.forEach((c,ci)=>{
+      if(c===null || c===undefined || c==='') return;
+      const cell = (typeof c==='object') ? c : {t: typeof c==='number' ? 'n' : 's', v:c};
+      ws[enc({r:r, c:ci})] = cell; if(ci>maxC) maxC = ci;
+    }));
+    ws['!ref'] = XLSX.utils.encode_range({s:{r:0,c:0}, e:{r:Math.max(rows.length-1,0), c:Math.max(maxC, widths.length-1)}});
+    ws['!cols'] = widths.map(w=>({wch:w}));
+    return ws;
+  };
+
+  /* --- Sheet 1: Laba Rugi (pakai rumus supaya bisa diaudit di Excel) --- */
+  const rows = [];
+  rows.push(['TENX APPAREL']);
+  rows.push(['LAPORAN KEUANGAN']);
+  rows.push(['Periode', R.label]);
+  rows.push(['Dicetak', kgPrintStamp(R.now)]);
+  rows.push(['Catatan', 'Pemasukan dihitung dari uang yang sudah masuk (DP & pelunasan)']);
+  rows.push([]);
+  rows.push(['LAPORAN LABA / RUGI', 'Jumlah (Rp)', '% dari Pemasukan']);
+  const rIncome = rows.length;                         // indeks baris 0-based
+  const xr = i=> i+1;                                  // nomor baris Excel
+  rows.push(['Pemasukan (uang sudah masuk)', money(L.income), pct(L.income>0?100:0)]);
+  const rHpp = rows.length;
+  rows.push(['Pengeluaran Produksi (HPP)', money(L.hpp), pct(L.income>0 ? L.hpp/L.income*100 : null, 'IF($B$'+xr(rIncome)+'=0,0,B'+xr(rHpp)+'/$B$'+xr(rIncome)+')')]);
+  R.hppCats.forEach(([c,v])=> rows.push(['      ' + c, money(v)]));
+  const rGross = rows.length;
+  rows.push(['UNTUNG KOTOR', money(L.gross, 'B'+xr(rIncome)+'-B'+xr(rHpp)), pct(L.grossPct, 'IF($B$'+xr(rIncome)+'=0,0,B'+xr(rGross)+'/$B$'+xr(rIncome)+')')]);
+  const rOps = rows.length;
+  rows.push(['Pengeluaran Operasional', money(L.ops), pct(L.income>0 ? L.ops/L.income*100 : null, 'IF($B$'+xr(rIncome)+'=0,0,B'+xr(rOps)+'/$B$'+xr(rIncome)+')')]);
+  R.opsCats.forEach(([c,v])=> rows.push(['      ' + c, money(v)]));
+  const rNet = rows.length;
+  rows.push([L.net<0 ? 'RUGI BERSIH' : 'UNTUNG BERSIH', money(L.net, 'B'+xr(rGross)+'-B'+xr(rOps)), pct(L.netPct, 'IF($B$'+xr(rIncome)+'=0,0,B'+xr(rNet)+'/$B$'+xr(rIncome)+')')]);
+  rows.push([]);
+  rows.push(['Rata-rata margin bersih per bulan', pct(L.avgNetPct)]);
+  if(R.bep) rows.push(['Titik impas (BEP) pemasukan per bulan', money(R.bep.BEP)]);
+  XLSX.utils.book_append_sheet(wb, mk(rows, [44,20,20]), 'Laba Rugi');
+
+  /* --- Sheet 2: Per Bulan --- */
+  {
+    const head = ['Bulan','Pemasukan','HPP','Operasional','Untung Kotor','Untung Bersih','Margin Kotor','Margin Bersih'];
+    const rs = [head];
+    const months = [...L.monthRows].reverse();
+    months.forEach((m,i)=>{
+      const x = i+2;
+      rs.push([kgMonthLabel(m.key), money(m.income), money(m.hpp), money(m.ops),
+        money(m.gross, 'B'+x+'-C'+x), money(m.net, 'E'+x+'-D'+x),
+        pct(m.grossPct, 'IF(B'+x+'=0,0,E'+x+'/B'+x+')'), pct(m.netPct, 'IF(B'+x+'=0,0,F'+x+'/B'+x+')')]);
+    });
+    if(months.length){
+      const a = 2, b = months.length+1, x = months.length+2;
+      const S = col=> 'SUM('+col+a+':'+col+b+')';
+      rs.push(['TOTAL', money(L.income,S('B')), money(L.hpp,S('C')), money(L.ops,S('D')),
+        money(L.gross,'B'+x+'-C'+x), money(L.net,'E'+x+'-D'+x),
+        pct(L.grossPct,'IF(B'+x+'=0,0,E'+x+'/B'+x+')'), pct(L.netPct,'IF(B'+x+'=0,0,F'+x+'/B'+x+')')]);
+    }
+    const ws = mk(rs, [16,18,18,18,18,18,14,14]);
+    XLSX.utils.book_append_sheet(wb, ws, 'Per Bulan');
+  }
+
+  /* --- Sheet 3: Pemasukan --- */
+  {
+    const rs = [['Tanggal','Jenis','No. Nota','Pelanggan / Keterangan','Jumlah (Rp)']];
+    R.incomeRows.forEach(r=> rs.push([date(r.date), r.type, r.no, r.cust, money(r.amount)]));
+    const n = R.incomeRows.length;
+    rs.push(['TOTAL','','','', money(L.income, n ? 'SUM(E2:E'+(n+1)+')' : undefined)]);
+    const ws = mk(rs, [13,10,16,40,18]);
+    if(n) ws['!autofilter'] = {ref:'A1:E'+(n+1)};
+    XLSX.utils.book_append_sheet(wb, ws, 'Pemasukan');
+  }
+
+  /* --- Sheet 4: Pengeluaran --- */
+  {
+    const rs = [['Tanggal','Keterangan','Kategori','Kelompok','No. Nota Terkait','Jumlah (Rp)']];
+    R.expRows.forEach(r=> rs.push([date(r.date), r.desc, r.cat, r.grp, r.inv, money(r.amount)]));
+    const n = R.expRows.length;
+    rs.push(['TOTAL','','','','', money(L.expense, n ? 'SUM(F2:F'+(n+1)+')' : undefined)]);
+    const ws = mk(rs, [13,40,24,13,22,18]);
+    if(n) ws['!autofilter'] = {ref:'A1:F'+(n+1)};
+    XLSX.utils.book_append_sheet(wb, ws, 'Pengeluaran');
+  }
+
+  /* --- Sheet 5: Piutang --- */
+  {
+    const rs = [['No. Nota','Pelanggan','Tanggal Nota','Total Nota','Sudah Dibayar','Sisa Tagihan','Status']];
+    R.piutang.forEach((p,i)=>{
+      const x = i+2;
+      rs.push([p.no, p.cust, date(p.date), money(p.total), money(p.paid), money(p.sisa,'D'+x+'-E'+x), p.paid>0 ? 'DP / Belum Lunas' : 'Belum Bayar']);
+    });
+    const n = R.piutang.length;
+    const sum = k=> R.piutang.reduce((s,p)=>s+p[k],0);
+    const S = col=> n ? 'SUM('+col+'2:'+col+(n+1)+')' : undefined;
+    rs.push(['TOTAL','','', money(sum('total'),S('D')), money(sum('paid'),S('E')), money(sum('sisa'),S('F')), '']);
+    const ws = mk(rs, [16,32,14,18,18,18,18]);
+    if(n) ws['!autofilter'] = {ref:'A1:G'+(n+1)};
+    XLSX.utils.book_append_sheet(wb, ws, 'Piutang');
+  }
+  return wb;
+}
+
+function kgExportXlsx(btn){
+  if(typeof XLSX==='undefined'){ alert('Library Excel belum termuat. Periksa koneksi internet lalu coba lagi.'); return; }
+  let R;
+  try{ R = kgRepData(); }catch(e){ console.error(e); alert('Gagal mengambil data laporan: ' + (e.message||e)); return; }
+  if(!kgRepHasData(R)){ alert('Belum ada data pemasukan / pengeluaran pada periode "' + R.label + '". Pilih periode lain.'); return; }
+  const old = btn ? btn.textContent : '';
+  if(btn){ btn.disabled = true; btn.textContent = 'Menyusun Excel…'; }
+  setTimeout(()=>{
+    try{
+      XLSX.writeFile(kgBuildXlsx(R), kgRepFileName(R,'xlsx'));
+    }catch(e){ console.error('Export Excel gagal', e); alert('Gagal membuat Excel: ' + (e.message||e)); }
+    if(btn){ btn.disabled = false; btn.textContent = old; }
+  }, 40);
 }
 
 /* ---------- Narasi AI (Gemini) ---------- */
