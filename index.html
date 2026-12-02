@@ -2940,6 +2940,36 @@ body.tx-track #trackApp{display:block !important;}
 .wo-sheet .np-tb td.c{text-align:center;}
 .wo-sheet .np-tb td.bad{background:#fdeee9;color:#b3441f;}
 .wo-sheet .np-lg{display:flex;flex-wrap:wrap;gap:6px 22px;border:1px solid #000;background:#FFF2CC;padding:6px 10px;margin-bottom:12px;font-size:12px;font-family:Arial,sans-serif;}
+
+/* ---- Arsip Work Order ---- */
+#workorderApp .wo-tabs{display:flex;gap:6px;padding:12px 18px 0;border-bottom:1px solid #d5d9e4;background:#eef1f8;flex-wrap:wrap;}
+#workorderApp .wo-tabs button{border:1.5px solid #d5d9e4;border-bottom:none;background:#fff;color:#33507a;border-radius:10px 10px 0 0;padding:9px 18px;font-size:13px;font-weight:600;margin-bottom:-1px;}
+#workorderApp .wo-tabs button.active{background:#152452;border-color:#152452;color:#fff;font-weight:700;}
+#workorderApp .wo-tabs .cnt{display:inline-block;min-width:20px;padding:1px 6px;margin-left:6px;border-radius:10px;background:#f5c518;color:#0e1a3d;font-size:11px;font-weight:800;text-align:center;}
+#workorderApp .wa-wrap{max-width:1100px;margin:0 auto;padding:18px;}
+#workorderApp .wa-sum{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin-bottom:16px;}
+#workorderApp .wa-card{background:#fff;border:1px solid #e3e6ee;border-radius:12px;padding:14px 16px;}
+#workorderApp .wa-card .l{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:#6b7280;margin-bottom:4px;}
+#workorderApp .wa-card .v{font-size:22px;font-weight:800;color:#152452;}
+#workorderApp .wa-tool{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:14px;}
+#workorderApp .wa-tool input[type=text]{flex:1;min-width:200px;}
+#workorderApp .wa-tool select{width:auto;}
+#workorderApp .wa-list{display:flex;flex-direction:column;gap:10px;}
+#workorderApp .wa-row{display:grid;grid-template-columns:96px 1fr auto;gap:14px;align-items:center;background:#fff;border:1px solid #e3e6ee;border-radius:12px;padding:12px;}
+#workorderApp .wa-row:hover{border-color:#152452;}
+#workorderApp .wa-th{width:96px;height:72px;border:1px solid #e3e6ee;border-radius:8px;background:#f6f8fe center/contain no-repeat;display:flex;align-items:center;justify-content:center;font-size:10px;color:#9aa3b8;text-align:center;}
+#workorderApp .wa-ti{font-weight:800;font-size:14.5px;color:#152452;word-break:break-word;}
+#workorderApp .wa-me{font-size:12px;color:#6b7280;margin-top:3px;line-height:1.5;}
+#workorderApp .wa-bd{display:inline-block;padding:2px 9px;border-radius:10px;font-size:10.5px;font-weight:800;color:#fff;background:#6b7fb0;margin-right:6px;}
+#workorderApp .wa-bd.lunas{background:#2f8a57;}#workorderApp .wa-bd.dp{background:#B8801F;}#workorderApp .wa-bd.belum{background:#b3441f;}
+#workorderApp .wa-act{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;}
+#workorderApp .wa-act button{border:1.5px solid #d5d9e4;background:#fff;border-radius:8px;padding:7px 12px;font-size:12px;font-weight:700;}
+#workorderApp .wa-act button.pr{background:#152452;border-color:#152452;color:#fff;}
+#workorderApp .wa-act button.dl{color:#b3441f;}
+#workorderApp .wa-empty{text-align:center;padding:44px 16px;color:#6b7280;font-size:13.5px;background:#fff;border:1px dashed #d5d9e4;border-radius:12px;}
+#workorderApp .wo-arinfo{font-size:12px;color:#2f8a57;align-self:center;font-weight:600;}
+.wa-toast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%);background:#152452;color:#fff;padding:11px 20px;border-radius:10px;font-size:13px;font-weight:600;z-index:99999;box-shadow:0 6px 24px rgba(0,0,0,.25);}
+@media(max-width:700px){#workorderApp .wa-row{grid-template-columns:72px 1fr;}#workorderApp .wa-th{width:72px;height:56px;}#workorderApp .wa-act{grid-column:1 / -1;justify-content:flex-start;}#workorderApp .wa-wrap{padding:12px;}}
 #workorderApp .wo-rl{display:grid;grid-template-columns:1.1fr 84px 1fr 30px;gap:5px;margin-bottom:5px;}
 #workorderApp .wo-rl.h span{font-size:10.5px;font-weight:700;color:#6b7280;}
 #workorderApp .wo-rl input,#workorderApp .wo-rl select{padding:6px 7px;font-size:12px;}
@@ -2984,6 +3014,11 @@ body.tx-track #trackApp{display:block !important;}
 
 <div id="workorderApp" style="display:none;">
   <div class="wo-head"><h1>WORK ORDER</h1><div class="sub">Generator Work Order Produksi &middot; TENX APPAREL</div></div>
+  <div class="wo-tabs">
+    <button id="woTabMake" class="active" onclick="woTab('make')">Buat Work Order</button>
+    <button id="woTabArsip" onclick="woTab('arsip')">Arsip Work Order<span class="cnt" id="woArCnt">0</span></button>
+  </div>
+  <div id="woPageMake">
   <div class="wo-lay">
     <div>
       <div class="wo-card"><h2>Info Order</h2>
@@ -3007,23 +3042,49 @@ body.tx-track #trackApp{display:block !important;}
       <div class="wo-card"><h2>Daftar Nama</h2>
         <div id="woList"></div>
         <button class="sm" style="margin-top:8px" onclick="woAddRow()">+ Tambah Baris</button> <button class="sm" style="margin-top:8px" onclick="woSort()">Urutkan per ukuran &amp; lengan</button>
+        <label>Impor dari file</label>
+        <div class="wo-z" ondragover="event.preventDefault()" ondrop="woDropList(event)" style="text-align:center">
+          <div class="hint" style="margin:0 0 8px">Seret file ke sini atau pilih: Excel (.xlsx .xls .csv), Word (.docx), PDF (berisi teks), TXT. Kolom Nama / Ukuran / Lengan / Kategori / Qty dikenali otomatis. Tabel rekap (Size, Panjang, Pendek) langsung mengisi jumlah per ukuran.</div>
+          <div class="wo-bar"><button class="sm" onclick="woFileBtn(false)">Impor &amp; tambahkan</button><button class="sm" onclick="woFileBtn(true)">Impor &amp; ganti daftar</button></div>
+          <input type="file" id="woImpFile" hidden accept=".xlsx,.xls,.xlsm,.csv,.tsv,.ods,.docx,.pdf,.txt" onchange="woFileImp(this)">
+        </div>
         <label>Tempel daftar (Excel / WhatsApp)</label>
         <textarea id="woPaste" rows="4" placeholder="1.rangga XL +pendek&#10;2.okta XL + lengan panjang&#10;Najah, L, Panjang"></textarea>
-        <div class="hint">Tempel apa adanya dari chat customer. Dibaca otomatis: nomor di depan, ukuran dalam kurung (M), tanda +, salah ketik (lengn, pendekk), dan kata kategori (cowo/cewe) sesuai Aturan Kategori. Kalau lengan tidak disebut, lengan diambil dari aturan itu. Di halaman 2 PDF, nama otomatis dikelompokkan per ukuran lalu per lengan (Panjang dulu, baru Pendek), lengkap dengan jumlah tiap kelompok.</div><div class="hint" id="woImpMsg"></div>
+        <div class="hint">Tempel apa adanya dari chat customer. Format rekap juga dibaca: judul (mis. CEWE LENGAN PANJANG) diikuti baris &quot;S = 6&quot; (atau &quot;S 6&quot;, &quot;S : 6 pcs&quot;) menjadi 6 baris ukuran S tanpa nama; baris &quot;Nama : LD 110, Panjang baju 73 (lengan pendek)&quot; (atau &quot;lingkar dada&quot;, &quot;panjang kaos&quot;, &quot;LD 100 PB 70&quot;) menjadi baris ukuran KHUSUS. Semua bentuk ini boleh dicampur dalam satu tempelan, termasuk baris nama biasa. Dibaca otomatis: nomor di depan, ukuran dalam kurung (M), tanda +, salah ketik (lengn, pendekk), dan kata kategori (cowo/cewe) sesuai Aturan Kategori. Kalau lengan tidak disebut, lengan diambil dari aturan itu. Di halaman 2 PDF, nama otomatis dikelompokkan per ukuran lalu per lengan (Panjang dulu, baru Pendek), lengkap dengan jumlah tiap kelompok.</div><div class="hint" id="woImpMsg"></div>
         <div class="wo-bar" style="margin-top:8px"><button class="sm" onclick="woImport(false)">Tambahkan ke daftar</button><button class="sm" onclick="woImport(true)">Ganti seluruh daftar</button></div>
       </div>
-      <datalist id="woSz"><option>XS</option><option>S</option><option>M</option><option>L</option><option>XL</option><option>XXL</option><option>XXXL</option><option>XXXXL</option><option>XXXXXL</option><option>2XL</option><option>3XL</option><option>4XL</option><option>5XL</option></datalist>
+      <datalist id="woSz"><option>XS</option><option>S</option><option>M</option><option>L</option><option>XL</option><option>XXL</option><option>XXXL</option><option>XXXXL</option><option>XXXXXL</option><option>2XL</option><option>3XL</option><option>4XL</option><option>5XL</option><option>KHUSUS</option></datalist>
     </div>
     <div>
-      <div class="wo-bar"><button class="wo-main" onclick="woPdf(this)">Unduh PDF</button><button class="wo-out" onclick="woNew()">Work Order Baru</button></div>
+      <div class="wo-bar"><button class="wo-main" onclick="woPdf(this)">Unduh PDF</button><button class="wo-out" onclick="woSaveArch(this)">Simpan ke Arsip</button><button class="wo-out" onclick="woNew()">Work Order Baru</button><span class="wo-arinfo" id="woArInfo"></span></div>
       <div id="woStage"><div id="woSheet" class="wo-wrap"></div></div>
+    </div>
+  </div>
+  </div>
+  <div id="woPageArsip" style="display:none;">
+    <div class="wa-wrap">
+      <div class="wa-sum">
+        <div class="wa-card"><div class="l">Total Work Order</div><div class="v" id="waTot">0</div></div>
+        <div class="wa-card"><div class="l">Total Pcs</div><div class="v" id="waPcs">0</div></div>
+        <div class="wa-card"><div class="l">Disimpan Bulan Ini</div><div class="v" id="waMon">0</div></div>
+      </div>
+      <div class="wa-tool">
+        <input type="text" id="waQ" placeholder="Cari nama work order..." oninput="woArRender()">
+        <select id="waSort" onchange="woArRender()"><option value="upd">Terbaru disimpan</option><option value="dead">Deadline terdekat</option><option value="name">Nama A-Z</option></select>
+        <select id="waSt" onchange="woArRender()"><option value="">Semua status</option><option>DP/LUNAS</option><option>DP</option><option>LUNAS</option><option>BELUM BAYAR</option></select>
+        <button class="sm" onclick="woArBackup()">Backup (.json)</button>
+        <button class="sm" onclick="document.getElementById('waRestore').click()">Pulihkan</button>
+        <input type="file" id="waRestore" accept=".json" hidden onchange="woArRestore(this)">
+      </div>
+      <div class="hint" style="margin:-6px 0 14px">Work Order otomatis masuk ke sini saat klik <b>Unduh PDF</b> atau <b>Simpan ke Arsip</b>. Arsip tersimpan di browser perangkat ini (lengkap dengan gambar &amp; PDF). Gunakan <b>Backup</b> untuk cadangan / pindah perangkat.</div>
+      <div class="wa-list" id="waList"></div>
     </div>
   </div>
 </div>
 
 <script>
 (function(){
-const SZ=['XS','S','M','L','XL','XXL','XXXL','XXXXL','XXXXXL'];
+const SZ=['XS','S','M','L','XL','XXL','XXXL','XXXXL','XXXXXL','KHUSUS'];
 const MON=['JANUARI','FEBRUARI','MARET','APRIL','MEI','JUNI','JULI','AGUSTUS','SEPTEMBER','OKTOBER','NOVEMBER','DESEMBER'];
 const today=()=>new Date().toISOString().slice(0,10);
 const D={title:'',masuk:today(),deadline:'',status:'DP/LUNAS',over:'',mockup:'',depan:'',belakang:'',auto:true,rows:[],man:{}};
@@ -3066,6 +3127,40 @@ function parse(t,dl){const cl=z=>z.replace(/^[.:]+|[.:]+$/g,''),q=z=>z.replace(/
     return {n:tc(k.join(' ').replace(/^[\s\-:,;]+|[\s\-:,;]+$/g,'')),u,l:l||dl||'Panjang',g:!l,c:ri>=0?lab(R[ri]):''};
   }).filter(r=>!(/^nama\b/i.test(r.n)&&!nSz(r.u))&&(r.n||r.u));}
 
+/* ---- Format REKAP: judul + "S = 6" (jumlah per ukuran) dan "Nama : LD 110, Panjang baju 73 (lengan pendek)" (ukuran khusus) ---- */
+function parseRekap(t,dl){
+  const L=t.replace(/[\u2060\u200b-\u200f\ufeff\u00a0]/g,' ').split(/\r?\n/).map(x=>x.replace(/[*_~`]/g,'').replace(/\s+/g,' ').trim()).filter(Boolean);
+  /* jumlah per ukuran tanpa nama: "S = 6", "S : 6 pcs", "S 6", "XL x 5", "2XL=3", "Size M - 31" */
+  const reC=/^(?:\d+\s*[.)]\s*)?(?:size\s*|ukuran\s*)?([A-Za-z0-9]{1,5})\s*(?:[=:\-–xX×]|\s)\s*(\d{1,3})\s*(?:pcs|pc|buah|bh|org|orang|stel|setel|pasang)?\.?$/i;
+  const reN=/^(?:\d+\s*[.)]\s*)?([^:=]+?)\s*[:=]\s*(.*)$/;
+  /* ukuran khusus: LD/LB/lingkar dada/lebar dada + PB/PK/panjang baju/kaos/badan */
+  const KLD='(?:\\bLD\\b|\\bLB\\b|lingkar\\s*dada|lebar\\s*dada)',KPB='(?:panjang\\s*(?:baju|kaos|badan)|\\bPB\\b|\\bPK\\b|\\bPJ\\b|\\bPJG\\b)';
+  const reKh=new RegExp(KLD+'|'+KPB,'i');
+  const reLD=new RegExp(KLD+'\\s*[:=.\\-]?\\s*(\\d{2,3})','i'),rePB=new RegExp(KPB+'\\s*[:=.\\-]?\\s*(\\d{2,3})','i');
+  const out=[];let hit=0,ctx={l:'',c:'',w:''};
+  const lgOf=z=>{z=z.replace(new RegExp(KPB+'\\s*[:=.\\-]?\\s*\\d*','ig'),' ');
+    const m=z.match(/lengan\s*(panjang|pendek|pjg|pdk)/i)||z.match(/\b(pendek|pdk|panjang|pjg)\b/i);return m?nLg(m[1]):'';};
+  L.forEach(x=>{
+    let m=x.match(reC);
+    if(m&&nSz(m[1])&&!reKh.test(x)){hit++;for(let i=0,n=+m[2];i<n;i++)out.push({n:'',u:nSz(m[1]),l:ctx.l||dl||'Panjang',g:!ctx.l,c:ctx.c,w:ctx.w});return;}
+    if(reKh.test(x)){
+      m=x.match(reN);let nm=m?m[1]:x.split(reKh)[0],rest=m?m[2]:x;
+      if(m&&reKh.test(m[1])){nm='';rest=x;}            /* tanpa nama: "LD 100 PB 70 (pendek)" */
+      nm=nm.replace(/\([^)]*\)/g,' ').replace(/[\-–,;]+$/,'').trim();
+      const ld=(rest.match(reLD)||[])[1],pb=(rest.match(rePB)||[])[1];
+      const l=lgOf(rest),d=[ld&&'LD '+ld,pb&&'PB '+pb].filter(Boolean).join(' / ');
+      hit++;out.push({n:[nm&&tc(nm),d].filter(Boolean).join(' · '),u:'KHUSUS',l:l||ctx.l||dl||'Panjang',g:!(l||ctx.l),c:ctx.c,w:ctx.w});return;}
+    const xl=x.toLowerCase(),hasSz=x.split(/[^A-Za-z0-9]+/).some(z=>nSz(z));
+    if(!hasSz&&(/jumlah|size|ukuran|lengan|angkatan|rekap|kategori|guru|kaos/.test(xl)||catIn(x)>=0)){
+      const ls=new Set([...x.matchAll(/lengan\s*(panjang|pendek|pjg|pdk)/gi)].map(z=>nLg(z[1])).filter(Boolean));
+      const cs=R.map((r,i)=>r.kw.split(',').map(z=>z.trim().toLowerCase()).filter(Boolean).some(k=>xl.split(/[^a-z\-]+/).includes(k))?i:-1).filter(i=>i>=0);
+      ctx={l:ls.size===1?[...ls][0]:'',c:cs.length===1?lab(R[cs[0]]):'',w:((x.match(/\b(guru|staf|staff|panitia|pengurus)\b/i)||[''])[0]).toUpperCase()};return;}
+    /* baris biasa yang tercampur: "rangga XL pendek", "Najah, L, Panjang" */
+    if(hasSz){const p=parse(x,dl)[0];
+      if(p&&nSz(p.u)){hit++;out.push({n:p.n,u:p.u,l:p.g&&ctx.l?ctx.l:p.l,g:p.g&&!ctx.l,c:p.c||ctx.c,w:ctx.w});}}
+  });
+  return hit?out:null;}
+
 function sheet(){
   const c=counts();let tot=0;SZ.forEach(s=>tot+=c[s].p+c[s].d);
   const jum=D.over.trim()||(tot+' PCS');
@@ -3091,21 +3186,33 @@ function sheet(){
 }
 
 function jumlah(){const c=counts();let t=0;SZ.forEach(s=>t+=c[s].p+c[s].d);return D.over.trim()||(t+' PCS');}
-function grouped(){const g={};
-  D.rows.forEach(r=>{const z=nSz(r.u),l=nLg(r.l)==='Pendek'?'Pendek':'Panjang',c=(r.c||'').trim().toUpperCase();
-    const k=z?SZ.indexOf(z)*2+(l==='Pendek'?1:0):999,id=k+'|'+c;
-    (g[id]=g[id]||{k,c,t:z?z+' · '+l.toUpperCase()+(c?' · '+c:''):'UKURAN TIDAK DIKENALI',r:[]}).r.push(r);});
-  return Object.values(g).sort((a,b)=>a.k-b.k||a.c.localeCompare(b.c));}
+function grouped(rs){const g={};
+  (rs||D.rows).forEach(r=>{const z=nSz(r.u),l=nLg(r.l)==='Pendek'?'Pendek':'Panjang',c=(r.c||'').trim().toUpperCase(),w=(r.w||'').trim().toUpperCase();
+    const k=z?SZ.indexOf(z)*2+(l==='Pendek'?1:0):999,id=k+'|'+c+'|'+w;
+    (g[id]=g[id]||{k,c,w,t:z?(w?w+' · ':'')+z+' · '+l.toUpperCase()+(c?' · '+c:''):'UKURAN TIDAK DIKENALI',r:[]}).r.push(r);});
+  return Object.values(g).sort((a,b)=>a.w.localeCompare(b.w)||a.k-b.k||a.c.localeCompare(b.c));}
 function legend(){const used=new Set(D.rows.map(r=>(r.c||'').trim().toUpperCase()).filter(Boolean));
   return R.filter(r=>lab(r)&&used.has(lab(r))).map(r=>({l:lab(r),t:'LENGAN '+r.lg.toUpperCase()+(r.note.trim()?' · '+r.note.trim().toUpperCase():'')}));}
-function notes(){const lg=legend(),n=Math.max(2,lg.length);let h='';
+function colorLines(){const m={};D.rows.forEach(r=>{const w=(r.w||'').trim().toUpperCase();if(!w)return;const o=m[w]=m[w]||{p:0,d:0};o[nLg(r.l)==='Pendek'?'d':'p']++;});
+  return Object.keys(m).map(w=>({l:w,t:[m[w].p?m[w].p+' PANJANG':'',m[w].d?m[w].d+' PENDEK':''].filter(Boolean).join(' · ')}));}
+function notes(){const lg=legend().concat(colorLines()),n=Math.max(2,lg.length);let h='';
   for(let i=0;i<n;i++)h+=lg[i]?`<div class="ws-g3" style="grid-template-columns:1fr"><div style="font-size:10px">${esc(lg[i].l+' = '+lg[i].t)}</div></div>`:'<div class="ws-g3"><div></div><div></div><div></div></div>';
   return h;}
 function namesPages(){
+  const named=D.rows.filter(r=>String(r.n||'').trim());   /* baris tanpa nama (rekap jumlah) tidak dicetak di halaman nama */
+  const bare=D.rows.filter(r=>!String(r.n||'').trim());
   if(!D.rows.length)return'';
   const lg=legend(),lh=lg.length?`<div class="np-lg">${lg.map(x=>`<span><b>${esc(x.l)}</b> = ${esc(x.t)}</span>`).join('')}</div>`:'';
   const items=[];let no=0;
-  grouped().forEach(G=>{items.push({h:G.t+' ('+G.r.length+' pcs)',t:G.t});G.r.forEach(r=>items.push({r,no:++no,t:G.t}));});
+  /* tanpa nama: ringkas, 1 baris per ukuran, dikelompokkan per kategori & lengan */
+  const rk={};bare.forEach(r=>{const l=nLg(r.l)==='Pendek'?'Pendek':'Panjang',c=(r.c||'').trim().toUpperCase(),w=(r.w||'').trim().toUpperCase(),id=w+'|'+c+'|'+l;
+    const o=rk[id]=rk[id]||{w,c,l,n:{}};const z=nSz(r.u)||String(r.u||'?').toUpperCase();o.n[z]=(o.n[z]||0)+1;});
+  const zi=z=>SZ.indexOf(z)<0?99:SZ.indexOf(z);
+  Object.values(rk).sort((a,b)=>a.w.localeCompare(b.w)||a.c.localeCompare(b.c)||(a.l===b.l?0:a.l==='Panjang'?-1:1)).forEach(o=>{
+    const t=(o.w?o.w+' · ':'')+(o.c?o.c+' · ':'')+'LENGAN '+o.l.toUpperCase(),zs=Object.keys(o.n).sort((a,b)=>zi(a)-zi(b)),tot=zs.reduce((a,z)=>a+o.n[z],0);
+    items.push({h:t+' ('+tot+' pcs)',t});zs.forEach(z=>items.push({rk:{z,q:o.n[z]},t}));});
+  /* pakai nama / custom: daftar bernomor */
+  grouped(named).forEach(G=>{items.push({h:G.t+' ('+G.r.length+' pcs)',t:G.t});G.r.forEach(r=>items.push({r,no:++no,t:G.t}));});
   const pgs=[];let i=0;
   while(i<items.length){let e=Math.min(i+75,items.length);if(e<items.length&&items[e-1].h)e--;pgs.push(items.slice(i,e));i=e;}
   return pgs.map((pg,pi)=>{
@@ -3113,7 +3220,7 @@ function namesPages(){
     for(let c=0;c<cols;c++){let e=c===cols-1?pg.length:Math.min(j+per,pg.length);if(c<cols-1&&e<pg.length&&pg[e-1].h)e--;
       const part=pg.slice(j,e);if(part.length&&!part[0].h)part.unshift({h:part[0].t+' (lanjutan)'});ca.push(part);j=e;}
     const mx=Math.max(...ca.map(x=>x.length)),rh=Math.min(30,Math.floor(600/(mx+1))),fs=Math.max(8,Math.round(rh*.5));
-    const tb=ca.map(part=>`<table class="np-tb" style="font-size:${fs}px"><tr><th>NO</th><th>NAMA</th><th>UKURAN</th><th>LENGAN</th></tr>${part.map(x=>x.h?`<tr class="gh" style="height:${rh}px"><td colspan="4">${esc(x.h)}</td></tr>`:`<tr style="height:${rh}px"><td class="c">${x.no}</td><td>${esc(x.r.n)}</td><td class="c${nSz(x.r.u)?'':' bad'}">${esc(x.r.u)}</td><td class="c">${esc(x.r.l)}</td></tr>`).join('')}</table>`).join('');
+    const tb=ca.map(part=>`<table class="np-tb" style="font-size:${fs}px"><tr><th>NO</th><th>NAMA</th><th>UKURAN</th><th>LENGAN</th></tr>${part.map(x=>x.h?`<tr class="gh" style="height:${rh}px"><td colspan="4">${esc(x.h)}</td></tr>`:x.rk?`<tr style="height:${rh}px"><td colspan="2" class="c"><b>${esc(x.rk.z)}</b></td><td colspan="2" class="c">${x.rk.q} pcs</td></tr>`:`<tr style="height:${rh}px"><td class="c">${x.no}</td><td>${esc(x.r.n)}</td><td class="c${nSz(x.r.u)?'':' bad'}">${esc(x.r.u)}</td><td class="c">${esc(x.r.l)}</td></tr>`).join('')}</table>`).join('');
     return `<div class="wo-sheet np-page"><div class="np-h"><div class="np-t"><span>WORK ORDER</span>${esc(D.title)}</div><div class="np-s">DAFTAR NAMA &middot; ${esc(jumlah())}${pgs.length>1?' &middot; HAL '+(pi+1)+'/'+pgs.length:''}</div></div>${lh}<div class="np-c" style="grid-template-columns:repeat(${cols},1fr)">${tb}</div></div>`;
   }).join('');
 }
@@ -3133,8 +3240,8 @@ function uk(){const c=counts();const auto=D.auto&&D.rows.length;let t=0;SZ.forEa
   (auto?`<div class="hint">Total otomatis: <b>${t} pcs</b>${bad?` &middot; <span style="color:#b3441f">${bad} baris ukurannya tidak dikenali (tidak dihitung)</span>`:''}</div>`
   :`<div class="wo-man">${SZ.map(s=>`<div class="b">${s}</div><input type="number" min="0" placeholder="Panjang" value="${(D.man[s]||{}).p||''}" oninput="woMan('${s}','p',this.value)"><input type="number" min="0" placeholder="Pendek" value="${(D.man[s]||{}).d||''}" oninput="woMan('${s}','d',this.value)">`).join('')}</div>`);}
 
-function list(){$('woList').innerHTML=D.rows.length?`<table class="wo-lt"><tr><th>Nama</th><th>Ukuran</th><th>Lengan</th><th>Kat.</th><th></th></tr>${D.rows.map((r,i)=>
-  `<tr><td><input value="${esc(r.n)}" oninput="woRow(${i},'n',this.value)"></td><td><input list="woSz" class="${nSz(r.u)?'':'bad'}" value="${esc(r.u)}" oninput="woRow(${i},'u',this.value,this)"></td><td><select onchange="woRow(${i},'l',this.value)"><option${r.l==='Panjang'?' selected':''}>Panjang</option><option${r.l==='Pendek'?' selected':''}>Pendek</option></select></td><td><input style="width:64px" value="${esc(r.c||'')}" oninput="woRow(${i},'c',this.value)"></td><td><button class="sm" onclick="woDelRow(${i})">&#10005;</button></td></tr>`).join('')}</table>`
+function list(){$('woList').innerHTML=D.rows.length?`<table class="wo-lt"><tr><th>Nama</th><th>Ukuran</th><th>Lengan</th><th>Kat.</th><th>Warna</th><th></th></tr>${D.rows.map((r,i)=>
+  `<tr><td><input value="${esc(r.n)}" oninput="woRow(${i},'n',this.value)"></td><td><input list="woSz" class="${nSz(r.u)?'':'bad'}" value="${esc(r.u)}" oninput="woRow(${i},'u',this.value,this)"></td><td><select onchange="woRow(${i},'l',this.value)"><option${r.l==='Panjang'?' selected':''}>Panjang</option><option${r.l==='Pendek'?' selected':''}>Pendek</option></select></td><td><input style="width:64px" value="${esc(r.c||'')}" oninput="woRow(${i},'c',this.value)"></td><td><input style="width:78px" value="${esc(r.w||'')}" oninput="woRow(${i},'w',this.value)"></td><td><button class="sm" onclick="woDelRow(${i})">&#10005;</button></td></tr>`).join('')}</table>`
   :'<div class="hint">Belum ada nama. Tambah baris atau tempel daftar di bawah.</div>';uk();}
 
 function rules(){$('woRules').innerHTML='<div class="wo-rl h"><span>Kata di list</span><span>Lengan</span><span>Keterangan (di luar tabel)</span><span></span></div>'+R.map((r,i)=>
@@ -3154,21 +3261,136 @@ window.woDrop=(e,k)=>{e.preventDefault();const f=e.dataTransfer.files[0];if(f&&/
 window.woDel=k=>{D[k]='';zones();draw();};
 window.woAuto=v=>{D.auto=v;uk();draw();};
 window.woMan=(s,k,v)=>{(D.man[s]=D.man[s]||{})[k]=v;draw();};
-window.woRow=(i,k,v,el)=>{D.rows[i][k]=(k==='u'||k==='c')?v.toUpperCase():v;if(el)el.classList.toggle('bad',!nSz(v));uk();draw();};
+window.woRow=(i,k,v,el)=>{D.rows[i][k]=(k==='u'||k==='c'||k==='w')?v.toUpperCase():v;if(el)el.classList.toggle('bad',!nSz(v));uk();draw();};
 window.woSort=()=>{const key=r=>{const z=nSz(r.u);return z?SZ.indexOf(z)*2+(nLg(r.l)==='Pendek'?1:0):999;};
-  D.rows=D.rows.map((r,i)=>({r,i})).sort((a,b)=>key(a.r)-key(b.r)||(a.r.c||'').localeCompare(b.r.c||'')||a.i-b.i).map(x=>x.r);list();draw();};
+  D.rows=D.rows.map((r,i)=>({r,i})).sort((a,b)=>(a.r.w||'').localeCompare(b.r.w||'')||key(a.r)-key(b.r)||(a.r.c||'').localeCompare(b.r.c||'')||a.i-b.i).map(x=>x.r);list();draw();};
 window.woRule=(i,k,v)=>{R[i][k]=v;draw();};
 window.woAddRule=()=>{R.push({kw:'',lg:'Panjang',note:''});rules();};
 window.woDelRule=i=>{R.splice(i,1);rules();draw();};
-window.woAddRow=()=>{D.rows.push({n:'',u:'',l:'Panjang'});list();draw();};
+window.woAddRow=()=>{D.rows.push({n:'',u:'',l:'Panjang',w:''});list();draw();};
 window.woDelRow=i=>{D.rows.splice(i,1);list();draw();};
-window.woImport=rep=>{const r=parse($('woPaste').value,$('woDefLg').value);if(!r.length){alert('Tidak ada baris yang terbaca.');return;}
-  const g=r.filter(x=>x.g).length,kc=r.filter(x=>x.c).length;r.forEach(x=>delete x.g);
-  D.rows=rep?r:D.rows.concat(r);$('woPaste').value='';list();draw();
-  $('woImpMsg').textContent=r.length+' baris terbaca otomatis'+(kc?' · '+kc+' baris dikenali kategorinya':'')+(g?' · '+g+' baris tanpa keterangan lengan dianggap '+$('woDefLg').value+', cek di daftar':'')+'.';};
+const lazy={};const load=u=>lazy[u]||(lazy[u]=new Promise((ok,no)=>{const s=document.createElement('script');s.src=u;s.onload=ok;s.onerror=()=>no(new Error('Library gagal dimuat, periksa internet'));document.head.appendChild(s);}));
+const cell=v=>String(v==null?'':v).replace(/\s+/g,' ').trim();
+const szIn=s=>{const z=nSz(s);if(z)return z;for(const t of String(s||'').split(/[^A-Za-z0-9]+/)){const y=nSz(t);if(y)return y;}return'';};
+const lgIn=s=>{for(const t of String(s||'').split(/[^A-Za-z]+/)){const v=nLg(t);if(v&&(t.length>3||/^(p|pj|pjg|pd|pdk)$/i.test(t)))return v;}return'';};
+const catIn=s=>{const w=String(s||'').toLowerCase().split(/[^a-z\-]+/);for(let i=0;i<R.length;i++){const k=R[i].kw.split(',').map(z=>z.trim().toLowerCase()).filter(Boolean);if(w.some(t=>k.includes(t)))return i;}return-1;};
+const H={n:/^(nama|name|nama\s\w+|punggung)$/i,u:/^(ukuran|size|sz|uk)$/i,l:/^(lengan|sleeve|model|jenis)$/i,c:/^(kategori|kat|gender|jk|ket|keterangan)$/i,q:/^(qty|jumlah|jml|pcs|total)$/i,p:/^panjang$/i,d:/^pendek$/i,w:/^(warna|color|colour)$/i};
+const heading=s=>{if(/tidak dikenali/i.test(s))return{z:'',l:'',c:-1};
+  s=s.replace(/\([^)]*\)/g,' ').replace(/\b(lengan|ukuran|size|pcs|lanjutan|kategori)\b/ig,' ');
+  const t=s.split(/[\s·|,\/\-:]+/).filter(Boolean);if(!t.length)return null;let z='',l='',c=-1;
+  for(const w of t){const a=nSz(w),b=nLg(w),k=catIn(w);if(a)z=a;else if(b&&w.length>3)l=b;else if(k>=0)c=k;else return null;}
+  return{z,l,c};};
+
+const tt=s=>{const w=s.replace(/\([^)]*\)/g,' ').split(/[^A-Za-z]+/).filter(x=>x&&!/^(lengan|kaos|warna|baju|ukuran|size|pcs|panjang|pendek|pjg|pdk|long|short|sleeve|tangan)$/i.test(x)&&!nLg(x)&&catIn(x)<0&&!nSz(x));
+  return{l:lgIn(s),c:catIn(s),w:w.join(' ').toUpperCase()};};
+function blocks(g,hi){const hr=g[hi],ns=[];hr.forEach((c,j)=>{if(H.n.test(c))ns.push(j);});if(!ns.length)return null;
+  const out=[['Nama','Ukuran','Lengan','Warna','Kategori','Qty']];let any=false;
+  ns.forEach((jn,k)=>{const end=k+1<ns.length?ns[k+1]:hr.length,ix={};
+    for(let j=jn;j<end;j++)for(const q of['u','l','c','w','q'])if(ix[q]==null&&H[q].test(hr[j])){ix[q]=j;break;}
+    if(ix.u==null)return;const a=Math.max(0,jn-1),b=ix.u;
+    const t=tt(g.slice(0,hi).map(r=>r.slice(a,b+1).filter(Boolean).join(' ')).join(' '));
+    g.slice(hi+1).forEach(r=>{const nm=r[jn]||'',u=r[ix.u]||'';if(!nm&&!u)return;
+      out.push([nm,u,ix.l!=null?r[ix.l]:t.l,ix.w!=null?r[ix.w]:t.w,ix.c!=null?r[ix.c]:(t.c>=0?lab(R[t.c]):''),ix.q!=null?r[ix.q]:'']);any=true;});});
+  return any?out:null;}
+function fromGrid(g,dl){
+  g=g.map(r=>r.map(cell)).filter(r=>r.some(Boolean));if(!g.length)return{rows:[]};
+  let hi=-1,m={};
+  for(let i=0;i<Math.min(g.length,20)&&hi<0;i++){const t={};
+    g[i].forEach((c,j)=>{for(const k in H)if(t[k]==null&&H[k].test(c)){t[k]=j;break;}});
+    if(t.u!=null&&(t.n!=null||t.l!=null||t.q!=null||(t.p!=null&&t.d!=null))){hi=i;m=t;}}
+  if(hi>=0&&m.n==null&&(m.q!=null||m.p!=null||m.d!=null)){            // tabel rekap per ukuran
+    const man={},f=(r,j)=>j==null?0:(parseInt(String(r[j]).replace(/\D/g,''))||0);
+    g.slice(hi+1).forEach(r=>{const z=szIn(r[m.u]);if(!z)return;const o=man[z]=man[z]||{p:0,d:0};
+      if(m.p!=null||m.d!=null){o.p+=f(r,m.p);o.d+=f(r,m.d);}else o[(nLg(r[m.l])||dl)==='Pendek'?'d':'p']+=f(r,m.q);});
+    return{man};}
+  if(hi>=0&&m.n!=null){const bg=blocks(g,hi);if(bg){g=bg;hi=0;m={n:0,u:1,l:2,w:3,c:4,q:5};}}
+  if(hi<0){const nc=Math.max(...g.map(r=>r.length)),fr=fn=>Array.from({length:nc},(_,j)=>g.filter(r=>r[j]&&fn(r[j])).length/g.length);
+    const su=fr(c=>nSz(c)),lg=fr(c=>nLg(c)&&!nSz(c)),tx=fr(c=>/[A-Za-z]{2,}/.test(c)&&!nSz(c)&&!nLg(c));
+    const ui=su.indexOf(Math.max(...su));
+    if(su[ui]>=.5){m.u=ui;const li=lg.findIndex((v,j)=>v>=.4&&j!==ui);if(li>=0)m.l=li;
+      let bn=-1,bv=0;tx.forEach((v,j)=>{if(j!==ui&&j!==li&&v>bv){bv=v;bn=j;}});if(bn>=0)m.n=bn;}}
+  if(m.u==null){const tx=g.map(r=>r.join(' ')).join('\n'),rk=parseRekap(tx,dl);return{rows:rk||parse(tx,dl)};}   // teks bebas
+  const rows=[];let sl='',ss='',sc=-1;
+  g.slice(hi+1).forEach(r=>{const ne=r.filter(Boolean);if(!ne.length)return;
+    const nm=cell(r[m.n]).replace(/^\d+\s*[.)\-:]\s*/,''),sz=szIn(r[m.u]);
+    if(H.u.test(r[m.u]||'')||/^(total|jumlah|grand|subtotal)/i.test(ne[0]))return;
+    if(ne.length===1||(!sz&&!nm)){const h=heading(ne.join(' '));if(h){if(h.l)sl=h.l;if(h.z)ss=h.z;if(h.c>=0)sc=h.c;return;}}
+    if(!nm&&!(m.q!=null&&sz))return;
+    let l=m.l!=null?(nLg(r[m.l])||lgIn(r[m.l])):'';if(!l)l=lgIn(r[m.u]);
+    let ci=m.c!=null?catIn(r[m.c]):-1;if(ci<0)ci=catIn([r[m.l],r[m.u]].join(' '));if(ci<0)ci=sc;
+    const lgv=l||sl||(ci>=0?R[ci].lg:''),qn=m.q!=null?Math.max(1,Math.min(200,parseInt(r[m.q])||1)):1;
+    for(let i=0;i<qn;i++)rows.push({n:tc(nm),w:m.w!=null?cell(r[m.w]).toUpperCase():'',u:sz||ss,l:lgv||dl||'Panjang',g:!lgv,c:ci>=0?lab(R[ci]):''});});
+  return{rows};}
+
+async function readFile(f){const x=f.name.split('.').pop().toLowerCase();
+  if(/^(xlsx|xls|xlsm|csv|tsv|ods)$/.test(x)){const wb=XLSX.read(await f.arrayBuffer(),{type:'array',codepage:65001});
+    return wb.SheetNames.reduce((a,n)=>a.concat(XLSX.utils.sheet_to_json(wb.Sheets[n],{header:1,raw:false,defval:''})),[]);}
+  if(x==='docx'){await load('https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js');
+    const z=await JSZip.loadAsync(await f.arrayBuffer()),W='http://schemas.openxmlformats.org/wordprocessingml/2006/main';
+    const d=new DOMParser().parseFromString(await z.file('word/document.xml').async('string'),'application/xml');
+    const pt=p=>[...p.getElementsByTagNameNS(W,'*')].map(e=>e.localName==='t'?e.textContent:(e.localName==='tab'||e.localName==='br')?' ':'').join('');
+    const g=[];[...d.getElementsByTagNameNS(W,'body')[0].children].forEach(e=>{
+      if(e.localName==='p'){g.push([pt(e)]);}
+      else if(e.localName==='tbl')[...e.children].filter(r=>r.localName==='tr').forEach(r=>g.push([...r.children].filter(c=>c.localName==='tc').map(c=>[...c.children].filter(p=>p.localName==='p').map(pt).join(' '))));});
+    return g;}
+  if(x==='pdf'){await load('https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js');
+    pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+    const pdf=await pdfjsLib.getDocument({data:await f.arrayBuffer()}).promise,g=[];
+    for(let p=1;p<=pdf.numPages;p++){const L=[];
+      (await(await pdf.getPage(p)).getTextContent()).items.forEach(it=>{if(!it.str.trim())return;const y=it.transform[5];
+        let ln=L.find(l=>Math.abs(l.y-y)<3);if(!ln)L.push(ln={y,a:[]});ln.a.push({x:it.transform[4],w:it.width,s:it.str});});
+      L.sort((a,b)=>b.y-a.y).forEach(ln=>{ln.a.sort((a,b)=>a.x-b.x);const c=[];let end=null;
+        ln.a.forEach(t=>{if(end!=null&&t.x-end<5)c[c.length-1]+=(t.x-end>1?' ':'')+t.s;else c.push(t.s);end=t.x+t.w;});g.push(c);});}
+    if(!g.length)throw new Error('PDF ini tidak berisi teks (hasil scan/foto). Gunakan PDF asli, atau ketik / tempel daftarnya.');
+    return g;}
+  if(/^(txt|text)$/.test(x))return(await f.text()).split(/\r?\n/).map(l=>l.includes('\t')?l.split('\t'):[l]);
+  if(x==='doc')throw new Error('Format .doc lama tidak bisa dibaca browser. Simpan dulu sebagai .docx lalu impor lagi.');
+  throw new Error('Format .'+x+' belum didukung. Pakai xlsx, xls, csv, docx, pdf, atau txt.');}
+
+function applyImp(res,rep,src){const msg=$('woImpMsg'),dl=$('woDefLg').value;
+  if(res.man){const ks=SZ.filter(s=>res.man[s]&&(res.man[s].p||res.man[s].d));
+    if(!ks.length){alert('Tabel rekap tidak berisi angka yang bisa dibaca.');return;}
+    D.man={};ks.forEach(s=>D.man[s]=res.man[s]);D.auto=false;fill();
+    msg.textContent=src+': tabel rekap terbaca ('+ks.length+' ukuran). Mode hitung otomatis dimatikan, cek angkanya di kartu Ukuran.';return;}
+  const r=res.rows;if(!r.length){alert('Tidak ada baris yang terbaca dari '+(src||'teks')+'. Pastikan ada kolom Nama dan Ukuran.');return;}
+  const g=r.filter(x=>x.g).length,kc=r.filter(x=>x.c).length,bad=r.filter(x=>!nSz(x.u)).length,wc=[...new Set(r.map(x=>x.w).filter(Boolean))];r.forEach(x=>delete x.g);
+  D.rows=rep?r:D.rows.concat(r);D.auto=true;$('woPaste').value='';fill();
+  msg.textContent=(src?src+': ':'')+r.length+' baris terbaca'+(kc?' · '+kc+' baris dikenali kategorinya':'')+(wc.length?' · warna: '+wc.join(', '):'')+(g?' · '+g+' baris tanpa keterangan lengan dianggap '+dl+', cek di daftar':'')+(bad?' · '+bad+' baris ukurannya tidak dikenali (ditandai merah)':'')+'.';}
+async function impFile(f,rep){const msg=$('woImpMsg');msg.textContent='Membaca '+f.name+'…';
+  try{applyImp(fromGrid(await readFile(f),$('woDefLg').value),rep,f.name);}catch(e){msg.textContent='';alert('Gagal impor: '+e.message);}}
+let fRep=false;
+window.woFileBtn=rep=>{fRep=rep;$('woImpFile').click();};
+window.woFileImp=el=>{const f=el.files[0];el.value='';if(f)impFile(f,fRep);};
+window.woDropList=e=>{e.preventDefault();const f=e.dataTransfer.files[0];if(f)impFile(f,false);};
+window.woImport=rep=>{const t=$('woPaste').value,dl=$('woDefLg').value;
+  applyImp(parseRekap(t,dl)?{rows:parseRekap(t,dl)}:t.includes('\t')?fromGrid(t.split(/\r?\n/).map(l=>l.split('\t')),dl):{rows:parse(t,dl)},rep,'');};
 window.woNew=()=>{if(!confirm('Kosongkan semua isian work order?'))return;
-  Object.assign(D,{title:'',masuk:today(),deadline:'',status:'DP/LUNAS',over:'',mockup:'',depan:'',belakang:'',auto:true,rows:[],man:{}});fill();};
-window.woPdf=async btn=>{const o=btn.textContent;btn.disabled=true;btn.textContent='Memproses…';
+  Object.assign(D,{title:'',masuk:today(),deadline:'',status:'DP/LUNAS',over:'',mockup:'',depan:'',belakang:'',auto:true,rows:[],man:{}});curId=null;arInfo();fill();};
+/* ---------- ARSIP WORK ORDER (IndexedDB) ---------- */
+let curId=null,arCache=[];
+const AR_DB='tenx_workorder',AR_ST='wo';
+function arOpen(){return new Promise((ok,no)=>{if(!window.indexedDB)return no(new Error('Browser tidak mendukung penyimpanan arsip.'));
+  const q=indexedDB.open(AR_DB,1);q.onupgradeneeded=()=>{q.result.createObjectStore(AR_ST,{keyPath:'id'});};
+  q.onsuccess=()=>ok(q.result);q.onerror=()=>no(q.error||new Error('Gagal membuka arsip.'));});}
+async function arTx(mode,fn){const db=await arOpen();return new Promise((ok,no)=>{const tx=db.transaction(AR_ST,mode),st=tx.objectStore(AR_ST);let res;
+  const r=fn(st);if(r)r.onsuccess=()=>{res=r.result;};tx.oncomplete=()=>{db.close();ok(res);};tx.onerror=tx.onabort=()=>{db.close();no(tx.error||new Error('Gagal menyimpan.'));};});}
+const arAll=()=>arTx('readonly',st=>st.getAll()).then(a=>a||[]);
+const arGet=id=>arTx('readonly',st=>st.get(id));
+const arPut=rec=>arTx('readwrite',st=>st.put(rec));
+const arDel=id=>arTx('readwrite',st=>st.delete(id));
+function toast(t){const e=document.createElement('div');e.className='wa-toast';e.textContent=t;document.body.appendChild(e);setTimeout(()=>e.remove(),2600);}
+function arInfo(){const e=$('woArInfo');if(e)e.textContent=curId?('✓ Tersimpan di arsip ('+curId+')'):'';}
+function pcsNum(){const c=counts();let t=0;SZ.forEach(s=>t+=c[s].p+c[s].d);return t;}
+async function arCount(){try{arCache=await arAll();}catch(e){arCache=[];}const b=$('woArCnt');if(b)b.textContent=arCache.length;}
+async function arSave(blob){
+  const old=curId?await arGet(curId):null,now=Date.now();
+  const id=curId||('WO-'+now.toString(36).toUpperCase()+Math.random().toString(36).slice(2,4).toUpperCase());
+  const rec={id,title:D.title||'(Tanpa nama)',masuk:D.masuk,deadline:D.deadline,status:D.status,jumlah:jumlah(),pcs:pcsNum(),
+    thumb:D.mockup||D.depan||D.belakang||'',createdAt:old?old.createdAt:now,updatedAt:now,
+    state:JSON.parse(JSON.stringify({D:D,R:R})),
+    pdf:blob?await blob.arrayBuffer():(old?old.pdf:null)};
+  await arPut(rec);curId=id;arInfo();await arCount();return rec;}
+async function mkPdf(){
   const host=document.createElement('div');host.style.cssText='position:fixed;left:-12000px;top:0;width:1123px;background:#fff';
   const cl=$('woSheet').cloneNode(true);cl.style.cssText='position:static;transform:none;width:1123px';
   cl.querySelectorAll('.wo-noexp').forEach(e=>e.remove());host.appendChild(cl);document.body.appendChild(host);
@@ -3180,10 +3402,55 @@ window.woPdf=async btn=>{const o=btn.textContent;btn.disabled=true;btn.textConte
       if(i)pdf.addPage('a4','landscape');
       const m=6,k=Math.min((297-2*m)/cv.width,(210-2*m)/cv.height),w=cv.width*k,h=cv.height*k;
       pdf.addImage(cv.toDataURL('image/jpeg',0.93),'JPEG',(297-w)/2,m,w,h);}
-    pdf.save('WORKORDER_'+(D.title||'TENX').replace(/[^\w]+/g,'_')+'.pdf');
+    return pdf;
+  }finally{host.remove();}}
+const pdfName=t=>'WORKORDER_'+(t||'TENX').replace(/[^\w]+/g,'_')+'.pdf';
+window.woPdf=async btn=>{const o=btn.textContent;btn.disabled=true;btn.textContent='Memproses…';
+  try{const pdf=await mkPdf(),blob=pdf.output('blob');
+    pdf.save(pdfName(D.title));
+    try{await arSave(blob);toast('PDF diunduh & disimpan ke Arsip Work Order');}
+    catch(e){console.error(e);toast('PDF diunduh, tetapi gagal disimpan ke arsip');}
   }catch(e){console.error(e);alert('Gagal membuat PDF: '+e.message);}
-  finally{host.remove();btn.disabled=false;btn.textContent=o;}};
-window.initWorkOrder=()=>{if(!inited){inited=true;fill();}setTimeout(scale,30);};
+  finally{btn.disabled=false;btn.textContent=o;}};
+window.woSaveArch=async btn=>{const o=btn.textContent;btn.disabled=true;btn.textContent='Menyimpan…';
+  try{const pdf=await mkPdf();await arSave(pdf.output('blob'));toast('Tersimpan ke Arsip Work Order');}
+  catch(e){console.error(e);alert('Gagal menyimpan ke arsip: '+e.message);}
+  finally{btn.disabled=false;btn.textContent=o;}};
+window.woTab=t=>{const a=t==='arsip';
+  $('woPageMake').style.display=a?'none':'block';$('woPageArsip').style.display=a?'block':'none';
+  $('woTabMake').classList.toggle('active',!a);$('woTabArsip').classList.toggle('active',a);
+  if(a)woArRender();else setTimeout(scale,30);window.scrollTo(0,0);};
+const fdt=ms=>{const d=new Date(ms);return d.toLocaleDateString('id-ID',{day:'numeric',month:'short',year:'numeric'})+' '+d.toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit'});};
+const stCls=s=>/BELUM/i.test(s)?'belum':/^LUNAS/i.test(s)?'lunas':'dp';
+window.woArRender=async()=>{await arCount();
+  const q=($('waQ').value||'').toLowerCase().trim(),st=$('waSt').value,so=$('waSort').value;
+  let a=arCache.filter(r=>(!q||r.title.toLowerCase().includes(q))&&(!st||r.status===st));
+  a.sort((x,y)=>so==='name'?x.title.localeCompare(y.title):so==='dead'?((x.deadline||'9999')<(y.deadline||'9999')?-1:1):y.updatedAt-x.updatedAt);
+  const m=new Date(),mk=m.getFullYear()+'-'+m.getMonth();
+  $('waTot').textContent=arCache.length;$('waPcs').textContent=arCache.reduce((t,r)=>t+(r.pcs||0),0);
+  $('waMon').textContent=arCache.filter(r=>{const d=new Date(r.updatedAt);return d.getFullYear()+'-'+d.getMonth()===mk;}).length;
+  $('waList').innerHTML=a.length?a.map(r=>`<div class="wa-row"><div class="wa-th" style="${r.thumb?`background-image:url('${r.thumb}')`:''}">${r.thumb?'':'Tanpa gambar'}</div>
+<div><div class="wa-ti">${esc(r.title)}</div><div class="wa-me"><span class="wa-bd ${stCls(r.status)}">${esc(r.status)}</span><b>${esc(r.jumlah)}</b><br>Masuk: ${fd(r.masuk)||'-'} &middot; Deadline: ${fd(r.deadline)||'-'}<br>Disimpan: ${fdt(r.updatedAt)} &middot; ${esc(r.id)}</div></div>
+<div class="wa-act"><button class="pr" onclick="woArDl('${r.id}')"${r.pdf?'':' disabled'}>Unduh PDF</button><button onclick="woArOpen('${r.id}')">Buka / Edit</button><button class="dl" onclick="woArRemove('${r.id}')">Hapus</button></div></div>`).join('')
+   :`<div class="wa-empty">${arCache.length?'Tidak ada work order yang cocok.':'Belum ada work order di arsip.<br>Buat work order lalu klik <b>Unduh PDF</b> atau <b>Simpan ke Arsip</b>.'}</div>`;};
+window.woArDl=async id=>{const r=await arGet(id);if(!r||!r.pdf)return alert('PDF tidak ditemukan.');
+  const u=URL.createObjectURL(new Blob([r.pdf],{type:'application/pdf'})),a=document.createElement('a');
+  a.href=u;a.download=pdfName(r.title);document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);};
+window.woArOpen=async id=>{const r=await arGet(id);if(!r)return;
+  Object.assign(D,r.state.D);R.length=0;r.state.R.forEach(x=>R.push(x));curId=id;inited=true;fill();arInfo();woTab('make');toast('Work order dibuka dari arsip. Klik Unduh PDF / Simpan untuk memperbarui.');};
+window.woArRemove=async id=>{const r=arCache.find(x=>x.id===id);if(!confirm('Hapus "'+(r?r.title:id)+'" dari arsip?'))return;
+  await arDel(id);if(curId===id){curId=null;arInfo();}woArRender();};
+const b64=ab=>{let s='',u=new Uint8Array(ab);for(let i=0;i<u.length;i+=32768)s+=String.fromCharCode.apply(null,u.subarray(i,i+32768));return btoa(s);};
+const unb64=t=>{const s=atob(t),u=new Uint8Array(s.length);for(let i=0;i<s.length;i++)u[i]=s.charCodeAt(i);return u.buffer;};
+window.woArBackup=async()=>{const a=await arAll();if(!a.length)return alert('Arsip masih kosong.');
+  const j=JSON.stringify({app:'tenx-workorder',v:1,items:a.map(r=>Object.assign({},r,{pdf:r.pdf?b64(r.pdf):null}))});
+  const u=URL.createObjectURL(new Blob([j],{type:'application/json'})),l=document.createElement('a');
+  l.href=u;l.download='ARSIP_WORKORDER_'+today()+'.json';document.body.appendChild(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);};
+window.woArRestore=async el=>{const f=el.files[0];el.value='';if(!f)return;
+  try{const j=JSON.parse(await f.text());if(j.app!=='tenx-workorder'||!Array.isArray(j.items))throw new Error('Format file tidak dikenali.');
+    for(const r of j.items){r.pdf=r.pdf?unb64(r.pdf):null;await arPut(r);}
+    toast(j.items.length+' work order dipulihkan');woArRender();}catch(e){alert('Gagal memulihkan: '+e.message);}};
+window.initWorkOrder=()=>{if(!inited){inited=true;fill();}arCount();setTimeout(scale,30);};
 window.addEventListener('resize',scale);
 })();
 </script>
