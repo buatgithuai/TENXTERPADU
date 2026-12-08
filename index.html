@@ -3072,11 +3072,13 @@ body.tx-track #trackApp{display:block !important;}
         <input type="text" id="waQ" placeholder="Cari nama work order..." oninput="woArRender()">
         <select id="waSort" onchange="woArRender()"><option value="upd">Terbaru disimpan</option><option value="dead">Deadline terdekat</option><option value="name">Nama A-Z</option></select>
         <select id="waSt" onchange="woArRender()"><option value="">Semua status</option><option>DP/LUNAS</option><option>DP</option><option>LUNAS</option><option>BELUM BAYAR</option></select>
+        <button class="sm" onclick="woArSyncNow()">⟳ Sinkronkan</button>
         <button class="sm" onclick="woArBackup()">Backup (.json)</button>
         <button class="sm" onclick="document.getElementById('waRestore').click()">Pulihkan</button>
         <input type="file" id="waRestore" accept=".json" hidden onchange="woArRestore(this)">
       </div>
       <div class="hint" style="margin:-6px 0 14px">Work Order otomatis masuk ke sini saat klik <b>Unduh PDF</b> atau <b>Simpan ke Arsip</b>. Arsip tersimpan di <b>cloud</b> (lengkap dengan gambar &amp; PDF), jadi bisa dilihat &amp; diunduh seluruh karyawan dari perangkat mana pun, dan daftar otomatis ter-update. <b>Backup</b> tetap tersedia sebagai cadangan.</div>
+      <div id="woArSync" style="font-size:13px;margin:0 0 10px;padding:9px 12px;border-radius:10px;background:#EEF6EE;border:1px solid #BFD9BF;">Menyambungkan ke cloud…</div>
       <div class="wa-list" id="waList"></div>
     </div>
   </div>
@@ -3369,7 +3371,7 @@ window.woNew=()=>{if(!confirm('Kosongkan semua isian work order?'))return;
 /* ---------- ARSIP WORK ORDER (CLOUD — Firestore: terlihat di semua perangkat) ----------
    Struktur: koleksi "workorders" = data ringkas (daftar). Subkoleksi "parts" = isi lengkap
    (state + PDF) dipecah per ~300 KB supaya muat batas 1 MB per dokumen Firestore. */
-let curId=null,arCache=[],arUnsub=null,arMetaReady=false,arMigrating=false;
+let curId=null,arCache=[],arUnsub=null,arMetaReady=false,arMigrating=false,arErr='';
 const AR_COL='workorders',AR_PART=300000;
 const AR_DB='tenx_workorder',AR_ST='wo';   /* IndexedDB lama (hanya untuk migrasi otomatis) */
 function arOpen(){return new Promise((ok,no)=>{if(!window.indexedDB)return no(new Error('no idb'));
@@ -3404,24 +3406,29 @@ async function arDel(id){const d=arDb(),ref=d.collection(AR_COL).doc(id);
   const ps=await ref.collection('parts').get();for(let i=0;i<ps.docs.length;i+=20){const bt=d.batch();ps.docs.slice(i,i+20).forEach(x=>bt.delete(x.ref));await bt.commit();}
   await ref.delete();}
 async function arAllFull(){const a=await arAll(),o=[];for(const r of a){const f=await arGet(r.id);if(f)o.push(f);}return o;}
+function arStatus(){const e=$('woArSync');if(!e)return;
+  if(arErr){e.style.background='#FDECE8';e.style.borderColor='#E8B4A8';e.innerHTML='<b style="color:#B0452A">⚠ Arsip cloud belum bisa dipakai:</b> '+esc(arErr);}
+  else if(arMetaReady){e.style.background='#EEF6EE';e.style.borderColor='#BFD9BF';e.innerHTML='☁ <b>Tersinkron otomatis</b> — '+arCache.length+' work order, terlihat &amp; bisa diunduh dari semua perangkat.';}
+  else{e.style.background='#F5F3EC';e.style.borderColor='#DDD';e.textContent='Menyambungkan ke cloud…';}}
 function arListen(){if(arUnsub)return;
-  try{arUnsub=arDb().collection(AR_COL).onSnapshot(sn=>{arCache=sn.docs.map(arMetaOf);arMetaReady=true;
+  try{arUnsub=arDb().collection(AR_COL).onSnapshot(sn=>{arCache=sn.docs.map(arMetaOf);arMetaReady=true;arErr='';arStatus();
       const b=$('woArCnt');if(b)b.textContent=arCache.length;
       const pg=$('woPageArsip');if(pg&&pg.style.display!=='none')woArRender();},
-    e=>{console.error(e);arUnsub=null;toast('Arsip cloud gagal dimuat: '+(e.code==='permission-denied'?'izin Firestore belum diaktifkan untuk "workorders"':e.message));});}
-  catch(e){console.error(e);}}
+    e=>{console.error(e);arUnsub=null;arMetaReady=false;arErr=e.code==='permission-denied'?'Firestore menolak akses ke koleksi "workorders". Buka Firebase Console → Firestore → Rules, lalu izinkan read/write untuk "workorders" dan sub-koleksi "parts" (lihat catatan dari Claude).':(e.message||String(e));arStatus();setTimeout(arListen,15000);});}
+  catch(e){console.error(e);arErr=e.message||String(e);arStatus();}}
 async function arMigrate(){if(arMigrating)return;arMigrating=true;
   try{let loc=[];try{loc=(await arTx('readonly',st=>st.getAll()))||[];}catch(e){return;}
     if(!loc.length)return;toast('Memindahkan '+loc.length+' arsip lama ke cloud…');let ok=0;
-    for(const r of loc){try{const ex=await arDb().collection(AR_COL).doc(r.id).get();
+    let fail='';for(const r of loc){try{const ex=await arDb().collection(AR_COL).doc(r.id).get();
         if(!(ex.exists&&(ex.data().updatedAt||0)>=(r.updatedAt||0)))await arPut(r);
-        await arTx('readwrite',st=>st.delete(r.id));ok++;}catch(e){console.error(e);}}
-    if(ok)toast(ok+' arsip lama kini tersimpan di cloud');}
+        await arTx('readwrite',st=>st.delete(r.id));ok++;}catch(e){console.error(e);fail=e.code==='permission-denied'?'izin Firestore (Rules) belum diaktifkan':(e.message||String(e));}}
+    if(ok)toast(ok+' arsip lama kini tersimpan di cloud');
+    if(fail){arErr='Arsip di perangkat ini ('+(loc.length-ok)+') belum terunggah ke cloud: '+fail;arStatus();}}
   finally{arMigrating=false;}}
 function toast(t){const e=document.createElement('div');e.className='wa-toast';e.textContent=t;document.body.appendChild(e);setTimeout(()=>e.remove(),2600);}
 function arInfo(){const e=$('woArInfo');if(e)e.textContent=curId?('✓ Tersimpan di cloud ('+curId+')'):'';}
 function pcsNum(){const c=counts();let t=0;SZ.forEach(s=>t+=c[s].p+c[s].d);return t;}
-async function arCount(){arListen();if(!arMetaReady){try{arCache=await arAll();}catch(e){arCache=[];}}const b=$('woArCnt');if(b)b.textContent=arCache.length;}
+async function arCount(){arListen();if(!arMetaReady){try{arCache=await arAll();arMetaReady=true;arErr='';}catch(e){arCache=[];arErr=e.code==='permission-denied'?'Firestore menolak akses ke koleksi "workorders" (cek Rules).':(e.message||String(e));}}arStatus();const b=$('woArCnt');if(b)b.textContent=arCache.length;}
 async function arSave(blob){
   const old=curId?await arGet(curId):null,now=Date.now(),thumb=await arThumb(D.mockup||D.depan||D.belakang||'');
   const id=curId||('WO-'+now.toString(36).toUpperCase()+Math.random().toString(36).slice(2,4).toUpperCase());
@@ -3491,6 +3498,10 @@ window.woArRestore=async el=>{const f=el.files[0];el.value='';if(!f)return;
     toast('Memulihkan ke cloud…');for(const r of j.items){r.pdf=r.pdf?unb64(r.pdf):null;await arPut(r);}
     toast(j.items.length+' work order dipulihkan');woArRender();}catch(e){alert('Gagal memulihkan: '+e.message);}};
 window.initWorkOrder=()=>{if(!inited){inited=true;fill();}arCount().then(arMigrate);setTimeout(scale,30);};
+window.woArSyncNow=async()=>{arErr='';arStatus();if(arUnsub){try{arUnsub();}catch(e){}arUnsub=null;}arMetaReady=false;
+  await arCount();await arMigrate();arListen();woArRender();toast(arErr?'Sinkron gagal — lihat pesan di atas':'Sinkron selesai');};
+/* mulai sinkron otomatis begitu Firebase siap (tanpa perlu membuka tab Arsip dulu) */
+(function boot(n){if(typeof db!=='undefined'&&db){arListen();arMigrate();}else if(n<60)setTimeout(()=>boot(n+1),500);})(0);
 window.addEventListener('resize',scale);
 })();
 </script>
