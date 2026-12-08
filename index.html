@@ -3076,7 +3076,7 @@ body.tx-track #trackApp{display:block !important;}
         <button class="sm" onclick="document.getElementById('waRestore').click()">Pulihkan</button>
         <input type="file" id="waRestore" accept=".json" hidden onchange="woArRestore(this)">
       </div>
-      <div class="hint" style="margin:-6px 0 14px">Work Order otomatis masuk ke sini saat klik <b>Unduh PDF</b> atau <b>Simpan ke Arsip</b>. Arsip tersimpan di browser perangkat ini (lengkap dengan gambar &amp; PDF). Gunakan <b>Backup</b> untuk cadangan / pindah perangkat.</div>
+      <div class="hint" style="margin:-6px 0 14px">Work Order otomatis masuk ke sini saat klik <b>Unduh PDF</b> atau <b>Simpan ke Arsip</b>. Arsip tersimpan di <b>cloud</b> (lengkap dengan gambar &amp; PDF), jadi bisa dilihat &amp; diunduh seluruh karyawan dari perangkat mana pun, dan daftar otomatis ter-update. <b>Backup</b> tetap tersedia sebagai cadangan.</div>
       <div class="wa-list" id="waList"></div>
     </div>
   </div>
@@ -3366,27 +3366,67 @@ window.woImport=rep=>{const t=$('woPaste').value,dl=$('woDefLg').value;
   applyImp(parseRekap(t,dl)?{rows:parseRekap(t,dl)}:t.includes('\t')?fromGrid(t.split(/\r?\n/).map(l=>l.split('\t')),dl):{rows:parse(t,dl)},rep,'');};
 window.woNew=()=>{if(!confirm('Kosongkan semua isian work order?'))return;
   Object.assign(D,{title:'',masuk:today(),deadline:'',status:'DP/LUNAS',over:'',mockup:'',depan:'',belakang:'',auto:true,rows:[],man:{}});curId=null;arInfo();fill();};
-/* ---------- ARSIP WORK ORDER (IndexedDB) ---------- */
-let curId=null,arCache=[];
-const AR_DB='tenx_workorder',AR_ST='wo';
-function arOpen(){return new Promise((ok,no)=>{if(!window.indexedDB)return no(new Error('Browser tidak mendukung penyimpanan arsip.'));
+/* ---------- ARSIP WORK ORDER (CLOUD — Firestore: terlihat di semua perangkat) ----------
+   Struktur: koleksi "workorders" = data ringkas (daftar). Subkoleksi "parts" = isi lengkap
+   (state + PDF) dipecah per ~300 KB supaya muat batas 1 MB per dokumen Firestore. */
+let curId=null,arCache=[],arUnsub=null,arMetaReady=false,arMigrating=false;
+const AR_COL='workorders',AR_PART=300000;
+const AR_DB='tenx_workorder',AR_ST='wo';   /* IndexedDB lama (hanya untuk migrasi otomatis) */
+function arOpen(){return new Promise((ok,no)=>{if(!window.indexedDB)return no(new Error('no idb'));
   const q=indexedDB.open(AR_DB,1);q.onupgradeneeded=()=>{q.result.createObjectStore(AR_ST,{keyPath:'id'});};
-  q.onsuccess=()=>ok(q.result);q.onerror=()=>no(q.error||new Error('Gagal membuka arsip.'));});}
-async function arTx(mode,fn){const db=await arOpen();return new Promise((ok,no)=>{const tx=db.transaction(AR_ST,mode),st=tx.objectStore(AR_ST);let res;
-  const r=fn(st);if(r)r.onsuccess=()=>{res=r.result;};tx.oncomplete=()=>{db.close();ok(res);};tx.onerror=tx.onabort=()=>{db.close();no(tx.error||new Error('Gagal menyimpan.'));};});}
-const arAll=()=>arTx('readonly',st=>st.getAll()).then(a=>a||[]);
-const arGet=id=>arTx('readonly',st=>st.get(id));
-const arPut=rec=>arTx('readwrite',st=>st.put(rec));
-const arDel=id=>arTx('readwrite',st=>st.delete(id));
+  q.onsuccess=()=>ok(q.result);q.onerror=()=>no(q.error||new Error('idb'));});}
+async function arTx(mode,fn){const d=await arOpen();return new Promise((ok,no)=>{const tx=d.transaction(AR_ST,mode),st=tx.objectStore(AR_ST);let res;
+  const r=fn(st);if(r)r.onsuccess=()=>{res=r.result;};tx.oncomplete=()=>{d.close();ok(res);};tx.onerror=tx.onabort=()=>{d.close();no(tx.error||new Error('idb'));};});}
+function arDb(){if(typeof db==='undefined'||!db)throw new Error('Firebase belum terhubung. Periksa koneksi internet.');return db;}
+const arMetaOf=x=>{const m=x.data();return Object.assign({},m,{pdf:!!m.hasPdf});};
+function arThumb(src){return new Promise(ok=>{if(!src||!/^data:image/.test(src))return ok(src||'');
+  const i=new Image();i.onload=()=>{const k=Math.min(1,240/Math.max(i.width,i.height)),c=document.createElement('canvas');
+    c.width=Math.max(1,Math.round(i.width*k));c.height=Math.max(1,Math.round(i.height*k));c.getContext('2d').drawImage(i,0,0,c.width,c.height);
+    try{ok(c.toDataURL('image/jpeg',.7));}catch(e){ok('');}};i.onerror=()=>ok('');i.src=src;});}
+const arAll=async()=>(await arDb().collection(AR_COL).get()).docs.map(arMetaOf);
+async function arGet(id){const ref=arDb().collection(AR_COL).doc(id),m=await ref.get();if(!m.exists)return null;const md=m.data();
+  const ps=await ref.collection('parts').where('ver','==',md.ver).get();
+  if(ps.size<(md.parts||0))throw new Error('Data arsip belum lengkap, coba lagi sebentar.');
+  const o=JSON.parse(ps.docs.map(x=>x.data()).sort((x,y)=>x.i-y.i).map(x=>x.data).join(''));
+  return Object.assign({},md,{state:o.state,pdf:o.pdf?unb64(o.pdf):null});}
+async function arPut(rec){const d=arDb(),ref=d.collection(AR_COL).doc(rec.id);
+  const thumb=(rec.thumb&&rec.thumb.length>40000)?await arThumb(rec.thumb):(rec.thumb||'');
+  const payload=JSON.stringify({state:rec.state,pdf:rec.pdf?b64(rec.pdf):null}),n=Math.max(1,Math.ceil(payload.length/AR_PART));
+  const ver=Date.now().toString(36)+Math.random().toString(36).slice(2,5);
+  const prev=await ref.get(),oldVer=prev.exists?prev.data().ver:null;
+  for(let i=0;i<n;i+=8){const bt=d.batch();
+    for(let j=i;j<Math.min(n,i+8);j++)bt.set(ref.collection('parts').doc(ver+'_'+String(j).padStart(4,'0')),{ver:ver,i:j,data:payload.slice(j*AR_PART,(j+1)*AR_PART)});
+    await bt.commit();}
+  await ref.set({id:rec.id,title:rec.title,masuk:rec.masuk||'',deadline:rec.deadline||'',status:rec.status||'',jumlah:rec.jumlah||'',pcs:rec.pcs||0,
+    thumb:thumb,createdAt:rec.createdAt,updatedAt:rec.updatedAt,hasPdf:!!rec.pdf,parts:n,ver:ver});
+  if(oldVer){try{const os=await ref.collection('parts').where('ver','==',oldVer).get();for(const x of os.docs)await x.ref.delete();}catch(e){console.warn(e);}}}
+async function arDel(id){const d=arDb(),ref=d.collection(AR_COL).doc(id);
+  const ps=await ref.collection('parts').get();for(let i=0;i<ps.docs.length;i+=20){const bt=d.batch();ps.docs.slice(i,i+20).forEach(x=>bt.delete(x.ref));await bt.commit();}
+  await ref.delete();}
+async function arAllFull(){const a=await arAll(),o=[];for(const r of a){const f=await arGet(r.id);if(f)o.push(f);}return o;}
+function arListen(){if(arUnsub)return;
+  try{arUnsub=arDb().collection(AR_COL).onSnapshot(sn=>{arCache=sn.docs.map(arMetaOf);arMetaReady=true;
+      const b=$('woArCnt');if(b)b.textContent=arCache.length;
+      const pg=$('woPageArsip');if(pg&&pg.style.display!=='none')woArRender();},
+    e=>{console.error(e);arUnsub=null;toast('Arsip cloud gagal dimuat: '+(e.code==='permission-denied'?'izin Firestore belum diaktifkan untuk "workorders"':e.message));});}
+  catch(e){console.error(e);}}
+async function arMigrate(){if(arMigrating)return;arMigrating=true;
+  try{let loc=[];try{loc=(await arTx('readonly',st=>st.getAll()))||[];}catch(e){return;}
+    if(!loc.length)return;toast('Memindahkan '+loc.length+' arsip lama ke cloud…');let ok=0;
+    for(const r of loc){try{const ex=await arDb().collection(AR_COL).doc(r.id).get();
+        if(!(ex.exists&&(ex.data().updatedAt||0)>=(r.updatedAt||0)))await arPut(r);
+        await arTx('readwrite',st=>st.delete(r.id));ok++;}catch(e){console.error(e);}}
+    if(ok)toast(ok+' arsip lama kini tersimpan di cloud');}
+  finally{arMigrating=false;}}
 function toast(t){const e=document.createElement('div');e.className='wa-toast';e.textContent=t;document.body.appendChild(e);setTimeout(()=>e.remove(),2600);}
-function arInfo(){const e=$('woArInfo');if(e)e.textContent=curId?('✓ Tersimpan di arsip ('+curId+')'):'';}
+function arInfo(){const e=$('woArInfo');if(e)e.textContent=curId?('✓ Tersimpan di cloud ('+curId+')'):'';}
 function pcsNum(){const c=counts();let t=0;SZ.forEach(s=>t+=c[s].p+c[s].d);return t;}
-async function arCount(){try{arCache=await arAll();}catch(e){arCache=[];}const b=$('woArCnt');if(b)b.textContent=arCache.length;}
+async function arCount(){arListen();if(!arMetaReady){try{arCache=await arAll();}catch(e){arCache=[];}}const b=$('woArCnt');if(b)b.textContent=arCache.length;}
 async function arSave(blob){
-  const old=curId?await arGet(curId):null,now=Date.now();
+  const old=curId?await arGet(curId):null,now=Date.now(),thumb=await arThumb(D.mockup||D.depan||D.belakang||'');
   const id=curId||('WO-'+now.toString(36).toUpperCase()+Math.random().toString(36).slice(2,4).toUpperCase());
   const rec={id,title:D.title||'(Tanpa nama)',masuk:D.masuk,deadline:D.deadline,status:D.status,jumlah:jumlah(),pcs:pcsNum(),
-    thumb:D.mockup||D.depan||D.belakang||'',createdAt:old?old.createdAt:now,updatedAt:now,
+    thumb:thumb,createdAt:old?old.createdAt:now,updatedAt:now,
     state:JSON.parse(JSON.stringify({D:D,R:R})),
     pdf:blob?await blob.arrayBuffer():(old?old.pdf:null)};
   await arPut(rec);curId=id;arInfo();await arCount();return rec;}
@@ -3408,12 +3448,12 @@ const pdfName=t=>'WORKORDER_'+(t||'TENX').replace(/[^\w]+/g,'_')+'.pdf';
 window.woPdf=async btn=>{const o=btn.textContent;btn.disabled=true;btn.textContent='Memproses…';
   try{const pdf=await mkPdf(),blob=pdf.output('blob');
     pdf.save(pdfName(D.title));
-    try{await arSave(blob);toast('PDF diunduh & disimpan ke Arsip Work Order');}
-    catch(e){console.error(e);toast('PDF diunduh, tetapi gagal disimpan ke arsip');}
+    try{await arSave(blob);toast('PDF diunduh & disimpan ke Arsip Cloud (terlihat di semua perangkat)');}
+    catch(e){console.error(e);toast('PDF diunduh, tetapi gagal disimpan ke arsip cloud');}
   }catch(e){console.error(e);alert('Gagal membuat PDF: '+e.message);}
   finally{btn.disabled=false;btn.textContent=o;}};
 window.woSaveArch=async btn=>{const o=btn.textContent;btn.disabled=true;btn.textContent='Menyimpan…';
-  try{const pdf=await mkPdf();await arSave(pdf.output('blob'));toast('Tersimpan ke Arsip Work Order');}
+  try{const pdf=await mkPdf();await arSave(pdf.output('blob'));toast('Tersimpan ke Arsip Cloud — terlihat di semua perangkat');}
   catch(e){console.error(e);alert('Gagal menyimpan ke arsip: '+e.message);}
   finally{btn.disabled=false;btn.textContent=o;}};
 window.woTab=t=>{const a=t==='arsip';
@@ -3433,24 +3473,24 @@ window.woArRender=async()=>{await arCount();
 <div><div class="wa-ti">${esc(r.title)}</div><div class="wa-me"><span class="wa-bd ${stCls(r.status)}">${esc(r.status)}</span><b>${esc(r.jumlah)}</b><br>Masuk: ${fd(r.masuk)||'-'} &middot; Deadline: ${fd(r.deadline)||'-'}<br>Disimpan: ${fdt(r.updatedAt)} &middot; ${esc(r.id)}</div></div>
 <div class="wa-act"><button class="pr" onclick="woArDl('${r.id}')"${r.pdf?'':' disabled'}>Unduh PDF</button><button onclick="woArOpen('${r.id}')">Buka / Edit</button><button class="dl" onclick="woArRemove('${r.id}')">Hapus</button></div></div>`).join('')
    :`<div class="wa-empty">${arCache.length?'Tidak ada work order yang cocok.':'Belum ada work order di arsip.<br>Buat work order lalu klik <b>Unduh PDF</b> atau <b>Simpan ke Arsip</b>.'}</div>`;};
-window.woArDl=async id=>{const r=await arGet(id);if(!r||!r.pdf)return alert('PDF tidak ditemukan.');
+window.woArDl=async id=>{let r;try{toast('Mengambil PDF…');r=await arGet(id);}catch(e){return alert('Gagal mengambil PDF: '+e.message);}if(!r||!r.pdf)return alert('PDF tidak ditemukan.');
   const u=URL.createObjectURL(new Blob([r.pdf],{type:'application/pdf'})),a=document.createElement('a');
   a.href=u;a.download=pdfName(r.title);document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);};
-window.woArOpen=async id=>{const r=await arGet(id);if(!r)return;
+window.woArOpen=async id=>{let r;try{toast('Membuka work order…');r=await arGet(id);}catch(e){return alert('Gagal membuka: '+e.message);}if(!r)return;
   Object.assign(D,r.state.D);R.length=0;r.state.R.forEach(x=>R.push(x));curId=id;inited=true;fill();arInfo();woTab('make');toast('Work order dibuka dari arsip. Klik Unduh PDF / Simpan untuk memperbarui.');};
 window.woArRemove=async id=>{const r=arCache.find(x=>x.id===id);if(!confirm('Hapus "'+(r?r.title:id)+'" dari arsip?'))return;
-  await arDel(id);if(curId===id){curId=null;arInfo();}woArRender();};
+  try{await arDel(id);}catch(e){return alert('Gagal menghapus: '+e.message);}if(curId===id){curId=null;arInfo();}woArRender();};
 const b64=ab=>{let s='',u=new Uint8Array(ab);for(let i=0;i<u.length;i+=32768)s+=String.fromCharCode.apply(null,u.subarray(i,i+32768));return btoa(s);};
 const unb64=t=>{const s=atob(t),u=new Uint8Array(s.length);for(let i=0;i<s.length;i++)u[i]=s.charCodeAt(i);return u.buffer;};
-window.woArBackup=async()=>{const a=await arAll();if(!a.length)return alert('Arsip masih kosong.');
+window.woArBackup=async()=>{toast('Menyiapkan backup…');let a;try{a=await arAllFull();}catch(e){return alert('Gagal backup: '+e.message);}if(!a.length)return alert('Arsip masih kosong.');
   const j=JSON.stringify({app:'tenx-workorder',v:1,items:a.map(r=>Object.assign({},r,{pdf:r.pdf?b64(r.pdf):null}))});
   const u=URL.createObjectURL(new Blob([j],{type:'application/json'})),l=document.createElement('a');
   l.href=u;l.download='ARSIP_WORKORDER_'+today()+'.json';document.body.appendChild(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);};
 window.woArRestore=async el=>{const f=el.files[0];el.value='';if(!f)return;
   try{const j=JSON.parse(await f.text());if(j.app!=='tenx-workorder'||!Array.isArray(j.items))throw new Error('Format file tidak dikenali.');
-    for(const r of j.items){r.pdf=r.pdf?unb64(r.pdf):null;await arPut(r);}
+    toast('Memulihkan ke cloud…');for(const r of j.items){r.pdf=r.pdf?unb64(r.pdf):null;await arPut(r);}
     toast(j.items.length+' work order dipulihkan');woArRender();}catch(e){alert('Gagal memulihkan: '+e.message);}};
-window.initWorkOrder=()=>{if(!inited){inited=true;fill();}arCount();setTimeout(scale,30);};
+window.initWorkOrder=()=>{if(!inited){inited=true;fill();}arCount().then(arMigrate);setTimeout(scale,30);};
 window.addEventListener('resize',scale);
 })();
 </script>
@@ -16353,6 +16393,26 @@ async function logiSave(rec){
     return true;
   }catch(e){ alert('Gagal menyimpan ke server: '+(e.message||e)); return false; }
 }
+/* Ubah SEBAGIAN field dokumen dengan membaca data TERBARU di server (transaksi).
+   Menggantikan set() penuh yang dulu menimpa status lama (penyebab paket "muncul lagi"),
+   dan tidak menghidupkan lagi dokumen yang sudah dihapus. build(cur) → objek field, atau null bila tak ada perubahan. */
+async function logiPatch(id, build){
+  if(typeof CONFIG_READY==='undefined' || !CONFIG_READY || !db) return null;
+  const ref = db.collection('logistikPaket').doc(id);
+  let out = null;
+  await db.runTransaction(async tx=>{
+    out = null;
+    const sn = await tx.get(ref);
+    if(!sn.exists) return;
+    const cur = sn.data(), f = build(cur);
+    if(!f){ out = cur; return; }
+    f.updatedAt = Date.now();
+    tx.update(ref, f);
+    out = Object.assign({}, cur, f);
+  });
+  if(out) logiUpsertLocal(out);
+  return out;
+}
 function logiMe(){
   let emp = (typeof wspGetEmployee==='function') ? wspGetEmployee(wspState.myEmployeeId) : null;
   if(!emp && typeof authSession!=='undefined' && authSession && authSession.nama){
@@ -16458,13 +16518,17 @@ async function logiSetStatus(id, st){
     if(!confirm((st==='tiba'?'Konfirmasi paket ini sudah TIBA di workshop?':'Konfirmasi paket ini sudah DITERIMA customer?'))) return;
   }
   const me = logiMe(), now = Date.now();
-  const old = { status:x.status, diterimaAt:x.diterimaAt, diterimaOleh:x.diterimaOleh, diterimaOlehId:x.diterimaOlehId, riwayat:x.riwayat };
-  x.status = st;
-  x.riwayat = (x.riwayat||[]).concat([{ status:st, at:now, by:me.nama }]).slice(-30);
-  if(st==='tiba' || st==='selesai'){ x.diterimaAt = now; x.diterimaOleh = me.nama; x.diterimaOlehId = me.id; }
-  if(st==='menuju' && !x.tglKirim) x.tglKirim = logiToday();
-  const ok = await logiSave(x);
-  if(!ok){ Object.assign(x, old); return; }
+  let out;
+  try{
+    out = await logiPatch(id, cur=>{
+      if(cur.status===st) return null;
+      const f = { status:st, riwayat:(cur.riwayat||[]).concat([{ status:st, at:now, by:me.nama }]).slice(-30) };
+      if(st==='tiba' || st==='selesai'){ f.diterimaAt = now; f.diterimaOleh = me.nama; f.diterimaOlehId = me.id; }
+      if(st==='menuju' && !cur.tglKirim) f.tglKirim = logiToday();
+      return f;
+    });
+  }catch(e){ alert('Gagal menyimpan ke server: '+(e.message||e)); return; }
+  if(!out){ logiCache = logiCache.filter(r=>r.id!==id); alert('Data paket ini sudah dihapus oleh pengguna lain.'); }
   renderAbsensi();
 }
 async function logiDelete(id){
@@ -16542,11 +16606,20 @@ async function logiSaveForm(arah, id){
   if(!old && logiPendFoto){ rec.fotoUrl = logiPendFoto; } logiPendFoto = '';
   const file = keluar ? (document.getElementById('lgFoto')||{}).files && document.getElementById('lgFoto').files[0] : null;
   const btn = document.getElementById('lgSaveBtn'); if(btn){ btn.disabled = true; btn.textContent = 'Menyimpan…'; }
+  let fotoChanged = false;
   if(file){
-    try{ const up = await uploadFilesToStorage([file], 'logistik-resi'); rec.fotoUrl = up[0].url; }
+    try{ const up = await uploadFilesToStorage([file], 'logistik-resi'); rec.fotoUrl = up[0].url; fotoChanged = true; }
     catch(e){ if(!confirm('Foto gagal diunggah ('+(e.message||e)+'). Simpan tanpa foto?')){ if(btn){ btn.disabled=false; btn.textContent='Simpan'; } return; } }
   }
-  const ok = await logiSave(rec);
+  let ok = false;
+  if(old){
+    const keys = ['resi','kurir','pihak','noHp','projectId','projectNama','tglKirim','catatan'].concat(keluar ? ['ongkir'] : ['jenis','isi','qty','satuan','eta']);
+    if(fotoChanged) keys.push('fotoUrl');
+    try{
+      const out = await logiPatch(id, cur=>{ const f = {}; keys.forEach(k=>{ f[k] = rec[k]; }); if(cur.resi!==rec.resi || cur.kurir!==rec.kurir) f.trk = null; return f; });
+      if(out){ ok = true; } else alert('Data paket ini sudah dihapus oleh pengguna lain.');
+    }catch(e){ alert('Gagal menyimpan ke server: '+(e.message||e)); }
+  } else ok = await logiSave(rec);
   if(!ok){ if(btn){ btn.disabled=false; btn.textContent='Simpan'; } return; }
   wprCloseReason(); renderAbsensi();
   if(rec.resi && logiKurirCode(rec.kurir) && (!old || old.resi!==rec.resi || old.kurir!==rec.kurir)){ if(old) rec.trk = null; logiTrack(rec, true).then(()=>renderAbsensi()); }
@@ -16662,6 +16735,7 @@ async function logiTrack(x, quiet){
   if(!x.resi || !code) return false;
   if(!key){ if(!quiet) alert('Isi API key pelacakan dulu lewat tombol ⚙ Pelacakan.'); return false; }
   const t = {checkedAt:Date.now()};
+  let delivered = false, problem = false;
   try{
     const resp = await fetch('https://api.binderbyte.com/v1/track?api_key='+encodeURIComponent(key)+'&courier='+code+'&awb='+encodeURIComponent(x.resi));
     const r = await resp.json();
@@ -16669,16 +16743,27 @@ async function logiTrack(x, quiet){
       const s = r.data.summary||{}, d = r.data.detail||{};
       const h = (r.data.history||[]).slice().sort((a,b)=>String(b.date).localeCompare(String(a.date))).slice(0,25);
       t.status = String(s.status||'').toUpperCase(); t.hist = h; t.last = h[0]||null; t.receiver = d.receiver||'';
-      const delivered = /DELIVERED|TERKIRIM|DITERIMA|RECEIVED/.test(t.status), problem = /RETURN|RETUR|UNDELIVER|FAIL|GAGAL|CANCEL|LOST|HILANG/.test(t.status);
-      const now = Date.now(); let ch = false;
-      if(delivered && !logiIsFinal(x)){ x.status = x.arah==='keluar' ? 'selesai' : 'tiba'; x.diterimaAt = now; x.diterimaOleh = 'Otomatis (kurir)'; ch = true; }
-      else if(problem && x.status!=='bermasalah' && !logiIsFinal(x)){ x.status = 'bermasalah'; ch = true; }
-      if(ch) x.riwayat = (x.riwayat||[]).concat([{status:x.status, at:now, by:'Pelacakan otomatis'}]).slice(-30);
-      if(t.receiver && /^Customer \(lengkapi/.test(x.pihak||'')) x.pihak = t.receiver;
+      delivered = /DELIVERED|TERKIRIM|DITERIMA|RECEIVED/.test(t.status); problem = /RETURN|RETUR|UNDELIVER|FAIL|GAGAL|CANCEL|LOST|HILANG/.test(t.status);
     } else t.error = (r && r.message) || 'Resi tidak ditemukan — cek nomor/ekspedisi';
   }catch(e){ t.error = 'Layanan pelacakan tidak terjangkau'; }
-  x.trk = Object.assign({}, x.trk && !t.error ? {} : (x.trk||{}), t);
-  return logiSave(x);
+  /* Terapkan ke data TERBARU di server: status yang sudah final (diterima/tiba) TIDAK PERNAH dikembalikan oleh pelacakan. */
+  try{
+    const now = Date.now(), rs = x.resi, kr = x.kurir;
+    const out = await logiPatch(x.id, cur=>{
+      if(cur.resi!==rs || cur.kurir!==kr) return null;   // resi diubah saat pelacakan berjalan → abaikan hasil lama
+      const f = { trk: Object.assign({}, t.error ? (cur.trk||{}) : {}, t) };
+      if(!t.error){
+        let ch = false;
+        if(delivered && !logiIsFinal(cur)){ f.status = cur.arah==='keluar' ? 'selesai' : 'tiba'; f.diterimaAt = now; f.diterimaOleh = 'Otomatis (kurir)'; ch = true; }
+        else if(problem && cur.status!=='bermasalah' && !logiIsFinal(cur)){ f.status = 'bermasalah'; ch = true; }
+        if(ch) f.riwayat = (cur.riwayat||[]).concat([{status:f.status, at:now, by:'Pelacakan otomatis'}]).slice(-30);
+        if(t.receiver && /^Customer \(lengkapi/.test(cur.pihak||'')) f.pihak = t.receiver;
+      }
+      return f;
+    });
+    if(out){ Object.assign(x, out); return true; }
+    return false;
+  }catch(e){ console.warn('logiTrack simpan', e); return false; }
 }
 function logiTrackBtn(id){ const x = logiCache.find(r=>r.id===id); if(!x) return; wspToast('Memperbarui posisi…'); logiTrack(x).then(()=>renderAbsensi()); }
 function logiTrkHtml(x){
