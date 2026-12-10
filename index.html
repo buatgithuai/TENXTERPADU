@@ -3539,6 +3539,34 @@ window.addEventListener('resize',scale);
 #tpSheet th{background:#152452;color:#fff}
 #tpSheet .sec{font:17px 'Bebas Neue',sans-serif;letter-spacing:.04em;color:#152452;border-bottom:2px solid #f5c518;margin:10px 0 4px}
 #tpStage{overflow-x:auto}
+#techpackApp button,#techpackApp input,#techpackApp select,#techpackApp textarea{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+#tpDock{display:none;position:fixed;left:0;right:0;bottom:0;z-index:50;gap:8px;padding:8px 12px calc(8px + env(safe-area-inset-bottom,0px));background:#fff;border-top:1px solid #cdd3e3;box-shadow:0 -4px 16px rgba(0,0,0,.1)}
+#tpDock button{flex:1}
+@media(max-width:960px){
+ #techpackApp{padding-bottom:84px}
+ #tpDock{display:flex}
+ #techpackApp.tp-arsip #tpDock,#techpackApp.tp-typing #tpDock{display:none}
+ #techpackApp .tp-actrow{display:none!important}
+ #techpackApp .tp-head{padding:12px 14px}
+ #techpackApp .tp-head h1{font-size:24px}
+ #techpackApp .tp-tabs{padding:10px 12px 0}
+ #techpackApp .tp-tabs button{flex:1;padding:11px 8px}
+ #techpackApp .tp-lay{padding:12px;gap:12px}
+ #techpackApp .c{padding:12px;margin-bottom:12px}
+ #techpackApp input,#techpackApp select,#techpackApp textarea{font-size:16px;padding:10px}
+ #techpackApp input[type=checkbox]{width:20px;height:20px}
+ #techpackApp button{min-height:42px;font-size:13.5px}
+ #techpackApp .sw{grid-template-columns:repeat(auto-fill,minmax(88px,1fr));max-height:300px;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
+ #techpackApp .sw div{padding:5px;font-size:11px}
+ #techpackApp .sw i{height:34px}
+ #techpackApp .tp-ar{padding:12px 12px 90px}
+ #techpackApp .tp-arbar input,#techpackApp .tp-arbar select{flex:1 1 100%}
+ #techpackApp .tp-act button{flex:1 1 44%}
+ #techpackApp .tp-ti{font-size:20px}
+ #tpStage{border:1px solid #cdd3e3;border-radius:8px;background:#fff;-webkit-overflow-scrolling:touch}
+ .wa-toast{bottom:88px}
+}
+@media(max-width:480px){#techpackApp .g2{grid-template-columns:1fr}#techpackApp .tp-head div{font-size:11px!important}}
 #techpackApp .tp-tabs{display:flex;gap:6px;padding:12px 24px 0;max-width:1500px;margin:0 auto}
 #techpackApp .tp-tabs button{font-weight:700;padding:9px 18px}
 #techpackApp .tp-tabs button.on{background:#152452;color:#fff}
@@ -3564,8 +3592,8 @@ window.addEventListener('resize',scale);
 <div class="tp-tabs"><button id="tpTabMake" class="on" onclick="tpTab('make')">Buat / Edit</button><button id="tpTabArsip" onclick="tpTab('arsip')">Arsip Tech Pack <span id="tpArCnt">0</span></button></div>
 <div id="tpPageMake"><div class="tp-lay"><div>
 <div class="c"><h2>Info Produk</h2>
-<label>Nama Produk</label><input id="tpNama" oninput="tpR()" placeholder="KAOS SERAGAM PT MAJU">
-<div class="g2"><div><label>Penjahit</label><input id="tpPj" oninput="tpR()"></div><div><label>Deadline</label><input id="tpDl" type="date" oninput="tpR()"></div></div>
+<label>Nama Produk</label><input id="tpNama" oninput="tpRd()" placeholder="KAOS SERAGAM PT MAJU">
+<div class="g2"><div><label>Penjahit</label><input id="tpPj" oninput="tpRd()"></div><div><label>Deadline</label><input id="tpDl" type="date" oninput="tpRd()"></div></div>
 <div class="g2"><div><label>Model</label><select id="tpModel" onchange="tpR()"><option>Kaos O-Neck</option><option>Kaos V-Neck</option><option>Polo</option><option>Raglan</option><option>Ringer</option><option>Jersey V Raglan</option><option>Custom (impor pola)</option></select></div><div><label>Lengan</label><select id="tpLg" onchange="tpR()"><option>Pendek</option><option>Panjang</option></select></div></div>
 <div class="hint" id="tpLgHint"></div>
 <div id="tpCustBox" class="hint">Pola custom: unggah SVG. Bagian yang diberi id/class <b>body</b>/<b>badan</b>, <b>sleeve</b>/<b>lengan</b>, <b>collar</b>/<b>kerah</b> otomatis diwarnai. <input type="file" accept=".svg,image/svg+xml" onchange="tpPola(this)"></div>
@@ -3573,7 +3601,7 @@ window.addEventListener('resize',scale);
 <div class="c"><h2>Warna Kain</h2>
 <div class="g2"><div><label>Bagian</label><select id="tpPart" onchange="tpCat()"><option value="body">Badan</option><option value="sleeve">Lengan</option><option value="collar">Kerah / Rib</option></select><label style="font-weight:400"><input type="checkbox" id="tpSame" checked style="width:auto"> Lengan &amp; kerah ikut warna badan</label></div>
 <div><label>Supplier</label><select id="tpSup" onchange="tpCat()"><option value="anugerah">Anugerah Fabric</option><option value="karunia">Karunia Tekstil</option></select></div></div>
-<input id="tpQ" placeholder="Cari warna / jenis kain…" oninput="tpCat()" style="margin-top:6px">
+<input id="tpQ" placeholder="Cari warna / jenis kain…" oninput="tpCatd()" style="margin-top:6px">
 <div id="tpSlots" style="display:flex;gap:6px;margin-top:6px"></div><div class="sw" id="tpSw"></div>
 <div class="hint" id="tpCatInfo"></div>
 <details><summary class="hint" style="cursor:pointer">Perbarui katalog</summary>
@@ -3589,11 +3617,12 @@ window.addEventListener('resize',scale);
 <textarea id="tpPaste" rows="4" placeholder="1.rangga XL pendek&#10;S = 6&#10;Najah, L, Panjang"></textarea>
 <div style="display:flex;gap:6px;margin-top:6px;flex-wrap:wrap"><button class="m" onclick="tpPasteImp()">Baca ukuran</button><button onclick="document.getElementById('tpSzF').click()">Impor file</button></div>
 <input type="file" id="tpSzF" hidden accept=".xlsx,.xls,.csv,.docx,.pdf,.txt" onchange="tpSzFile(this)">
-<label>Catatan jahit</label><textarea id="tpNote" rows="3" oninput="tpR()">Jahit obras 4 benang, kelim bawah &amp; lengan rantai 2 jarum. Label TENX di tengkuk.</textarea></div>
+<label>Catatan jahit</label><textarea id="tpNote" rows="3" oninput="tpRd()">Jahit obras 4 benang, kelim bawah &amp; lengan rantai 2 jarum. Label TENX di tengkuk.</textarea></div>
 </div><div>
 <div id="tpCur"></div>
-<div style="margin-bottom:10px;display:flex;gap:6px;flex-wrap:wrap"><button class="m" onclick="tpPdfOut(this)">Unduh PDF Tech Pack</button><button class="m" onclick="tpSaveBtn(this)">Simpan ke Arsip</button><button onclick="tpReset()">Tech Pack Baru</button></div>
-<div id="tpStage"><div id="tpSheet"></div></div></div></div></div>
+<div class="tp-actrow" style="margin-bottom:10px;display:flex;gap:6px;flex-wrap:wrap"><button class="m" onclick="tpPdfOut(this)">Unduh PDF Tech Pack</button><button class="m" onclick="tpSaveBtn(this)">Simpan ke Arsip</button><button onclick="tpReset()">Tech Pack Baru</button></div>
+<div class="hint" style="margin:0 0 6px">Pratinjau otomatis diperkecil di layar HP &mdash; PDF tetap ukuran A4 penuh.</div><div id="tpStage"><div id="tpSheet"></div></div></div></div></div>
+<div id="tpDock"><button onclick="document.getElementById('tpStage').scrollIntoView({behavior:'smooth',block:'start'})">Pratinjau</button><button class="m" onclick="tpSaveBtn(this)">Simpan</button><button class="m" onclick="tpPdfOut(this)">Unduh PDF</button></div>
 <div id="tpPageArsip" class="tp-ar" style="display:none">
 <div class="tp-sync" id="tpArSync">Menyambungkan ke cloud…</div>
 <div class="tp-arbar"><input id="tpArQ" placeholder="Cari nama produk / penjahit / pembuat…" oninput="tpArRender()"><select id="tpArSort" onchange="tpArRender()"><option value="upd">Terbaru diubah</option><option value="name">Nama A–Z</option><option value="dead">Deadline terdekat</option></select></div>
@@ -3616,10 +3645,10 @@ const link=(sup,it)=>it.u||(sup==='anugerah'?'https://www.anugerahfabricstore.co
 window.tpSlot=k=>{$('tpPart').value=k;tpCat()};
 window.tpPola=el=>{const f=el.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{try{localStorage.setItem('tpPola',r.result)}catch(e){}IMG.pola=r.result;tpR()};r.readAsText(f)};
 window.tpCat=()=>{const sup=$('tpSup').value,part=$('tpPart').value,q=$('tpQ').value.toLowerCase(),L=CAT[sup]||[];
- const sel=S[part]||{};
- $('tpSw').innerHTML=L.map((it,i)=>(it.k+' '+it.w).toLowerCase().includes(q)?`<div class="${sel.sup===sup&&sel.w===it.w&&sel.k===it.k?'on':''}" onclick="tpPick('${sup}',${i})"><i style="background:${it.h||hx(it.w)}"></i>${it.w}<br><small>${it.k}${it.s?' · <b style="color:'+(/Ready/.test(it.s)?'#2e7d32':/Kosong/.test(it.s)?'#c62828':'#b26a00')+'">'+it.s+'</b>':''}</small></div>`:'').join('')||'<div style="grid-column:1/-1;cursor:default">Katalog kosong — impor dulu di bawah.</div>';
+ const sel=S[part]||{};let shown=0;const LIM=160;
+ $('tpSw').innerHTML=L.map((it,i)=>(shown<LIM&&(it.k+' '+it.w).toLowerCase().includes(q)&&++shown)?`<div class="${sel.sup===sup&&sel.w===it.w&&sel.k===it.k?'on':''}" onclick="tpPick('${sup}',${i})"><i style="background:${it.h||hx(it.w)}"></i>${it.w}<br><small>${it.k}${it.s?' · <b style="color:'+(/Ready/.test(it.s)?'#2e7d32':/Kosong/.test(it.s)?'#c62828':'#b26a00')+'">'+it.s+'</b>':''}</small></div>`:'').join('')||'<div style="grid-column:1/-1;cursor:default">Katalog kosong — impor dulu di bawah.</div>';
  $('tpSlots').innerHTML=[['body','Badan'],['sleeve','Lengan'],['collar','Kerah']].map(([k,n])=>`<button style="flex:1;${k===part?'background:#152452;color:#fff':''}" onclick="tpSlot('${k}')"><i style="display:inline-block;width:12px;height:12px;border:1px solid #0004;vertical-align:-1px;background:${(S[k]||{}).h||'#fff'}"></i> ${n}<br><small style="font-weight:400">${(S[k]||{}).w||'-'}</small></button>`).join('');
- $('tpCatInfo').textContent=L.length+' warna di katalog '+(sup==='anugerah'?'Anugerah Fabric':'Karunia Tekstil')+(sel.w?' · '+$('tpPart').selectedOptions[0].text+': '+sel.k+' '+sel.w:'');};
+ $('tpCatInfo').textContent=(shown>=LIM?'Menampilkan '+LIM+' pertama — ketik di kolom cari untuk mempersempit. ':'')+L.length+' warna di katalog '+(sup==='anugerah'?'Anugerah Fabric':'Karunia Tekstil')+(sel.w?' · '+$('tpPart').selectedOptions[0].text+': '+sel.k+' '+sel.w:'');};
 window.tpPick=(sup,i)=>{const it=CAT[sup][i],p=$('tpPart').value;S[p]={sup,k:it.k,w:it.w,h:it.h||hx(it.w),u:link(sup,it)};if(p==='body'&&$('tpSame').checked){['sleeve','collar'].forEach(x=>S[x]={...S[p],auto:1})}if(p!=='body')$('tpSame').checked=false;save();tpCat();tpR();};
 const PROX=[u=>u,u=>'https://api.allorigins.win/raw?url='+encodeURIComponent(u),u=>'https://corsproxy.io/?url='+encodeURIComponent(u)];
 let proxI=0;
@@ -3667,7 +3696,10 @@ window.tpWoImp=async(id,btn)=>{const o=btn.textContent;btn.disabled=true;btn.tex
 window.tpPasteImp=()=>{if(!window.woApi){alert('Buka menu Work Order sekali dulu agar pembaca teks siap.');return}const r=woApi.parse($('tpPaste').value,$('tpLg').value);
  if(r.man){CNT={};Object.keys(r.man).forEach(s=>CNT[s]={Panjang:+r.man[s].p||0,Pendek:+r.man[s].d||0})}else CNT=count(r.rows||[]);WL=(r.rows||[]).filter(x=>x&&x.n).map(x=>({n:String(x.n),u:String(x.u||''),l:x.l||''}));save();tpR();};
 window.tpSzFile=async el=>{const f=el.files[0];el.value='';if(!f||!window.woApi)return;try{const r=await woApi.grid(f,$('tpLg').value);CNT=r.man?Object.fromEntries(Object.keys(r.man).map(s=>[s,{Panjang:+r.man[s].p||0,Pendek:+r.man[s].d||0}])):count(r.rows||[]);save();tpR()}catch(e){alert('Gagal impor: '+e.message)}};
-window.tpImg=(el,k)=>{const f=el.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{IMG[k]=r.result;tpR()};r.readAsDataURL(f)};
+window.tpImg=(el,k)=>{const f=el.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{const im=new Image();
+ im.onload=()=>{const t=Math.min(1,900/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.max(1,Math.round(im.width*t));c.height=Math.max(1,Math.round(im.height*t));c.getContext('2d').drawImage(im,0,0,c.width,c.height);
+  let u;try{u=/png|webp|gif|svg/i.test(f.type)?c.toDataURL('image/png'):c.toDataURL('image/jpeg',.88)}catch(e){u=r.result}IMG[k]=u;tpR()};
+ im.onerror=()=>{IMG[k]=r.result;tpR()};im.src=r.result};r.readAsDataURL(f)};
 const custom=side=>{const t=IMG.pola||(()=>{try{return localStorage.getItem('tpPola')}catch(e){return null}})();if(!t)return '<div style="width:230px;height:200px;border:1px dashed #999;display:flex;align-items:center;justify-content:center">Unggah pola SVG</div>';
  const d=new DOMParser().parseFromString(t,'image/svg+xml'),sv=d.querySelector('svg');if(!sv)return 'SVG tidak valid';
  [['body|badan','body'],['sleeve|lengan','sleeve'],['collar|kerah|rib','collar']].forEach(([re,k])=>{const c=(S[k]||S.body||{}).h;if(!c)return;sv.querySelectorAll('[id],[class]').forEach(e=>{if(new RegExp(re,'i').test((e.id||'')+' '+(e.getAttribute('class')||''))){e.setAttribute('fill',c);e.querySelectorAll('path,rect,polygon,circle,ellipse').forEach(x=>x.setAttribute('fill',c))}})});
@@ -3693,7 +3725,7 @@ window.tpR=()=>{const v=id=>$(id).value.replace(/</g,'&lt;'),szs=SZ.concat(Objec
  return `<div class="sec">Daftar Nama &amp; Ukuran (${WL.length})</div>${grid(WL)}`})():''}
  <div class="sec">Spesifikasi Ukuran (cm)</div><table><tr><th>Ukur</th>${SZ.map(s=>`<th>${s}</th>`).join('')}</tr>${[...[['LD','Lebar dada'],['PB','Panjang badan'],['LB','Lebar bahu']],...(mixed?[['PL','Panjang lengan (PENDEK)','Pendek'],['PL','Panjang lengan (PANJANG)','Panjang']]:[['PL','Panjang lengan'+(types.length?' ('+types[0].toUpperCase()+')':''),types[0]||$('tpLg').value]])].map(([k,n,L])=>`<tr><td>${n}</td>${SPEC[k].map(x=>`<td>${k==='PL'&&L==='Panjang'?x+38:x}</td>`).join('')}</tr>`).join('')}</table>
  <div class="sec">Catatan Jahit</div><div style="white-space:pre-wrap">${v('tpNote')}</div>
- <div style="margin-top:14px;border-top:1px solid #999;padding-top:6px;font-size:11px;color:#444">${tpFoot()}</div>`;};
+ <div style="margin-top:14px;border-top:1px solid #999;padding-top:6px;font-size:11px;color:#444">${tpFoot()}</div>`;tpFitSoon()};
 /* ---------- ARSIP TECH PACK (CLOUD — Firestore koleksi "techpacks": terlihat, bisa diedit & diunduh dari semua perangkat) ---------- */
 const TA='techpacks',TPART=300000;
 let tpId=null,tpMeta=null,tpLoadedAt=0,tpArC=[],tpUn=null,tpReady=false,tpErr='';
@@ -3712,7 +3744,9 @@ const tpCurInfo=()=>{const e=$('tpCur');if(!e)return;
  e.innerHTML='&#9729; <b>'+e2(tpId)+'</b> &middot; dibuat oleh <b>'+e2(tpMeta.createdBy)+'</b> ('+tpDt(tpMeta.createdAt)+') &middot; terakhir diubah <b>'+e2(tpMeta.updatedBy||'-')+'</b> ('+tpDt(tpMeta.updatedAt)+')'};
 const snap=()=>JSON.parse(JSON.stringify({f:{nama:$('tpNama').value,pj:$('tpPj').value,dl:$('tpDl').value,model:$('tpModel').value,lg:$('tpLg').value,note:$('tpNote').value,same:$('tpSame').checked,showWL:$('tpShowWL').checked},S:S,CNT:CNT,IMG:IMG,WL:WL}));
 const pcsN=()=>Object.keys(CNT).reduce((a,k)=>a+(CNT[k].Panjang||0)+(CNT[k].Pendek||0),0);
-async function mkTpPdf(){const c=await html2canvas($('tpSheet'),{scale:2,useCORS:true}),p=new jspdf.jsPDF('p','mm','a4'),w=210,h=c.height*w/c.width,k=h>297?297/h:1;
+async function mkTpPdf(){const host=document.createElement('div');host.style.cssText='position:fixed;left:-12000px;top:0;width:794px;background:#fff';const cl=$('tpSheet').cloneNode(true);cl.style.cssText='transform:none;margin:0;width:794px';host.appendChild(cl);document.body.appendChild(host);
+ let c;try{const sc=Math.max(1,Math.min(2,Math.sqrt(12e6/(794*Math.max(1,cl.offsetHeight)))));c=await html2canvas(cl,{scale:sc,useCORS:true,backgroundColor:'#fff',logging:false})}finally{host.remove()}
+ const p=new jspdf.jsPDF('p','mm','a4'),w=210,h=c.height*w/c.width,k=h>297?297/h:1;
  p.addImage(c.toDataURL('image/jpeg',.92),'JPEG',(210-w*k)/2,0,w*k,h*k);
  const t=Math.min(1,240/c.width),cv=document.createElement('canvas');cv.width=Math.round(c.width*t);cv.height=Math.round(c.height*t);cv.getContext('2d').drawImage(c,0,0,cv.width,cv.height);
  return{pdf:p,thumb:cv.toDataURL('image/jpeg',.7)}}
@@ -3749,7 +3783,7 @@ window.tpPdfOut=async btn=>{const o=btn.textContent;btn.disabled=true;btn.textCo
  finally{btn.disabled=false;btn.textContent=o}};
 window.tpReset=()=>{if(!confirm('Kosongkan tech pack?'))return;S={};CNT={};IMG={};WL=[];tpId=null;tpMeta=null;tpLoadedAt=0;['tpNama','tpPj','tpDl','tpPaste'].forEach(i=>$(i).value='');save();tpCat();tpR();tpCurInfo()};
 window.tpTab=t=>{const a=t==='arsip';$('tpPageMake').style.display=a?'none':'block';$('tpPageArsip').style.display=a?'block':'none';
- $('tpTabMake').classList.toggle('on',!a);$('tpTabArsip').classList.toggle('on',a);if(a)tpArRender();window.scrollTo(0,0)};
+ $('tpTabMake').classList.toggle('on',!a);$('tpTabArsip').classList.toggle('on',a);$('techpackApp').classList.toggle('tp-arsip',a);if(a)tpArRender();else setTimeout(tpFit,30);window.scrollTo(0,0)};
 function tpStatus(){const e=$('tpArSync');if(!e)return;
  if(tpErr){e.style.background='#FDECE8';e.style.borderColor='#E8B4A8';e.innerHTML='<b style="color:#B0452A">⚠ Arsip cloud belum bisa dipakai:</b> '+e2(tpErr)}
  else if(tpReady){e.style.background='#EEF6EE';e.style.borderColor='#BFD9BF';e.innerHTML='☁ <b>Tersinkron otomatis</b> — '+tpArC.length+' tech pack, terlihat, bisa diedit &amp; diunduh dari semua perangkat.'}
@@ -3777,7 +3811,15 @@ window.tpArHist=id=>{const r=tpArC.find(x=>x.id===id);if(!r)return;alert('Riwaya
 window.tpArDel=async id=>{const r=tpArC.find(x=>x.id===id);if(!confirm('Hapus "'+(r?r.title:id)+'" dari arsip?\nDibuat oleh '+(r?r.createdBy:'-')+'. Tindakan ini tidak bisa dibatalkan.'))return;
  try{const d=tpDb(),ref=d.collection(TA).doc(id),ps=await ref.collection('parts').get();for(let i=0;i<ps.docs.length;i+=20){const bt=d.batch();ps.docs.slice(i,i+20).forEach(x=>bt.delete(x.ref));await bt.commit()}await ref.delete()}
  catch(e){return alert('Gagal menghapus: '+e.message)}if(tpId===id){tpId=null;tpMeta=null;tpCurInfo();tpR()}tpArRender()};
-window.initTechpack=()=>{load();tpCat();tpR();tpCurInfo();tpListen()};
+window.tpFit=()=>{const st=$('tpStage'),sh=$('tpSheet');if(!st||!sh||!st.offsetParent)return;
+ sh.style.transform='';sh.style.margin='';st.style.height='';st.style.overflow='';const k=Math.min(1,st.clientWidth/794);
+ if(k<1){sh.style.transformOrigin='0 0';sh.style.transform='scale('+k+')';sh.style.margin='0';st.style.height=Math.ceil(sh.offsetHeight*k)+'px';st.style.overflow='hidden'}};
+let fitT;window.tpFitSoon=()=>{clearTimeout(fitT);fitT=setTimeout(()=>requestAnimationFrame(tpFit),30)};
+window.tpRd=(()=>{let t;return()=>{clearTimeout(t);t=setTimeout(tpR,220)}})();
+window.tpCatd=(()=>{let t;return()=>{clearTimeout(t);t=setTimeout(tpCat,200)}})();
+window.addEventListener('resize',tpFitSoon);window.addEventListener('orientationchange',tpFitSoon);
+(function(){const a=$('techpackApp');if(!a)return;a.addEventListener('focusin',e=>{if(/INPUT|TEXTAREA|SELECT/.test(e.target.tagName))a.classList.add('tp-typing')});a.addEventListener('focusout',()=>setTimeout(()=>{if(!/INPUT|TEXTAREA|SELECT/.test((document.activeElement||{}).tagName||''))a.classList.remove('tp-typing')},150))})();
+window.initTechpack=()=>{load();tpCat();tpR();tpCurInfo();tpListen();setTimeout(tpFit,60)};
 (function boot(n){if(typeof db!=='undefined'&&db)tpListen();else if(n<60)setTimeout(()=>boot(n+1),500)})(0);
 })();
 </script>
