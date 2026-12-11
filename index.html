@@ -17479,6 +17479,7 @@ window.TENX_PUSH = (function(){
       if(info){
         const sub = info.subscription || {};
         st.subId = sub.id || info.oneSignalUserId || '';
+        st.extId = info.externalId || '';
         const o = (sub.optedIn!==undefined) ? sub.optedIn : info.oneSignalSubscribed;
         st.optedIn = (o===true || o==='true' || o===1 || o==='1');
         saveDevice(info);
@@ -17492,7 +17493,7 @@ window.TENX_PUSH = (function(){
     try{
       db.collection('pushDevices').doc(String(st.subId).replace(/\//g,'_')).set({
         subId:st.subId, uid:uid(s), role:s.role, nama:s.nama||'', optedIn:!!st.optedIn,
-        platform:info.platform||'', model:info.model||'', os:info.os||'', updatedAt:Date.now()
+        platform:info.platform||'', model:info.model||'', os:info.os||'', extId:String(info.externalId||''), loginErr:String(st.loginErr||''), updatedAt:Date.now()
       }, { merge:true }).catch(e=>console.warn('[push] pushDevices', e));
     }catch(e){}
   }
@@ -17501,8 +17502,17 @@ window.TENX_PUSH = (function(){
     const s = sess();
     if(!s){ return logout(); }
     try{
-      await median.onesignal.login(uid(s));
-      await median.onesignal.tags.setTags({ tags: tagsOf(s) });
+      st.loginErr = '';
+      const _id = uid(s);
+      try{
+        if(typeof median.onesignal.login==='function') await median.onesignal.login(_id);
+        else throw new Error('login() tidak tersedia');
+      }catch(e1){
+        st.loginErr = 'login: '+(e1&&e1.message||e1);
+        try{ if(median.onesignal.externalUserId && typeof median.onesignal.externalUserId.set==='function'){ await median.onesignal.externalUserId.set({ externalId:_id }); st.loginErr += ' (pakai externalUserId.set)'; } }
+        catch(e2){ st.loginErr += ' | externalUserId: '+(e2&&e2.message||e2); }
+      }
+      try{ await median.onesignal.tags.setTags({ tags: tagsOf(s) }); }catch(e3){ console.warn('[push] setTags', e3); }
       let asked = false; try{ asked = localStorage.getItem(ASKED_KEY)==='1'; }catch(e){}
       if(!asked){ try{ localStorage.setItem(ASKED_KEY,'1'); }catch(e){} await enable(true); return; }
     }catch(e){ console.warn('[push] sync', e); }
