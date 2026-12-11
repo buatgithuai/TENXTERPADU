@@ -17451,6 +17451,9 @@ function openLogistik(){
      jadi notifikasi tetap masuk walau aplikasi ditutup.
    - Di browser biasa modul ini diam (fitur notifikasi browser lama tetap jalan).
    ===================================================================== */
+/* Alamat server notifikasi Cloudflare — ganti dengan URL Worker Anda */
+window.TENX_PUSH_URL = 'https://spring-glitter-f325tenx-push.buatgithub6.workers.dev';
+window.tenxPushPing = function(){ try{ if(/^https:/.test(window.TENX_PUSH_URL)) fetch(window.TENX_PUSH_URL,{method:'POST'}).catch(()=>{}); }catch(e){} };
 window.TENX_PUSH = (function(){
   const ASKED_KEY = 'tenx_push_asked';
   const st = { optedIn:null, subId:'', listeners:[] };
@@ -17529,7 +17532,8 @@ window.TENX_PUSH = (function(){
   async function queue(msg){
     if(typeof db==='undefined' || !db) throw new Error('Belum terhubung ke Firebase.');
     const s = sess();
-    return db.collection('pushQueue').add(Object.assign({ status:'baru', by:uid(s), byNama:(s&&s.nama)||'', createdAt:Date.now() }, msg));
+    const r = await db.collection('pushQueue').add(Object.assign({ status:'baru', by:uid(s), byNama:(s&&s.nama)||'', createdAt:Date.now() }, msg));
+    window.tenxPushPing(); return r;
   }
   async function test(){
     const me = uid(); if(!me){ alert('Masuk dulu untuk mencoba notifikasi.'); return; }
@@ -17596,6 +17600,7 @@ window.TENX_PUSH = (function(){
       await db.collection('pushQueue').add({ status:'baru', title:title.slice(0,120), body:body.slice(0,400), to, toLabel:lbl,
         excludeSender:O.target!=='orang', by:(window.TENX_PUSH && TENX_PUSH.uid()) || ('owner:'+String((typeof wspState!=='undefined' && wspState.ownerEmail)||'').toLowerCase()),
         byNama:s.nama || (typeof wspState!=='undefined' ? wspState.ownerEmail : '') || 'Owner', createdAt:Date.now() });
+      window.tenxPushPing();
       O.body = ''; O.title = '';
       try{ toast('Notifikasi dikirim ke '+lbl); }catch(e){}
       setTimeout(window.tenxPushReload, 2500);
