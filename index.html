@@ -2389,6 +2389,7 @@ body.tx-track #trackApp{display:block !important;}
     <button id="gn-btn-keuangan" onclick="showMode('keuangan')">Keuangan</button>
     <button id="gn-btn-finance" onclick="showMode('finance')">FINANCE</button>
     <button id="gn-btn-absensi" onclick="showMode('absensi')">Workspace</button>
+    <button id="gn-btn-bisnis" onclick="showMode('bisnis')">Pusat Bisnis</button>
     <button id="gn-btn-logistik" onclick="openLogistik()">Logistik</button>
     <button id="gn-btn-sop" onclick="showMode('sop')">SOP</button>
     <button id="gn-btn-pricelist" onclick="showMode('pricelist')">Harga Reseller</button>
@@ -2441,6 +2442,12 @@ body.tx-track #trackApp{display:block !important;}
       <p>Pantau paket keluar ke customer dengan mengunggah no. resi, dan paket kaos / bahan yang sedang menuju workshop lengkap dengan estimasi tiba. Termasuk absensi masuk dan KPI tim Logistik &amp; Produksi.</p>
       <span class="ls-cta">Buka Logistik →</span>
     </button>
+    <button class="ls-card ls-card-workflow" onclick="showMode('bisnis')">
+      <div class="ls-icon">10</div>
+      <h2>Pusat Bisnis</h2>
+      <p>Penawaran + kalkulator HPP, kapasitas &amp; beban kerja, pengingat otomatis, database pelanggan (CRM), funnel marketing, komplain &amp; retur, izin/sakit/cuti lengkap.</p>
+      <span class="ls-cta">Buka Pusat Bisnis &rarr;</span>
+    </button>
     <button class="ls-card ls-card-sop" onclick="showMode('sop')">
       <div class="ls-icon">06</div>
       <h2>SOP TenX Apparel</h2>
@@ -2469,6 +2476,8 @@ body.tx-track #trackApp{display:block !important;}
   <div class="ls-hint">Tips: dari halaman detail sebuah project di Alur Kerja, Admin bisa klik "Buat Nota untuk Client Ini" — nama client, ukuran, dan qty akan otomatis terisi di Generator Nota.</div>
 </div>
 
+
+<div id="bizApp"></div>
 
 <div id="workflowApp" style="display:none;">
   <header class="top">
@@ -4047,6 +4056,7 @@ async function saveProject(p){
   if(!CONFIG_READY) return false;
   try{
     try{ trkPrepare(p); }catch(e){ console.warn('trkPrepare', e); }
+    try{ if(window.TENX_PUSH){ p.lastEditBy = TENX_PUSH.uid() || ''; p.lastEditAt = Date.now(); } }catch(e){}
     await db.collection('projects').doc(p.id).set(p);
     try{ trkPush(p); }catch(e){ console.warn('trkPush', e); }
     return true;
@@ -11385,6 +11395,9 @@ function renderOwnerView(){
       <button class="${wspState.ownerTab==='marketing'?'active':''}" onclick="wspSetOwnerTab('marketing')">Kinerja Marketing</button>
       <button class="${wspState.ownerTab==='kpiboard'?'active':''}" onclick="wspSetOwnerTab('kpiboard')">KPI Karyawan</button>
       <button class="${wspState.ownerTab==='kpi'?'active':''}" onclick="wspSetOwnerTab('kpi')">Pengaturan KPI &amp; Jam</button>
+      <button class="${wspState.ownerTab==='gaji'?'active':''}" onclick="wspSetOwnerTab('gaji')">Penggajian</button>
+      <button class="${wspState.ownerTab==='bizset'?'active':''}" onclick="wspSetOwnerTab('bizset')">Pengaturan Bisnis</button>
+      <button class="${wspState.ownerTab==='notif'?'active':''}" onclick="wspSetOwnerTab('notif')">Notifikasi</button>
       <button onclick="wspSetRole('laporan')">Laporan Produksi</button>
       <button onclick="showMode('sop')">SOP</button>
     </div>
@@ -11393,6 +11406,9 @@ function renderOwnerView(){
     ${wspState.ownerTab==='marketing' ? renderOwnerMarketing() : ''}
     ${wspState.ownerTab==='kpiboard' ? renderOwnerKpiBoard() : ''}
     ${wspState.ownerTab==='kpi' ? renderOwnerKpi() : ''}
+    ${wspState.ownerTab==='gaji' ? (window.bizOwnerPane ? bizOwnerPane('gaji') : '') : ''}
+    ${wspState.ownerTab==='bizset' ? (window.bizOwnerPane ? bizOwnerPane('bizset') : '') : ''}
+    ${wspState.ownerTab==='notif' ? (window.tenxPushOwnerHtml ? tenxPushOwnerHtml() : '') : ''}
   `;
 }
 function wspSetOwnerTab(tab){ wspState.ownerTab = tab; renderAbsensi(); }
@@ -15302,6 +15318,7 @@ function authToggleOwner(){
 }
 function authEnter(){
   authApply();
+  try{ if(window.TENX_PUSH) TENX_PUSH.sync(); }catch(e){ console.warn('push sync', e); }
   try{ authWatch(); }catch(e){ console.warn('authWatch', e); }
   try{ if(!authIsReseller()) logiSubscribe(); }catch(e){ console.warn('logiSubscribe', e); }
   showMode(authIsReseller() ? 'pricelist' : 'landing');
@@ -15359,6 +15376,10 @@ function authLogout(){
   if(authSession){
     authSession.out = true; authSave();
     try{ sessionStorage.setItem('tenx_auth_msg', ''); }catch(e){}
+  }
+  if(window.TENX_PUSH && TENX_PUSH.hasBridge()){
+    Promise.race([TENX_PUSH.logout(), new Promise(r=>setTimeout(r, 1500))]).then(()=>location.reload());
+    return;
   }
   location.reload();
 }
@@ -17352,6 +17373,1332 @@ function openLogistik(){
   document.querySelectorAll('#globalNav .gn-links button').forEach(b=>b.classList.remove('active'));
   const b = document.getElementById('gn-btn-logistik'); if(b) b.classList.add('active');
 }
+</script>
+<style id="biz-style">
+#bizApp{display:none;min-height:100vh;background:var(--canvas);color:var(--ink);font-family:'Work Sans',sans-serif;padding:18px 14px 80px;box-sizing:border-box;}
+#bizApp *,#absensiApp .bz-embed *{box-sizing:border-box;}
+#bizApp .bz-wrap,#absensiApp .bz-embed .bz-wrap{max-width:1180px;margin:0 auto;}
+#bizApp h2,#absensiApp .bz-embed h2{font-family:'Bebas Neue',sans-serif;letter-spacing:.04em;font-size:30px;margin:0 0 2px;font-weight:400;}
+#bizApp h3,#absensiApp .bz-embed h3{font-size:16px;margin:18px 0 8px;}
+#bizApp .bz-sub,#absensiApp .bz-embed .bz-sub{color:var(--ink-soft);font-size:13px;margin-bottom:12px;}
+#bizApp .bz-tabs,#absensiApp .bz-embed .bz-tabs{display:flex;gap:6px;overflow-x:auto;padding-bottom:6px;margin-bottom:14px;border-bottom:1.5px solid var(--line);}
+#bizApp .bz-tabs button,#absensiApp .bz-embed .bz-tabs button{flex:0 0 auto;border:1.5px solid var(--line);background:var(--white);color:var(--ink);padding:8px 13px;border-radius:999px;font:600 13px 'Work Sans',sans-serif;cursor:pointer;position:relative;}
+#bizApp .bz-tabs button.on,#absensiApp .bz-embed .bz-tabs button.on{background:var(--denim-deep);border-color:var(--denim-deep);color:#fff;}
+#bizApp .bz-tabs .bz-n,#absensiApp .bz-embed .bz-tabs .bz-n{display:inline-block;min-width:18px;padding:0 5px;margin-left:5px;border-radius:9px;background:var(--rust);color:#fff;font-size:11px;line-height:18px;text-align:center;}
+.biz-badge{display:inline-block;min-width:17px;padding:0 5px;margin-left:5px;border-radius:9px;background:#d9534f;color:#fff;font-size:10px;line-height:17px;text-align:center;font-weight:700;}
+#bizApp .bz-card,#absensiApp .bz-embed .bz-card{background:var(--white);border:1.5px solid var(--line);border-radius:14px;padding:14px;margin-bottom:14px;}
+#bizApp .bz-grid,#absensiApp .bz-embed .bz-grid{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));margin-bottom:14px;}
+#bizApp .bz-stat,#absensiApp .bz-embed .bz-stat{background:var(--white);border:1.5px solid var(--line);border-radius:12px;padding:11px 12px;}
+#bizApp .bz-stat b,#absensiApp .bz-embed .bz-stat b{display:block;font-size:22px;font-family:'JetBrains Mono',monospace;}
+#bizApp .bz-stat span,#absensiApp .bz-embed .bz-stat span{font-size:12px;color:var(--ink-soft);}
+#bizApp .bz-stat.warn b,#absensiApp .bz-embed .bz-stat.warn b{color:var(--rust);} #bizApp .bz-stat.ok b,#absensiApp .bz-embed .bz-stat.ok b{color:var(--green);}
+#bizApp .bz-row,#absensiApp .bz-embed .bz-row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px;}
+#bizApp .bz-btn,.bz-md .bz-btn,#absensiApp .bz-embed .bz-btn{border:1.5px solid var(--denim-deep);background:var(--denim-deep);color:#fff;border-radius:9px;padding:8px 13px;font:600 13px 'Work Sans',sans-serif;cursor:pointer;text-decoration:none;display:inline-block;}
+#bizApp .bz-btn.ghost,.bz-md .bz-btn.ghost,#absensiApp .bz-embed .bz-btn.ghost{background:transparent;color:var(--denim-deep);}
+#bizApp .bz-btn.rust,.bz-md .bz-btn.rust,#absensiApp .bz-embed .bz-btn.rust{background:var(--rust);border-color:var(--rust);}
+#bizApp .bz-btn.green,.bz-md .bz-btn.green,#absensiApp .bz-embed .bz-btn.green{background:var(--green);border-color:var(--green);}
+#bizApp .bz-btn.sm,.bz-md .bz-btn.sm,#absensiApp .bz-embed .bz-btn.sm{padding:5px 9px;font-size:12px;}
+#bizApp .bz-btn:disabled,#absensiApp .bz-embed .bz-btn:disabled{opacity:.5;cursor:default;}
+#bizApp input,#bizApp select,#bizApp textarea,.bz-md input,.bz-md select,.bz-md textarea,#absensiApp .bz-embed input,#absensiApp .bz-embed select,#absensiApp .bz-embed textarea{width:100%;border:1.5px solid var(--line);border-radius:8px;padding:8px 9px;font:14px 'Work Sans',sans-serif;background:#fff;color:var(--ink);}
+#bizApp label,.bz-md label,#absensiApp .bz-embed label{display:block;font-size:12px;font-weight:600;color:var(--ink-soft);margin:8px 0 3px;}
+#bizApp .bz-tbl,.bz-md .bz-tbl,#absensiApp .bz-embed .bz-tbl{width:100%;border-collapse:collapse;font-size:13px;}
+#bizApp .bz-tbl th,.bz-md .bz-tbl th,#absensiApp .bz-embed .bz-tbl th{text-align:left;font-size:11px;text-transform:uppercase;letter-spacing:.04em;color:var(--ink-soft);padding:7px 8px;border-bottom:1.5px solid var(--line);white-space:nowrap;}
+#bizApp .bz-tbl td,.bz-md .bz-tbl td,#absensiApp .bz-embed .bz-tbl td{padding:8px;border-bottom:1px solid var(--line);vertical-align:top;}
+#bizApp .bz-scroll,#absensiApp .bz-embed .bz-scroll{overflow-x:auto;}
+#bizApp .bz-tag,.bz-md .bz-tag,#absensiApp .bz-embed .bz-tag{display:inline-block;padding:2px 8px;border-radius:999px;font-size:11px;font-weight:700;background:var(--canvas-2);color:var(--ink);}
+.bz-tag.g{background:#dcebe1;color:#2f5a42;} .bz-tag.y{background:#f7e9c6;color:#7a5313;} .bz-tag.r{background:#f4d9d0;color:#8a3a22;} .bz-tag.b{background:#dbe5f3;color:#233858;}
+#bizApp .bz-empty,#absensiApp .bz-embed .bz-empty{padding:18px;text-align:center;color:var(--ink-soft);font-size:13px;}
+#bizApp .bz-note,#absensiApp .bz-embed .bz-note{background:#FFF7E0;border:1.5px solid #E6C16A;border-radius:10px;padding:9px 11px;font-size:12.5px;margin:8px 0;line-height:1.5;}
+#bizApp .bz-two,#absensiApp .bz-embed .bz-two{display:grid;gap:10px;grid-template-columns:1fr 1fr;} 
+@media(max-width:620px){#bizApp .bz-two,#absensiApp .bz-embed .bz-two{grid-template-columns:1fr;}}
+#bizApp .bz-rem,#absensiApp .bz-embed .bz-rem{display:flex;gap:10px;align-items:center;justify-content:space-between;padding:9px 0;border-bottom:1px solid var(--line);font-size:13px;}
+#bizApp .bz-rem:last-child,#absensiApp .bz-embed .bz-rem:last-child{border-bottom:0;}
+#bizApp .bz-heat,#absensiApp .bz-embed .bz-heat{border-collapse:separate;border-spacing:2px;font-size:11px;}
+#bizApp .bz-heat th,#absensiApp .bz-embed .bz-heat th{font-size:10px;padding:2px 4px;color:var(--ink-soft);white-space:nowrap;font-weight:600;}
+#bizApp .bz-heat td,#absensiApp .bz-embed .bz-heat td{min-width:38px;height:30px;text-align:center;border-radius:5px;font-family:'JetBrains Mono',monospace;font-size:10.5px;}
+#bizApp .bz-heat td.nm,#absensiApp .bz-embed .bz-heat td.nm{text-align:left;min-width:120px;font-family:'Work Sans',sans-serif;font-weight:600;background:none;font-size:12px;white-space:nowrap;}
+.bz-h0{background:#eee9dc;color:#8d8678;} .bz-h1{background:#cfe3d6;color:#26573b;} .bz-h2{background:#f4e2ae;color:#7a5313;} .bz-h3{background:#efb9a6;color:#7d2f17;}
+#bizApp .bz-bar,#absensiApp .bz-embed .bz-bar{height:9px;background:var(--canvas-2);border-radius:5px;overflow:hidden;min-width:70px;}
+#bizApp .bz-bar i,#absensiApp .bz-embed .bz-bar i{display:block;height:100%;background:var(--green);} #bizApp .bz-bar i.y,#absensiApp .bz-embed .bz-bar i.y{background:var(--amber);} #bizApp .bz-bar i.r,#absensiApp .bz-embed .bz-bar i.r{background:var(--rust);}
+#bizApp .bz-funnel,#absensiApp .bz-embed .bz-funnel{display:flex;gap:4px;align-items:stretch;flex-wrap:wrap;}
+#bizApp .bz-fs,#absensiApp .bz-embed .bz-fs{flex:1 1 90px;background:var(--canvas-2);border-radius:9px;padding:8px;text-align:center;}
+#bizApp .bz-fs b,#absensiApp .bz-embed .bz-fs b{display:block;font:700 18px 'JetBrains Mono',monospace;} #bizApp .bz-fs span,#absensiApp .bz-embed .bz-fs span{font-size:11px;color:var(--ink-soft);}
+.bz-ov{position:fixed;inset:0;background:rgba(20,24,40,.55);z-index:100000;display:flex;align-items:flex-start;justify-content:center;overflow:auto;padding:20px 10px;}
+.bz-md{background:#FFFCF6;border-radius:14px;max-width:760px;width:100%;padding:18px;position:relative;font-family:'Work Sans',sans-serif;color:#211D1A;}
+.bz-md.wide{max-width:960px;}
+.bz-md h3{margin:0 0 4px;font-size:19px;} .bz-md .bz-x{position:absolute;right:12px;top:8px;border:0;background:none;font-size:26px;cursor:pointer;color:#5B5449;}
+.bz-md .bz-two{display:grid;gap:10px;grid-template-columns:1fr 1fr;} @media(max-width:620px){.bz-md .bz-two{grid-template-columns:1fr;}}
+.bz-md .bz-sum{background:#EFEADE;border-radius:10px;padding:10px 12px;margin:10px 0;font-size:13px;line-height:1.7;}
+.bz-md .bz-sum b.bad{color:#B15A3D;} .bz-md .bz-sum b.good{color:#2f5a42;}
+.bz-md .bz-acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px;justify-content:flex-end;}
+.bz-md .bz-scroll{overflow-x:auto;}
+#bizPrintOv{position:fixed;inset:0;background:#fff;z-index:100001;overflow:auto;padding:14px;color:#111;font-family:'Work Sans',sans-serif;}
+#bizPrintOv .pbar{max-width:780px;margin:0 auto 10px;display:flex;gap:8px;}
+#bizPrintOv .paper{max-width:780px;margin:0 auto;border:1px solid #ccc;padding:28px;font-size:13px;line-height:1.55;}
+#bizPrintOv table{width:100%;border-collapse:collapse;margin:10px 0;} #bizPrintOv th,#bizPrintOv td{border:1px solid #bbb;padding:6px 8px;text-align:left;font-size:12.5px;} #bizPrintOv td.n,#bizPrintOv th.n{text-align:right;}
+#bizPrintOv h1{font:400 30px 'Bebas Neue',sans-serif;letter-spacing:.05em;margin:0;} #bizPrintOv .meta{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:10px 0;}
+@media print{body.biz-printing>*:not(#bizPrintOv){display:none!important;} body.biz-printing #bizPrintOv{position:static;padding:0;} body.biz-printing #bizPrintOv .pbar{display:none;} body.biz-printing #bizPrintOv .paper{border:0;max-width:none;padding:0;}}
+
+
+#absensiApp .bz-embed{color:var(--ink);font-family:'Work Sans',sans-serif;margin-top:6px;}
+#absensiApp .bz-embed h3{font-size:16px;margin:18px 0 8px;}
+</style>
+<script>
+/* =====================================================================
+   PUSH NOTIFIKASI — MEDIAN.CO + ONESIGNAL
+   - Di dalam APK Median: perangkat didaftarkan ke OneSignal (login + tag role/nama).
+   - Pengiriman dilakukan server (Firebase Cloud Functions, folder functions/),
+     jadi notifikasi tetap masuk walau aplikasi ditutup.
+   - Di browser biasa modul ini diam (fitur notifikasi browser lama tetap jalan).
+   ===================================================================== */
+window.TENX_PUSH = (function(){
+  const ASKED_KEY = 'tenx_push_asked';
+  const st = { optedIn:null, subId:'', listeners:[] };
+  const hasBridge = () => !!(window.median && window.median.onesignal);
+  const inMedian = () => hasBridge() || /median|gonative/i.test(navigator.userAgent||'');
+  const sess = () => { try{ return (typeof authSession!=='undefined' && authSession && !authSession.out) ? authSession : null; }catch(e){ return null; } };
+  const normName = n => String(n||'').toLowerCase().replace(/\(reseller\)/g,'').replace(/[^a-z0-9]+/g,' ').trim();
+  function uid(s){
+    s = s || sess(); if(!s) return '';
+    const raw = s.role==='owner' ? 'owner:'+String(s.email||s.nama||'').toLowerCase() : s.role+':'+String(s.code||s.nama||'').toUpperCase();
+    return raw.replace(/[^a-zA-Z0-9:@._-]/g,'').slice(0,120);
+  }
+  function tagsOf(s){
+    return { uid:uid(s), role:s.role||'', nama:normName(s.nama), jabatan:String(s.jabatan||'').toLowerCase(),
+             rkey: s.role==='reseller' ? String(s.code||'') : '' };
+  }
+  function emit(){ st.listeners.forEach(f=>{ try{ f(st); }catch(e){} }); }
+  async function refresh(){
+    if(!hasBridge()) return st;
+    try{
+      const fn = median.onesignal.onesignalInfo || median.onesignal.info;
+      const info = await fn.call(median.onesignal);
+      if(info){
+        const sub = info.subscription || {};
+        st.subId = sub.id || info.oneSignalUserId || '';
+        const o = (sub.optedIn!==undefined) ? sub.optedIn : info.oneSignalSubscribed;
+        st.optedIn = (o===true || o==='true' || o===1 || o==='1');
+        saveDevice(info);
+      }
+    }catch(e){ console.warn('[push] info', e); }
+    emit(); return st;
+  }
+  function saveDevice(info){
+    const s = sess();
+    if(!s || !st.subId || typeof db==='undefined' || !db) return;
+    try{
+      db.collection('pushDevices').doc(String(st.subId).replace(/\//g,'_')).set({
+        subId:st.subId, uid:uid(s), role:s.role, nama:s.nama||'', optedIn:!!st.optedIn,
+        platform:info.platform||'', model:info.model||'', os:info.os||'', updatedAt:Date.now()
+      }, { merge:true }).catch(e=>console.warn('[push] pushDevices', e));
+    }catch(e){}
+  }
+  async function sync(){
+    if(!hasBridge()) return;
+    const s = sess();
+    if(!s){ return logout(); }
+    try{
+      await median.onesignal.login(uid(s));
+      await median.onesignal.tags.setTags({ tags: tagsOf(s) });
+      let asked = false; try{ asked = localStorage.getItem(ASKED_KEY)==='1'; }catch(e){}
+      if(!asked){ try{ localStorage.setItem(ASKED_KEY,'1'); }catch(e){} await enable(true); return; }
+    }catch(e){ console.warn('[push] sync', e); }
+    setTimeout(refresh, 1200);
+  }
+  async function enable(silent){
+    if(!hasBridge()){ if(!silent) alert('Notifikasi HP hanya bisa diaktifkan dari aplikasi Android/iOS TENX.'); return st; }
+    try{
+      if(typeof median.onesignal.register==='function') await median.onesignal.register();
+      else if(typeof median.onesignal.requestPermission==='function') await median.onesignal.requestPermission();
+    }catch(e){ console.warn('[push] register', e); }
+    await new Promise(r=>setTimeout(r, 1500));
+    await refresh();
+    if(!silent){
+      const msg = st.optedIn ? 'Notifikasi HP aktif' : 'Izin notifikasi belum diberikan. Buka Pengaturan HP → Aplikasi → TENX → Notifikasi.';
+      try{ toast(msg); }catch(e){ alert(msg); }
+    }
+    return st;
+  }
+  async function logout(){
+    if(!hasBridge()) return;
+    try{ await median.onesignal.tags.deleteTags({ tags:['uid','role','nama','jabatan','rkey'] }); }catch(e){}
+    try{ await median.onesignal.logout(); }catch(e){}
+    if(st.subId && typeof db!=='undefined' && db){ try{ await db.collection('pushDevices').doc(String(st.subId).replace(/\//g,'_')).delete(); }catch(e){} }
+  }
+  /* Antrean kirim manual (uji coba / pengumuman). Dikirim oleh Cloud Function sendQueuedPush. */
+  async function queue(msg){
+    if(typeof db==='undefined' || !db) throw new Error('Belum terhubung ke Firebase.');
+    const s = sess();
+    return db.collection('pushQueue').add(Object.assign({ status:'baru', by:uid(s), byNama:(s&&s.nama)||'', createdAt:Date.now() }, msg));
+  }
+  async function test(){
+    const me = uid(); if(!me){ alert('Masuk dulu untuk mencoba notifikasi.'); return; }
+    try{ await queue({ title:'Tes notifikasi TENX', body:'Kalau pesan ini muncul, notifikasi HP sudah berjalan ✓', to:{ uids:[me] } });
+         toast('Notifikasi uji dikirim. Tunggu beberapa detik.'); }
+    catch(e){ alert('Gagal mengirim uji: '+(e.message||e)); }
+  }
+  async function broadcast(){
+    const t = prompt('Isi pengumuman untuk semua karyawan:'); if(!t || !t.trim()) return;
+    try{ await queue({ title:'Pengumuman TENX', body:t.trim().slice(0,400), to:{ roles:['owner','karyawan'] }, excludeSender:true });
+         toast('Pengumuman dikirim'); }
+    catch(e){ alert('Gagal mengirim: '+(e.message||e)); }
+  }
+  async function devices(){
+    if(typeof db==='undefined' || !db) return [];
+    const sn = await db.collection('pushDevices').get();
+    return sn.docs.map(d=>d.data()).sort((a,b)=>(b.updatedAt||0)-(a.updatedAt||0));
+  }
+  /* Median memanggil fungsi ini saat JavaScript Bridge siap. */
+  const prevReady = window.median_library_ready;
+  window.median_library_ready = function(){
+    try{ if(typeof prevReady==='function') prevReady.apply(this, arguments); }catch(e){}
+    sync();
+  };
+  if(hasBridge()) setTimeout(sync, 0);
+  return { inMedian, hasBridge, uid, sync, enable, refresh, logout, test, broadcast, devices, state:()=>st,
+           onChange:f=>st.listeners.push(f) };
+})();
+
+/* ---------- Panel Notifikasi di Workspace → OWNER / ADMIN ---------- */
+(function(){
+  const O = { loaded:false, loading:false, devs:[], hist:[], err:'', target:'semua', orang:'', title:'', body:'', busy:false };
+  const esc = v => { try{ return escapeHtml(String(v==null?'':v)); }catch(e){ return String(v==null?'':v).replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); } };
+  const tgl = t => { const d = new Date(t); return isNaN(d) ? '-' : d.toLocaleString('id-ID',{day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'}); };
+  const onTab = () => { try{ return currentMode==='absensi' && wspState.role==='owner' && wspState.ownerTab==='notif'; }catch(e){ return false; } };
+  const rerender = () => { if(onTab()){ try{ renderAbsensi(); }catch(e){} } };
+  async function load(){
+    if(O.loading || typeof db==='undefined' || !db) return;
+    O.loading = true;
+    try{
+      const [dv, hq] = await Promise.all([
+        db.collection('pushDevices').get(),
+        db.collection('pushQueue').orderBy('createdAt','desc').limit(20).get().catch(e=>{ O.err = 'Riwayat tidak bisa dibaca (cek aturan Firestore untuk pushQueue).'; return null; })
+      ]);
+      O.devs = dv.docs.map(d=>d.data()).filter(d=>d.role!=='reseller').sort((a,b)=>String(a.nama||'').localeCompare(String(b.nama||'')));
+      O.hist = hq ? hq.docs.map(d=>Object.assign({id:d.id}, d.data())) : [];
+    }catch(e){ O.err = 'Gagal memuat: '+(e.message||e)+' (cek aturan Firestore untuk pushDevices).'; }
+    O.loaded = true; O.loading = false; rerender();
+  }
+  const people = () => { const m = {}; O.devs.forEach(d=>{ const k = String(d.nama||'').trim(); if(k) m[k.toLowerCase()] = k; }); return Object.values(m); };
+  window.tenxPushSet = (k, v, re) => { O[k] = v; if(re) rerender(); };
+  window.tenxPushReload = () => { O.loaded = false; O.err = ''; load(); rerender(); };
+  window.tenxPushSendForm = async function(){
+    const title = O.title.trim() || 'Pengumuman TENX', body = O.body.trim();
+    if(!body){ alert('Isi pesan dulu.'); return; }
+    let to, lbl;
+    if(O.target==='orang'){ if(!O.orang){ alert('Pilih nama penerima.'); return; } to = { names:[O.orang] }; lbl = O.orang; }
+    else if(O.target==='karyawan'){ to = { roles:['karyawan'] }; lbl = 'Semua karyawan'; }
+    else { to = { roles:['owner','karyawan'] }; lbl = 'Semua tim'; }
+    if(!confirm('Kirim notifikasi ke: '+lbl+'?')) return;
+    O.busy = true; rerender();
+    try{
+      const s = (typeof authSession!=='undefined' && authSession) || {};
+      await db.collection('pushQueue').add({ status:'baru', title:title.slice(0,120), body:body.slice(0,400), to, toLabel:lbl,
+        excludeSender:O.target!=='orang', by:(window.TENX_PUSH && TENX_PUSH.uid()) || ('owner:'+String((typeof wspState!=='undefined' && wspState.ownerEmail)||'').toLowerCase()),
+        byNama:s.nama || (typeof wspState!=='undefined' ? wspState.ownerEmail : '') || 'Owner', createdAt:Date.now() });
+      O.body = ''; O.title = '';
+      try{ toast('Notifikasi dikirim ke '+lbl); }catch(e){}
+      setTimeout(window.tenxPushReload, 2500);
+    }catch(e){ alert('Gagal mengirim: '+(e.message||e)); }
+    O.busy = false; rerender();
+  };
+  window.tenxPushOwnerHtml = function(){
+    if(!O.loaded) load();
+    const P = people();
+    const opt = (v,l) => '<option value="'+v+'" '+(O.target===v?'selected':'')+'>'+l+'</option>';
+    let h = '<div class="ab-card"><div class="display" style="font-size:20px;margin-bottom:4px;">Kirim notifikasi ke tim</div>'+
+      '<div style="font-size:12.5px;color:var(--ab-muted);margin-bottom:12px;">Masuk ke HP karyawan yang memakai aplikasi TENX dan sudah mengizinkan notifikasi, walau aplikasinya sedang ditutup.</div>'+
+      '<div class="ab-row2"><div><label>Penerima</label><select onchange="tenxPushSet(\'target\',this.value,true)">'+opt('semua','Semua tim (owner + karyawan)')+opt('karyawan','Semua karyawan')+opt('orang','Satu orang')+'</select></div>'+
+      (O.target==='orang' ? '<div><label>Nama</label><select onchange="tenxPushSet(\'orang\',this.value)"><option value="">— pilih —</option>'+P.map(n=>'<option '+(O.orang===n?'selected':'')+'>'+esc(n)+'</option>').join('')+'</select></div>' : '<div></div>')+'</div>'+
+      '<label>Judul (opsional)</label><input type="text" maxlength="120" placeholder="Pengumuman TENX" value="'+esc(O.title)+'" oninput="tenxPushSet(\'title\',this.value)">'+
+      '<label>Pesan</label><textarea rows="3" maxlength="400" placeholder="cth. Besok masuk jam 08.00, ada stock opname" oninput="tenxPushSet(\'body\',this.value)">'+esc(O.body)+'</textarea>'+
+      '<div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap;"><button class="btn" '+(O.busy?'disabled':'')+' onclick="tenxPushSendForm()">'+(O.busy?'Mengirim…':'Kirim notifikasi')+'</button>'+
+      (window.TENX_PUSH && TENX_PUSH.hasBridge() ? '<button class="btn ghost" onclick="TENX_PUSH.test()">Kirim uji ke HP ini</button>' : '')+'</div></div>';
+
+    h += '<div class="ab-card"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;"><div class="display" style="font-size:20px;">HP terdaftar ('+O.devs.length+')</div><button class="btn ghost small" onclick="tenxPushReload()">Muat ulang</button></div>';
+    if(O.err) h += '<div style="font-size:12.5px;color:var(--ab-rust);margin-bottom:8px;">'+esc(O.err)+'</div>';
+    if(!O.loaded) h += '<div class="ab-empty">Memuat…</div>';
+    else if(!O.devs.length) h += '<div class="ab-empty">Belum ada HP terdaftar. Minta karyawan membuka aplikasi TENX, masuk dengan kode aksesnya, lalu izinkan notifikasi.</div>';
+    else h += O.devs.map(d=>'<div style="display:flex;justify-content:space-between;gap:10px;padding:9px 0;border-bottom:1px solid var(--ab-line);font-size:13px;"><div><b>'+esc(d.nama||'-')+'</b> · '+esc(d.role||'')+'<br><span style="color:var(--ab-muted);font-size:12px;">'+esc([d.model,d.os].filter(Boolean).join(' '))+' · '+tgl(d.updatedAt)+'</span></div><div style="font-size:12px;font-weight:700;color:'+(d.optedIn?'var(--ab-green)':'var(--ab-amber)')+'">'+(d.optedIn?'Aktif':'Izin belum diberi')+'</div></div>').join('');
+    h += '</div>';
+
+    if(O.hist.length){
+      h += '<div class="ab-card"><div class="display" style="font-size:20px;margin-bottom:8px;">Riwayat kiriman manual</div>'+
+        O.hist.map(q=>'<div style="padding:9px 0;border-bottom:1px solid var(--ab-line);font-size:13px;"><b>'+esc(q.title||'')+'</b> → '+esc(q.toLabel || (q.to&&q.to.uids?'Uji coba':'-'))+'<br>'+esc(q.body||'')+'<br><span style="color:var(--ab-muted);font-size:12px;">'+tgl(q.createdAt)+' · '+(q.status==='terkirim'?'terkirim':q.status==='gagal'?'gagal: '+esc(q.error||''):'menunggu server')+'</span></div>').join('')+'</div>';
+    }
+    return h;
+  };
+})();
+</script>
+
+<script id="biz-module">
+/* =====================================================================
+   PUSAT BISNIS — modul tambahan (Penawaran+HPP, Kapasitas, Pengingat, CRM,
+   Funnel, Komplain, Absen pulang/izin/lembur, Penggajian)
+   Semua data baru memakai koleksi sendiri (biz*) dan hanya MENAMBAH field baru
+   di nota/project/prospek (customerId, quoteId, marketingId, dlRisk) — data lama tidak diubah.
+   ===================================================================== */
+(function(){
+if(window.__bizLoaded) return; window.__bizLoaded = true;
+
+const B = { projects:[], invoices:[], emps:[], att:[], pros:[], quotes:[], custs:[], comps:[], leaves:[], outs:[], pays:[], claims:[], cfg:{}, ready:{} };
+const Z = { tab:'ringkasan', month:'', qFilter:'semua', custQ:'', custSel:'', compFilter:'aktif', fnMonth:'', capRole:'produksi', booted:false };
+const DEF = { minMargin:25, quoteValidDays:14, bufferHari:2, kapProduksi:40, kapDesain:120,
+  remDeadlineHari:3, remPiutangHari:7, remFuHari:7, tolTelatMenit:10, potTelat:0, potIzinPerHari:'gaji',
+  potAlpaDiv:26, lemburDivisor:173, lemburMult:1.5, lemburMinMenit:30,
+  komisiMkt:2, bonusPct:1, penRingan:3, penSedang:6, penBerat:12, libur:[], perEmp:{}, waOwner:'' };
+
+const $ = id => document.getElementById(id);
+const E = v => escapeHtml(String(v==null?'':v));
+const R = n => rupiah(n);
+const pad = n => String(n).padStart(2,'0');
+const ymd = d => d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const todayS = () => ymd(new Date());
+const parseD = s => { if(s instanceof Date) return new Date(s.getFullYear(), s.getMonth(), s.getDate()); const m = String(s||'').match(/^(\d{4})-(\d{2})-(\d{2})/); if(m) return new Date(+m[1], +m[2]-1, +m[3]); const d = new Date(s); return new Date(d.getFullYear(), d.getMonth(), d.getDate()); };
+const addDays = (d,n) => { const x = new Date(d); x.setDate(x.getDate()+n); return x; };
+const monthOf = v => { if(!v) return ''; if(typeof v==='string' && /^\d{4}-\d{2}/.test(v)) return v.slice(0,7); const d = new Date(v); return isNaN(d) ? '' : d.getFullYear()+'-'+pad(d.getMonth()+1); };
+const fmtD = v => { if(!v) return '-'; const d = (typeof v==='string' && /^\d{4}-\d{2}-\d{2}$/.test(v)) ? parseD(v) : new Date(v); return isNaN(d) ? '-' : d.toLocaleDateString('id-ID',{day:'2-digit',month:'short',year:'numeric'}); };
+const num = v => { const n = parseFloat(String(v==null?'':v).replace(/[^\d.\-]/g,'')); return isNaN(n) ? 0 : n; };
+const uid = p => p + Date.now().toString(36).toUpperCase() + Math.random().toString(36).slice(2,5).toUpperCase();
+const isOwner = () => { try{ return !!(authIsOwner() || wspIsOwnerAuthed()); }catch(e){ return false; } };
+const canManage = () => { try{ return isOwner() || authIsKoordinator(); }catch(e){ return false; } };
+const who = () => { try{ return (authSession && authSession.nama) || 'Admin'; }catch(e){ return 'Admin'; } };
+const cfg = () => Object.assign({}, DEF, B.cfg || {});
+const wspCfg = () => { try{ return wspSettings; }catch(e){ return {jamMulai:'07:00', jamSelesai:'17:00'}; } };
+function toast(m){ try{ rsToast(m); }catch(e){ try{ wspToast(m); }catch(e2){ console.log(m); } } }
+function phoneKey(raw){ let s = String(raw||'').replace(/\D/g,''); if(s.startsWith('62')) s = '0'+s.slice(2); return s.length>=8 ? s : ''; }
+function waNum(raw){ let s = String(raw||'').replace(/\D/g,''); if(s.startsWith('0')) s = '62'+s.slice(1); return s; }
+function waUrl(phone, text){ const n = waNum(phone); return 'https://wa.me/'+(n||'')+'?text='+encodeURIComponent(text); }
+function cleanName(n){ return String(n||'').replace(/\(reseller\)/ig,'').replace(/\s+/g,' ').trim(); }
+function nk(n){ try{ return wfNorm(n); }catch(e){ return String(n||'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim(); } }
+const pcsOf = p => { try{ return Number(totalQty(p))||0; }catch(e){ return 0; } };
+const invSisa = i => Math.max(0, (Number(i.total)||0) - (Number(i.totalDibayar)||0));
+const dbOK = () => { try{ return typeof db!=='undefined' && !!db; }catch(e){ return false; } };
+
+/* ---------------- modal & cetak ---------------- */
+function modal(html, wide){ close(); const o = document.createElement('div'); o.className='bz-ov'; o.id='bzOv'; o.innerHTML = '<div class="bz-md'+(wide?' wide':'')+'"><button class="bz-x" onclick="bizClose()">×</button>'+html+'</div>'; document.body.appendChild(o); }
+function close(){ const o = $('bzOv'); if(o) o.remove(); }
+function printDoc(inner, title){
+  const old = $('bizPrintOv'); if(old) old.remove();
+  const o = document.createElement('div'); o.id='bizPrintOv';
+  o.innerHTML = '<div class="pbar"><button class="bz-btn" onclick="document.body.classList.add(\'biz-printing\');window.print();">Cetak / Simpan PDF</button><button class="bz-btn ghost" onclick="bizClosePrint()">Tutup</button></div><div class="paper">'+inner+'</div>';
+  document.body.appendChild(o);
+  window.onafterprint = function(){ document.body.classList.remove('biz-printing'); };
+}
+function storeInfo(){ const g = id => { const el = $(id); return el ? el.value : ''; }; return { alamat:g('storeAddress'), tel:g('storePhone'), email:g('storeEmail'), ig:g('storeIg'), bri:g('rekBri'), dana:g('rekDana'), an:g('rekName') }; }
+function docHead(title, no){ const s = storeInfo(); return '<div class="meta"><div><h1>TENX APPAREL</h1><div>'+E(s.alamat)+'<br>'+E(s.tel)+(s.ig?' · '+E(s.ig):'')+'</div></div><div style="text-align:right"><b style="font-size:16px">'+E(title)+'</b><br>'+E(no)+'</div></div>'; }
+
+/* ---------------- langganan data realtime ---------------- */
+function subCol(col, key, mapFn){
+  try{ db.collection(col).onSnapshot(sn=>{ B[key] = sn.docs.map(mapFn || (d=>d.data())); B.ready[key]=true; refresh(); }, err=>{ console.warn('[biz] '+col, err.code||err); B.ready[key]=true; B['err_'+key] = String(err.code||err); refresh(); }); }catch(e){ console.warn(e); }
+}
+function boot(){
+  if(Z.booted || !dbOK()) return; Z.booted = true;
+  subCol('projects','projects'); subCol('invoices','invoices'); subCol('wspEmployees','emps');
+  subCol('wspAttendance','att'); subCol('wspMarketingProspects','pros'); subCol('komisiClaims','claims');
+  subCol('bizQuotes','quotes'); subCol('bizCustomers','custs'); subCol('bizComplaints','comps');
+  subCol('bizLeave','leaves'); subCol('bizOut','outs'); subCol('bizPayroll','pays');
+  try{ db.collection('bizSettings').doc('config').onSnapshot(d=>{ B.cfg = d.exists ? d.data() : {}; B.ready.cfg = true; refresh(); }, e=>console.warn('[biz] settings', e)); }catch(e){}
+  setTimeout(notifyTick, 9000); setInterval(notifyTick, 5*60*1000);
+}
+let rt = null;
+function refresh(){
+  clearTimeout(rt);
+  rt = setTimeout(()=>{
+    try{ updateBadge(); }catch(e){ console.warn(e); }
+    if(ownerPaneOn()){
+      const a = document.activeElement;
+      if(a && a.closest && a.closest('.bz-embed') && /INPUT|TEXTAREA|SELECT/.test(a.tagName)) return;
+      render(); return;
+    }
+    if(typeof currentMode!=='undefined' && currentMode==='bisnis'){
+      const a = document.activeElement;
+      if(a && $('bizApp') && $('bizApp').contains(a) && /INPUT|TEXTAREA|SELECT/.test(a.tagName)) return;
+      render();
+    }
+  }, 350);
+}
+
+/* ---------------- kapasitas & antrian ---------------- */
+const libur = () => new Set((cfg().libur||[]).map(String));
+const isWork = d => d.getDay()!==0 && !libur().has(ymd(d));
+function addWork(d,n){ let x = new Date(d), c = 0; while(c<n){ x = addDays(x,1); if(isWork(x)) c++; } return x; }
+function subWork(d,n){ let x = new Date(d), c = 0; while(c<n){ x = addDays(x,-1); if(isWork(x)) c++; } return x; }
+function wdCount(from,to){ let c = 0; for(let x = new Date(from); x<=to; x = addDays(x,1)) if(isWork(x)) c++; return c; }
+const TODAY = () => parseD(todayS());
+const live = p => p && p.status!=='selesai';
+const paidProj = p => p.status!=='menunggu_pembayaran';
+function kapOf(pe){ const c = cfg(); const o = (pe.id && c.perEmp && c.perEmp[pe.id]) || {}; const k = num(o.kap); if(k>0) return k; return pe.role==='produksi' ? num(c.kapProduksi)||40 : num(c.kapDesain)||120; }
+function persons(role){
+  const out = [], seen = new Set();
+  B.emps.filter(e=>e.active!==false).forEach(e=>{
+    const dv = String(e.division||'').toLowerCase();
+    const r = /produksi/.test(dv) ? 'produksi' : /desain|design/.test(dv) ? 'desain' : '';
+    if(r && (!role || r===role)){ const k = r+'|'+nk(e.name); if(!seen.has(k)){ seen.add(k); out.push({key:k, name:e.name, role:r, id:e.id}); } }
+  });
+  B.projects.filter(live).forEach(p=>{
+    [['produksi','namaProduksi'],['desain','namaDesainer']].forEach(a=>{
+      if(role && a[0]!==role) return; const nm = (p[a[1]]||'').trim(); if(!nm) return;
+      const k = a[0]+'|'+nk(nm); if(!seen.has(k)){ seen.add(k); out.push({key:k, name:nm, role:a[0], id:''}); }
+    });
+  });
+  return out;
+}
+function loadOf(pe){
+  const L = B.projects.filter(p=>{
+    if(!live(p) || !paidProj(p)) return false;
+    if(pe.role==='produksi') return nk(p.namaProduksi)===nk(pe.name);
+    return nk(p.namaDesainer)===nk(pe.name) && (p.status==='baru'||p.status==='diproses_desainer');
+  });
+  return L;
+}
+function unassigned(){ return B.projects.filter(p=>live(p) && paidProj(p) && !(p.namaProduksi||'').trim()); }
+function teamKap(){ const ps = persons('produksi'); const s = ps.reduce((a,p)=>a+kapOf(p),0); return s || num(cfg().kapProduksi) || 40; }
+function demandUntil(D, exclId){
+  let s = 0; B.projects.forEach(p=>{
+    if(!live(p) || !paidProj(p) || p.id===exclId || !p.deadline) return;
+    if(parseD(p.deadline) <= D) s += pcsOf(p);
+  }); return s;
+}
+function checkDate(pcs, dlStr, exclId){
+  const c = cfg(), D = parseD(dlStr), Dp = subWork(D, num(c.bufferHari));
+  const wd = Dp < TODAY() ? 0 : wdCount(TODAY(), Dp);
+  const cap = teamKap()*wd, demand = demandUntil(Dp, exclId) + pcs;
+  return { demand, cap, wd, util: cap ? demand/cap : Infinity, ok: cap>0 && demand<=cap, buffer:num(c.bufferHari) };
+}
+function earliest(pcs, exclId){
+  for(let i=0;i<=240;i++){ const d = addDays(TODAY(), i); if(!isWork(d)) continue; const r = checkDate(pcs, ymd(addWork(d, num(cfg().bufferHari))), exclId); if(r.ok) return addWork(d, num(cfg().bufferHari)); }
+  return null;
+}
+function feasText(pcs, dlStr, exclId){
+  if(!pcs) return '';
+  const e = earliest(pcs, exclId), eS = e ? fmtD(e) : 'lebih dari 8 bulan lagi';
+  if(!dlStr) return '<div class="bz-sum">Dengan antrian saat ini, <b>'+pcs+' pcs</b> paling cepat selesai &amp; siap kirim sekitar <b>'+eS+'</b>.</div>';
+  const r = checkDate(pcs, dlStr, exclId);
+  if(r.ok) return '<div class="bz-sum">✅ Deadline <b>'+fmtD(dlStr)+'</b> realistis. Beban s/d tanggal itu '+r.demand+' pcs dari kapasitas '+r.cap+' pcs ('+Math.round(r.util*100)+'%). Paling cepat: '+eS+'.</div>';
+  return '<div class="bz-sum">⚠️ Deadline <b>'+fmtD(dlStr)+'</b> <b class="bad">terlalu singkat / antrian penuh</b>. Beban s/d tanggal itu '+r.demand+' pcs, kapasitas hanya '+r.cap+' pcs ('+(isFinite(r.util)?Math.round(r.util*100)+'%':'tanpa sisa hari kerja')+', sudah termasuk buffer '+r.buffer+' hari kerja untuk QC &amp; kirim). Saran paling cepat: <b>'+eS+'</b>.</div>';
+}
+
+/* ---------------- pengaturan ---------------- */
+async function saveCfg(patch){ try{ await db.collection('bizSettings').doc('config').set(patch, {merge:true}); return true; }catch(e){ alert('Gagal menyimpan pengaturan: '+e.message); return false; } }
+
+/* ---------------- tautan ke bagian lama aplikasi ---------------- */
+function hookExisting(){
+  /* 1) Hint kapasitas di dialog Atur Deadline */
+  try{
+    const _odm = window.openDeadlineModal;
+    if(typeof _odm==='function' && !_odm.__biz){
+      window.openDeadlineModal = function(id){ const r = _odm.apply(this, arguments); try{ deadlineHint(id); }catch(e){ console.warn(e); } return r; };
+      window.openDeadlineModal.__biz = 1;
+    }
+    const _wsd = window.wfSaveDeadline;
+    if(typeof _wsd==='function' && !_wsd.__biz){
+      window.wfSaveDeadline = async function(id, clear){
+        let risk = null;
+        try{ if(!clear){ const v = $('f_dlnew') && $('f_dlnew').value; const p = B.projects.find(x=>x.id===id) || (typeof projectsCache!=='undefined' ? projectsCache.find(x=>x.id===id) : null);
+          if(v && p){ const r = checkDate(pcsOf(p), v, id); risk = { at:Date.now(), ok:r.ok, util:isFinite(r.util)?Math.round(r.util*100):999, demand:r.demand, cap:r.cap, deadline:v }; } } }catch(e){}
+        const res = await _wsd.apply(this, arguments);
+        if(risk){ try{ await db.collection('projects').doc(id).update({ dlRisk: risk }); }catch(e){ console.warn('dlRisk', e); } }
+        return res;
+      };
+      window.wfSaveDeadline.__biz = 1;
+    }
+  }catch(e){ console.warn('hook deadline', e); }
+  /* 2) Komplain ikut menurunkan skor KPI penanggung jawab */
+  try{
+    const _kpi = window.wspKpiRows;
+    if(typeof _kpi==='function' && !_kpi.__biz){
+      window.wspKpiRows = function(month){
+        const rows = _kpi.apply(this, arguments);
+        try{
+          const c = cfg();
+          rows.forEach(r=>{
+            const pen = complaintPenalty(r.emp.id, month, c);
+            if(pen.pts>0){
+              r.scorePct = Math.max(0, Math.round(r.scorePct - pen.pts));
+              r.detail = (r.detail||'') + ' · Komplain '+pen.n+' (−'+pen.pts+' poin)';
+              r.level = wspTrafficLevel(r.scorePct, r.emp.division);
+              r.statusClass = r.level==='hijau' ? 'tercapai' : r.level==='kuning' ? 'proses' : 'kurang';
+              r.statusLabel = r.level==='hijau' ? 'TERCAPAI' : r.level==='kuning' ? 'PROSES' : 'PERLU PERHATIAN';
+            }
+          });
+          rows.sort((a,b)=>b.scorePct-a.scorePct);
+        }catch(e){ console.warn('kpi komplain', e); }
+        return rows;
+      };
+      window.wspKpiRows.__biz = 1;
+    }
+  }catch(e){ console.warn('hook kpi', e); }
+}
+function deadlineHint(id){
+  const inp = $('f_dlnew'); if(!inp) return;
+  const p = (B.projects.find(x=>x.id===id)) || (typeof projectsCache!=='undefined' ? projectsCache.find(x=>x.id===id) : null); if(!p) return;
+  const box = document.createElement('div'); box.id='bizDlHint'; box.style.cssText='margin:8px 0;font-size:13px;';
+  inp.parentNode.insertBefore(box, inp.nextSibling);
+  const upd = () => { box.innerHTML = '<div style="background:#EFEADE;border-radius:10px;padding:9px 11px;line-height:1.55;"><b>Cek kapasitas:</b> '+feasText(pcsOf(p), inp.value||'', id).replace(/<div class="bz-sum">|<\/div>$/g,'')+'</div>'; };
+  inp.addEventListener('input', upd); inp.addEventListener('change', upd);
+  document.querySelectorAll('.wf-dlq button').forEach(b=>b.addEventListener('click', ()=>setTimeout(upd,30)));
+  upd();
+}
+
+/* ---------------- helper atribut HTML ---------------- */
+const EA = s => E(s).replace(/"/g,'&quot;');
+const J = s => JSON.stringify(String(s==null?'':s)).replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;');
+
+/* ===================== PENGINGAT ===================== */
+function lastAct(pr){
+  const t = [pr.lastFuAt, pr.contactedAt, pr.updatedAt, pr.createdAt].filter(Boolean).map(x=>new Date(x).getTime()).filter(x=>!isNaN(x));
+  return t.length ? Math.max.apply(null,t) : 0;
+}
+function stageOf(pr){
+  if(pr.bizStage==='hilang') return 'hilang';
+  const inv = pr.invNo ? B.invoices.find(i=>String(i.invNo)===String(pr.invNo)) : null;
+  if(inv) return (Number(inv.totalDibayar)||0)>0 ? 'bayar' : 'order';
+  const qs = B.quotes.filter(q=>q.prospectId===pr.id && q.status!=='ditolak');
+  if(qs.length) return ((pr.fuLog&&pr.fuLog.length) || qs.some(q=>q.fuLog&&q.fuLog.length)) ? 'followup' : 'penawaran';
+  return 'pic';
+}
+const STAGE_LBL = { pic:'PIC / Kontak', penawaran:'Penawaran', followup:'Follow-up', order:'Order', bayar:'Pembayaran', hilang:'Tidak jadi' };
+function reminders(){
+  const c = cfg(), T = TODAY(), out = { deadline:[], piutang:[], fu:[], absen:[], quote:[] };
+  B.projects.filter(live).forEach(p=>{ if(!p.deadline) return; const dl = Math.round((parseD(p.deadline)-T)/864e5); if(dl<=num(c.remDeadlineHari)) out.deadline.push({p, dl}); });
+  out.deadline.sort((a,b)=>a.dl-b.dl);
+  B.invoices.forEach(i=>{
+    const s = invSisa(i); if(s<=0) return;
+    const age = Math.round((T-parseD(i.invDate||i.createdAt))/864e5);
+    const over = i.dueDate ? Math.round((T-parseD(i.dueDate))/864e5) : null;
+    if(age>=num(c.remPiutangHari) || (over!=null && over>=0)) out.piutang.push({i, s, age, over});
+  });
+  out.piutang.sort((a,b)=>b.s-a.s);
+  const lim = num(c.remFuHari)*864e5, now = Date.now();
+  B.pros.forEach(pr=>{
+    const st = stageOf(pr); if(st==='order'||st==='bayar'||st==='hilang') return;
+    const la = lastAct(pr); if(!la || now-la < lim) return;
+    out.fu.push({kind:'prospek', pr, days:Math.floor((now-la)/864e5), st});
+  });
+  B.quotes.filter(q=>q.status==='terkirim' && !q.invNo).forEach(q=>{
+    const la = Math.max(q.sentAt||0, q.lastFuAt||0, q.createdAt||0); if(now-la >= lim) out.fu.push({kind:'penawaran', q, days:Math.floor((now-la)/864e5)});
+  });
+  out.fu.sort((a,b)=>b.days-a.days);
+  B.quotes.filter(q=>(q.status==='draft'||q.status==='terkirim') && q.validUntil && parseD(q.validUntil)<T).forEach(q=>out.quote.push(q));
+  const w = wspCfg(), now2 = new Date(), hm = pad(now2.getHours())+':'+pad(now2.getMinutes());
+  const [h,m] = String(w.jamMulai||'07:00').split(':').map(Number); const tot = h*60+m+num(c.tolTelatMenit); const lim2 = pad(Math.floor(tot/60))+':'+pad(tot%60);
+  if(B.ready.att && B.ready.emps && isWork(now2) && hm>=lim2 && hm<=String(w.jamSelesai||'17:00')){
+    const ts = todayS();
+    B.emps.filter(e=>e.active!==false).forEach(e=>{
+      if(B.att.some(a=>a.employeeId===e.id && a.date===ts)) return;
+      if(B.leaves.some(l=>l.employeeId===e.id && l.date===ts && l.approved!==false)) return;
+      out.absen.push(e);
+    });
+  }
+  out.total = out.deadline.length+out.piutang.length+out.fu.length+out.absen.length+out.quote.length;
+  return out;
+}
+function updateBadge(){
+  const b = $('gn-btn-bisnis'); if(!b) return;
+  let n = 0; try{ n = reminders().total; }catch(e){}
+  let s = b.querySelector('.biz-badge');
+  if(n>0){ if(!s){ s = document.createElement('span'); s.className='biz-badge'; b.appendChild(s); } s.textContent = n>99?'99+':n; } else if(s) s.remove();
+}
+function notifyTick(){
+  try{
+    if(window.TENX_PUSH && TENX_PUSH.inMedian()) return;   // di APK, pengingat dikirim server lewat push
+    if(!('Notification' in window) || Notification.permission!=='granted') return;
+    if(typeof authSession!=='undefined' && (!authSession || authSession.role==='reseller')) return;
+    const r = reminders(), items = [];
+    r.deadline.forEach(x=>items.push(['dl|'+x.p.id, (x.dl<0?'TELAT '+(-x.dl)+' hr: ':x.dl===0?'HARI INI: ':'H-'+x.dl+': ')+(x.p.namaKlien||x.p.id)]));
+    r.piutang.slice(0,10).forEach(x=>items.push(['pi|'+x.i.invNo, 'Piutang #'+x.i.invNo+' '+(x.i.custName||'')+' '+R(x.s)]));
+    r.fu.slice(0,10).forEach(x=>items.push(['fu|'+(x.pr?x.pr.id:x.q.id), 'Follow-up '+(x.pr?(x.pr.namaPic||x.pr.namaEvent):x.q.custName)+' ('+x.days+' hr)']));
+    r.absen.forEach(e=>items.push(['ab|'+e.id, e.name+' belum absen']));
+    const key = 'tenx_biz_notif_'+todayS(); let sent = []; try{ sent = JSON.parse(localStorage.getItem(key)||'[]'); }catch(e){}
+    const fresh = items.filter(x=>sent.indexOf(x[0])<0); if(!fresh.length) return;
+    new Notification('TENX · '+fresh.length+' pengingat baru', { body: fresh.slice(0,4).map(x=>x[1]).join('\n')+(fresh.length>4?'\n+'+(fresh.length-4)+' lainnya':''), tag:'tenx-biz' });
+    try{ localStorage.setItem(key, JSON.stringify(sent.concat(fresh.map(x=>x[0])))); }catch(e){}
+  }catch(e){ console.warn('notif', e); }
+}
+function askNotif(){
+  if(window.TENX_PUSH && TENX_PUSH.inMedian()){ TENX_PUSH.enable().then(()=>render()); return; }
+  if(!('Notification' in window)){ alert('Browser ini tidak mendukung notifikasi.'); return; }
+  Notification.requestPermission().then(p=>{ toast(p==='granted' ? 'Notifikasi browser aktif' : 'Izin notifikasi ditolak'); render(); if(p==='granted') notifyTick(); });
+}
+function digestText(){
+  const r = reminders(), L = ['*RINGKASAN HARIAN TENX APPAREL*', fmtD(new Date()), ''];
+  L.push('*Deadline dekat / telat ('+r.deadline.length+')*'); r.deadline.slice(0,12).forEach(x=>L.push('- '+(x.p.namaKlien||x.p.id)+' · '+pcsOf(x.p)+' pcs · '+(x.dl<0?'telat '+(-x.dl)+' hr':x.dl===0?'hari ini':'H-'+x.dl)));
+  L.push(''); L.push('*Piutang belum lunas ('+r.piutang.length+')*'); r.piutang.slice(0,12).forEach(x=>L.push('- #'+x.i.invNo+' '+(x.i.custName||'')+' · '+R(x.s)+' · '+x.age+' hr'));
+  L.push(''); L.push('*Follow-up lewat '+cfg().remFuHari+' hari ('+r.fu.length+')*'); r.fu.slice(0,12).forEach(x=>L.push('- '+(x.pr?(x.pr.namaPic||x.pr.namaEvent):x.q.custName)+' · '+x.days+' hr'));
+  if(r.absen.length){ L.push(''); L.push('*Belum absen hari ini ('+r.absen.length+')*'); L.push(r.absen.map(e=>e.name).join(', ')); }
+  return L.join('\n');
+}
+function openDigest(){ const n = waNum(cfg().waOwner||''); window.open('https://wa.me/'+n+'?text='+encodeURIComponent(digestText()), '_blank'); }
+
+function tabRingkasan(){
+  const r = reminders(), c = cfg();
+  const inApp = !!(window.TENX_PUSH && TENX_PUSH.inMedian());
+  const notifOn = inApp ? !!TENX_PUSH.state().optedIn : (('Notification' in window) && Notification.permission==='granted');
+  let h = '<div class="bz-grid">'+
+    '<div class="bz-stat '+(r.deadline.length?'warn':'ok')+'"><b>'+r.deadline.length+'</b><span>Deadline ≤ H-'+c.remDeadlineHari+' / telat</span></div>'+
+    '<div class="bz-stat '+(r.piutang.length?'warn':'ok')+'"><b>'+r.piutang.length+'</b><span>Piutang belum lunas · '+R(r.piutang.reduce((a,x)=>a+x.s,0))+'</span></div>'+
+    '<div class="bz-stat '+(r.fu.length?'warn':'ok')+'"><b>'+r.fu.length+'</b><span>Follow-up lewat '+c.remFuHari+' hari</span></div>'+
+    '<div class="bz-stat '+(r.absen.length?'warn':'ok')+'"><b>'+r.absen.length+'</b><span>Belum absen hari ini</span></div></div>';
+  if(inApp){
+    h += '<div class="bz-card"><div class="bz-row"><b>Notifikasi HP</b></div>'+
+      '<div class="bz-row">'+(notifOn ? '<span class="bz-tag g">Notifikasi HP aktif</span>' : '<button class="bz-btn sm" onclick="bizAskNotif()">Aktifkan notifikasi HP</button>')+
+      '<button class="bz-btn sm ghost" onclick="TENX_PUSH.test()">Kirim notifikasi uji</button>'+
+      '<button class="bz-btn sm ghost" onclick="bizDigest()">Kirim ringkasan harian ke WhatsApp</button></div>'+
+      '<div class="bz-note">Notifikasi masuk walau aplikasi ditutup: order baru, perubahan status, tugas desain/produksi, pembayaran masuk, pendaftaran reseller, dan ringkasan pengingat tiap pagi (deadline &amp; piutang). Kalau tidak muncul, cek izin notifikasi TENX di pengaturan HP.</div></div>';
+  } else {
+  h += '<div class="bz-card"><div class="bz-row"><b>Cara pengingat dikirim</b></div>'+
+    '<div class="bz-row">'+(notifOn ? '<span class="bz-tag g">Notifikasi browser aktif</span>' : '<button class="bz-btn sm" onclick="bizAskNotif()">Aktifkan notifikasi browser</button>')+
+    '<button class="bz-btn sm ghost" onclick="bizDigest()">Kirim ringkasan harian ke WhatsApp</button></div>'+
+    '<div class="bz-note">Notifikasi browser muncul selama aplikasi terbuka (termasuk tab di latar belakang), dicek tiap 5 menit, dan tiap item hanya diberi notifikasi sekali per hari. Untuk pengingat saat aplikasi tertutup sepenuhnya diperlukan server penjadwal (mis. Firebase Cloud Functions + FCM/WhatsApp API) — tombol WhatsApp di tiap baris di bawah memakai wa.me sehingga cukup satu ketukan untuk mengirim.</div></div>';
+  }
+  h += remBlock('Deadline H-'+c.remDeadlineHari+' &amp; telat', r.deadline.map(x=>'<div class="bz-rem"><div><b>'+E(x.p.namaKlien||x.p.id)+'</b> · '+pcsOf(x.p)+' pcs · '+E(STATUS_LABEL[x.p.status]||x.p.status)+'<br><small>Deadline '+fmtD(x.p.deadline)+(x.p.namaProduksi?' · Produksi: '+E(x.p.namaProduksi):'')+'</small></div><div><span class="bz-tag '+(x.dl<0?'r':x.dl<=1?'y':'b')+'">'+(x.dl<0?'Telat '+(-x.dl)+' hr':x.dl===0?'Hari ini':'H-'+x.dl)+'</span> <button class="bz-btn sm ghost" onclick="bizOpenProject('+J(x.p.id)+')">Buka</button></div></div>'));
+  h += remBlock('Piutang belum lunas', r.piutang.slice(0,40).map(x=>{ const msg = 'Selamat '+(new Date().getHours()<15?'siang':'sore')+', Kak '+(x.i.custName||'')+'. Kami dari TENX Apparel, mengingatkan nota #'+x.i.invNo+' masih ada sisa pembayaran '+R(x.s)+'. Mohon konfirmasi jadwal pelunasannya ya Kak. Terima kasih.';
+    return '<div class="bz-rem"><div><b>#'+E(x.i.invNo)+' · '+E(x.i.custName||'')+'</b><br><small>Total '+R(x.i.total)+' · sisa <b>'+R(x.s)+'</b> · umur '+x.age+' hr'+(x.over!=null&&x.over>=0?' · lewat jatuh tempo '+x.over+' hr':'')+'</small></div><div>'+(x.i.custPhone?'<a class="bz-btn sm green" target="_blank" href="'+EA(waUrl(x.i.custPhone,msg))+'">WA tagih</a>':'<span class="bz-tag">tanpa HP</span>')+'</div></div>'; }));
+  h += remBlock('Follow-up prospek / penawaran lewat '+c.remFuHari+' hari', r.fu.slice(0,40).map(x=> x.pr
+    ? '<div class="bz-rem"><div><b>'+E(x.pr.namaPic||'-')+'</b> · '+E(x.pr.namaEvent||'')+'<br><small>Marketing: '+E(x.pr.employeeName||'-')+' · tahap '+STAGE_LBL[x.st]+' · '+x.days+' hr tanpa aktivitas</small></div><div>'+(x.pr.noWa?'<a class="bz-btn sm green" target="_blank" href="'+EA(waUrl(x.pr.noWa,'Halo Kak '+(x.pr.namaPic||'')+', kami dari TENX Apparel. Menindaklanjuti obrolan kita sebelumnya soal '+(x.pr.jenisProduk||'pesanan seragam/kaos')+', apakah masih ada yang ingin ditanyakan atau mau kami kirimkan penawaran terbaru?'))+'">WA</a> ':'')+'<button class="bz-btn sm ghost" onclick="bizFuProspect('+J(x.pr.id)+')">Catat FU</button></div></div>'
+    : '<div class="bz-rem"><div><b>Penawaran '+E(x.q.id)+'</b> · '+E(x.q.custName||'')+' · '+R(x.q.rev)+'<br><small>Terkirim, belum ada kabar '+x.days+' hr</small></div><div><button class="bz-btn sm ghost" onclick="bizOpenQuote('+J(x.q.id)+')">Buka</button></div></div>'));
+  h += remBlock('Penawaran kedaluwarsa', r.quote.map(q=>'<div class="bz-rem"><div><b>'+E(q.id)+'</b> · '+E(q.custName||'')+' · '+R(q.rev)+'<br><small>Berlaku sampai '+fmtD(q.validUntil)+'</small></div><button class="bz-btn sm ghost" onclick="bizOpenQuote('+J(q.id)+')">Buka</button></div>'));
+  h += remBlock('Belum absen hari ini', r.absen.length ? ['<div style="padding:8px 0;font-size:13px;">'+r.absen.map(e=>'<span class="bz-tag y" style="margin:2px">'+E(e.name)+'</span>').join(' ')+'</div>'] : []);
+  return h;
+}
+function remBlock(title, rows){
+  return '<div class="bz-card"><h3 style="margin-top:0">'+title+' <span class="bz-tag '+(rows.length?'r':'g')+'">'+rows.length+'</span></h3>'+(rows.length?rows.join(''):'<div class="bz-empty">Tidak ada. Aman ✓</div>')+'</div>';
+}
+function openProject(id){ try{ wfsOpenProject(id); }catch(e){ showMode('workflow'); } }
+
+/* ===================== PENAWARAN + KALKULATOR HPP ===================== */
+let QF = null;
+const blankItem = () => ({desc:'', qty:1, price:0, bahan:0, sablon:0, jahit:0, lain:0});
+function qCalc(F){
+  const c = cfg(); let qty = 0, revItems = 0, cost = 0;
+  F.items.forEach(i=>{ qty += num(i.qty); revItems += num(i.qty)*num(i.price); cost += num(i.qty)*(num(i.bahan)+num(i.sablon)+num(i.jahit)+num(i.lain)); });
+  const rev = revItems + num(F.ongkirTagih) - num(F.diskon);
+  const cost2 = cost + num(F.ongkirBiaya);
+  const k = F.mktId ? num(c.komisiMkt)/100 : 0;
+  const komisi = Math.max(0, rev)*k;
+  const totalCost = cost2 + komisi, profit = rev - totalCost, margin = rev>0 ? profit/rev : null;
+  const m = num(c.minMargin)/100;
+  const minP = F.items.map(i=>{ const u = num(i.bahan)+num(i.sablon)+num(i.jahit)+num(i.lain) + (qty? num(F.ongkirBiaya)/qty : 0); const den = 1-m-k; return den>0 ? Math.ceil(u/den/500)*500 : null; });
+  return { qty, revItems, rev, cost:cost2, komisi, totalCost, profit, margin, minP, hppProduk:cost };
+}
+function marginTag(m, profit){
+  if(m==null) return '<span class="bz-tag">-</span>';
+  const min = num(cfg().minMargin)/100;
+  if(profit<0) return '<span class="bz-tag r">RUGI '+Math.round(m*100)+'%</span>';
+  if(m<min) return '<span class="bz-tag y">Tipis '+Math.round(m*100)+'%</span>';
+  return '<span class="bz-tag g">'+Math.round(m*100)+'%</span>';
+}
+function qItemsHtml(){
+  return QF.items.map((it,i)=>{
+    const hpp = num(it.bahan)+num(it.sablon)+num(it.jahit)+num(it.lain);
+    return '<div class="bz-card" style="padding:10px;margin-bottom:8px;background:#fff">'+
+      '<div class="bz-two"><div><label>Item / produk</label><input list="bzDesc" value="'+EA(it.desc)+'" placeholder="cth. Jersey sublim full print" oninput="bizQi('+i+',\'desc\',this.value)" onchange="bizQfill('+i+')"></div>'+
+      '<div class="bz-two"><div><label>Qty (pcs)</label><input type="number" min="0" inputmode="numeric" value="'+EA(it.qty)+'" oninput="bizQi('+i+',\'qty\',this.value)"></div><div><label>Harga jual / pcs</label><input type="number" min="0" inputmode="numeric" value="'+EA(it.price)+'" oninput="bizQi('+i+',\'price\',this.value)"></div></div></div>'+
+      '<div style="font-size:11px;font-weight:700;color:#5B5449;margin:8px 0 0">HPP per pcs</div>'+
+      '<div class="bz-two" style="grid-template-columns:repeat(4,1fr)">'+['bahan','sablon','jahit','lain'].map(k=>'<div><label>'+({bahan:'Bahan',sablon:'Sablon',jahit:'Jahit',lain:'Packing/lain'})[k]+'</label><input type="number" min="0" inputmode="numeric" value="'+EA(it[k])+'" oninput="bizQi('+i+',\''+k+'\',this.value)"></div>').join('')+'</div>'+
+      '<div style="display:flex;justify-content:space-between;gap:8px;align-items:center;margin-top:6px;font-size:12.5px"><span id="bzQih'+i+'"></span>'+(QF.items.length>1?'<button class="bz-btn sm ghost rust" onclick="bizQdel('+i+')">Hapus item</button>':'')+'</div></div>';
+  }).join('');
+}
+function qSumHtml(){
+  const F = QF, r = qCalc(F), c = cfg();
+  let h = '<b>Pendapatan</b> '+R(r.rev)+(num(F.ongkirTagih)||num(F.diskon)?' <small>(item '+R(r.revItems)+' + ongkir ditagih '+R(num(F.ongkirTagih))+' − diskon '+R(num(F.diskon))+')</small>':'')+'<br>'+
+    '<b>HPP produk</b> '+R(r.hppProduk)+' + ongkir biaya '+R(num(F.ongkirBiaya))+(r.komisi?' + komisi marketing '+R(r.komisi)+' ('+c.komisiMkt+'%)':'')+' = <b>'+R(r.totalCost)+'</b><br>'+
+    '<b>Laba kotor</b> <b class="'+(r.profit<0?'bad':'good')+'">'+R(r.profit)+'</b> · margin '+(r.margin==null?'-':'<b class="'+(r.profit<0?'bad':r.margin<num(c.minMargin)/100?'bad':'good')+'">'+(r.margin*100).toFixed(1)+'%</b>')+' (batas minimal '+c.minMargin+'%)';
+  if(r.profit<0) h += '<br><b class="bad">⛔ ORDER INI RUGI. Naikkan harga atau turunkan HPP sebelum dikirim.</b>';
+  else if(r.margin!=null && r.margin<num(c.minMargin)/100) h += '<br><b class="bad">⚠️ Margin di bawah batas minimal.</b>';
+  const need = F.items.map((it,i)=> (r.minP[i] && num(it.price)<r.minP[i]) ? '<br>• '+E(it.desc||'Item '+(i+1))+': harga minimal ± <b>'+R(r.minP[i])+'</b>/pcs (sekarang '+R(num(it.price))+')' : '').join('');
+  if(need) h += '<br><b>Harga jual minimal agar margin ≥ '+c.minMargin+'%:</b>'+need;
+  return h;
+}
+function qFeasHtml(){ const r = qCalc(QF); return feasText(r.qty, QF.deadline||'', ''); }
+function qRefreshCalc(){
+  const s = $('bzQSum'); if(s) s.innerHTML = qSumHtml();
+  const f = $('bzQFeas'); if(f) f.innerHTML = qFeasHtml();
+  QF.items.forEach((it,i)=>{ const el = $('bzQih'+i); if(el){ const h = num(it.bahan)+num(it.sablon)+num(it.jahit)+num(it.lain), m = num(it.price)>0 ? (num(it.price)-h)/num(it.price) : null; el.innerHTML = 'HPP/pcs <b>'+R(h)+'</b> · laba/pcs <b>'+R(num(it.price)-h)+'</b> '+marginTag(m, num(it.price)-h); } });
+}
+window.bizQi = (i,k,v)=>{ QF.items[i][k] = (k==='desc') ? v : v; qRefreshCalc(); };
+window.bizQf = (k,v)=>{ QF[k] = v; qRefreshCalc(); };
+window.bizQdel = i=>{ QF.items.splice(i,1); $('bzQItems').innerHTML = qItemsHtml(); qRefreshCalc(); };
+window.bizQadd = ()=>{ QF.items.push(blankItem()); $('bzQItems').innerHTML = qItemsHtml(); qRefreshCalc(); };
+window.bizQfill = i=>{
+  const it = QF.items[i], k = nk(it.desc); if(!k) return;
+  if(num(it.bahan)||num(it.sablon)||num(it.jahit)||num(it.lain)) return;
+  let hit = null; B.quotes.slice().sort((a,b)=>(b.createdAt||0)-(a.createdAt||0)).some(q=>(q.items||[]).some(x=>{ if(nk(x.desc)===k && (num(x.bahan)+num(x.sablon)+num(x.jahit)+num(x.lain))>0){ hit = x; return true; } return false; }));
+  if(hit){ ['bahan','sablon','jahit','lain'].forEach(f=>it[f]=num(hit[f])); if(!num(it.price)) it.price = num(hit.price); $('bzQItems').innerHTML = qItemsHtml(); qRefreshCalc(); toast('HPP & harga diisi dari penawaran sebelumnya (bisa diubah)'); }
+};
+window.bizQcust = id=>{ const c = B.custs.find(x=>x.id===id); QF.custId = id||''; if(c){ QF.custName = c.nama; QF.custPhone = c.hp||''; $('bzQName').value = c.nama; $('bzQPhone').value = c.hp||''; } };
+window.bizQpros = id=>{
+  QF.prospectId = id||''; const pr = B.pros.find(x=>x.id===id); if(!pr) return;
+  QF.custName = QF.custName || pr.namaPic || pr.namaEvent || ''; QF.custPhone = QF.custPhone || pr.noWa || '';
+  QF.mktId = pr.employeeId||''; QF.mktName = pr.employeeName||'';
+  if(!QF.items[0].desc && pr.jenisProduk) QF.items[0].desc = pr.jenisProduk;
+  if(num(QF.items[0].qty)<=1 && pr.estimasiPcs) QF.items[0].qty = num(pr.estimasiPcs);
+  openQuoteForm(QF, true);
+};
+window.bizQmkt = id=>{ const e = B.emps.find(x=>x.id===id); QF.mktId = id||''; QF.mktName = e ? e.name : ''; qRefreshCalc(); };
+function qNextId(){
+  const d = new Date(), pre = 'Q'+String(d.getFullYear()).slice(2)+pad(d.getMonth()+1)+'-';
+  let n = B.quotes.filter(q=>String(q.id).startsWith(pre)).length+1;
+  while(B.quotes.some(q=>q.id===pre+String(n).padStart(3,'0'))) n++;
+  return pre+String(n).padStart(3,'0');
+}
+function openQuoteForm(F, keep){
+  QF = F;
+  const ro = !!F.invNo;
+  const mkts = B.emps.filter(e=>e.active!==false);
+  modal('<h3>'+(F.id?'Penawaran '+E(F.id):'Penawaran Baru')+'</h3><div class="bz-sub">Hitung HPP sebelum harga dikirim. Penawaran yang di-ACC bisa langsung jadi nota + project.</div>'+
+    (ro?'<div class="bz-note">Penawaran ini sudah dikonversi ke Nota #'+E(F.invNo)+'. Data dikunci.</div>':'')+
+    '<datalist id="bzDesc">'+Array.from(new Set(B.quotes.flatMap(q=>(q.items||[]).map(x=>x.desc)).filter(Boolean))).slice(0,80).map(d=>'<option value="'+EA(d)+'">').join('')+'</datalist>'+
+    '<div class="bz-two"><div><label>Pelanggan tersimpan</label><select onchange="bizQcust(this.value)"><option value="">— pelanggan baru / ketik manual —</option>'+B.custs.slice().sort((a,b)=>String(a.nama).localeCompare(String(b.nama))).map(c=>'<option value="'+EA(c.id)+'" '+(F.custId===c.id?'selected':'')+'>'+E(c.nama)+(c.hp?' · '+E(c.hp):'')+'</option>').join('')+'</select></div>'+
+    '<div><label>Dari prospek marketing (opsional)</label><select onchange="bizQpros(this.value)"><option value="">— tidak ditautkan —</option>'+B.pros.filter(p=>stageOf(p)!=='order'&&stageOf(p)!=='bayar'&&stageOf(p)!=='hilang' || p.id===F.prospectId).slice(0,150).map(p=>'<option value="'+EA(p.id)+'" '+(F.prospectId===p.id?'selected':'')+'>'+E((p.namaPic||'-')+' · '+(p.namaEvent||'')+' ('+(p.employeeName||'')+')')+'</option>').join('')+'</select></div></div>'+
+    '<div class="bz-two"><div><label>Nama pelanggan *</label><input id="bzQName" value="'+EA(F.custName)+'" oninput="bizQf(\'custName\',this.value)"></div><div><label>No. HP / WA</label><input id="bzQPhone" value="'+EA(F.custPhone)+'" oninput="bizQf(\'custPhone\',this.value)"></div></div>'+
+    '<div class="bz-two"><div><label>Marketing / PIC (untuk komisi)</label><select onchange="bizQmkt(this.value)"><option value="">— tanpa komisi marketing —</option>'+mkts.map(e=>'<option value="'+EA(e.id)+'" '+(F.mktId===e.id?'selected':'')+'>'+E(e.name)+'</option>').join('')+'</select></div>'+
+    '<div><label>Rencana deadline selesai</label><input type="date" value="'+EA(F.deadline||'')+'" onchange="bizQf(\'deadline\',this.value)"></div></div>'+
+    '<div id="bzQFeas"></div>'+
+    '<h3 style="margin-top:14px">Item &amp; HPP</h3><div id="bzQItems">'+qItemsHtml()+'</div>'+
+    (ro?'':'<button class="bz-btn ghost sm" onclick="bizQadd()">+ Tambah item</button>')+
+    '<div class="bz-two" style="margin-top:8px"><div><label>Ongkir — biaya kita (Rp)</label><input type="number" inputmode="numeric" value="'+EA(F.ongkirBiaya)+'" oninput="bizQf(\'ongkirBiaya\',this.value)"></div><div><label>Ongkir — ditagih ke customer (Rp)</label><input type="number" inputmode="numeric" value="'+EA(F.ongkirTagih)+'" oninput="bizQf(\'ongkirTagih\',this.value)"></div>'+
+    '<div><label>Diskon (Rp)</label><input type="number" inputmode="numeric" value="'+EA(F.diskon)+'" oninput="bizQf(\'diskon\',this.value)"></div><div><label>Berlaku sampai</label><input type="date" value="'+EA(F.validUntil||'')+'" onchange="bizQf(\'validUntil\',this.value)"></div></div>'+
+    '<label>Catatan untuk customer</label><textarea rows="2" oninput="bizQf(\'notes\',this.value)">'+E(F.notes||'')+'</textarea>'+
+    '<div class="bz-sum" id="bzQSum"></div>'+
+    '<div class="bz-acts">'+
+      (F.id&&!ro?'<button class="bz-btn ghost rust" onclick="bizQReject('+J(F.id)+')">Tolak / Batal</button>':'')+
+      (F.id?'<button class="bz-btn ghost" onclick="bizQPrint()">Cetak</button><button class="bz-btn ghost" onclick="bizQWa()">Kirim WA</button>':'')+
+      (ro?'<button class="bz-btn" onclick="bizOpenProject('+J(F.projectId||'')+')">Buka Project</button>':'<button class="bz-btn ghost" onclick="bizQSave()">Simpan</button>'+(F.id?'<button class="bz-btn green" onclick="bizQConvert()">ACC → Buat Nota &amp; Project</button>':''))+
+    '</div>', true);
+  qRefreshCalc();
+}
+function newQuote(prefill){
+  const c = cfg();
+  openQuoteForm(Object.assign({ id:'', custId:'', custName:'', custPhone:'', prospectId:'', mktId:'', mktName:'', items:[blankItem()], ongkirBiaya:0, ongkirTagih:0, diskon:0, deadline:'', validUntil:ymd(addDays(new Date(), num(c.quoteValidDays))), notes:'', status:'draft' }, prefill||{}));
+}
+window.bizNewQuote = newQuote;
+window.bizOpenQuote = id=>{ const q = B.quotes.find(x=>x.id===id); if(!q) return; openQuoteForm(JSON.parse(JSON.stringify(q))); };
+function qPayload(){
+  const F = QF, r = qCalc(F);
+  return Object.assign({}, F, { items:F.items.map(i=>({desc:String(i.desc||'').trim(), qty:num(i.qty), price:num(i.price), bahan:num(i.bahan), sablon:num(i.sablon), jahit:num(i.jahit), lain:num(i.lain)})),
+    ongkirBiaya:num(F.ongkirBiaya), ongkirTagih:num(F.ongkirTagih), diskon:num(F.diskon),
+    rev:Math.round(r.rev), cost:Math.round(r.totalCost), profit:Math.round(r.profit), margin:r.margin==null?null:Math.round(r.margin*1000)/10, qty:r.qty,
+    updatedAt:Date.now() });
+}
+window.bizQSave = async function(){
+  const F = QF; if(!String(F.custName||'').trim()){ alert('Nama pelanggan wajib diisi.'); return; }
+  if(!F.items.some(i=>String(i.desc||'').trim() && num(i.qty)>0)){ alert('Isi minimal satu item dengan qty.'); return; }
+  const r = qCalc(F);
+  if(r.profit<0 && !confirm('Penawaran ini RUGI ('+R(r.profit)+'). Tetap simpan?')) return;
+  const rec = qPayload(); if(!rec.id){ rec.id = qNextId(); rec.createdAt = Date.now(); rec.createdBy = who(); rec.status = 'draft'; }
+  try{ await db.collection('bizQuotes').doc(rec.id).set(rec, {merge:true}); QF.id = rec.id; toast('Penawaran '+rec.id+' tersimpan'); close(); }catch(e){ alert('Gagal menyimpan: '+e.message); }
+};
+window.bizQPrint = function(){
+  const F = QF, r = qCalc(F), items = F.items.filter(i=>num(i.qty)>0);
+  const s = storeInfo();
+  let rows = items.map((i,n)=>'<tr><td>'+(n+1)+'</td><td>'+E(i.desc)+'</td><td class="n">'+num(i.qty)+'</td><td class="n">'+R(num(i.price))+'</td><td class="n">'+R(num(i.qty)*num(i.price))+'</td></tr>').join('');
+  if(num(F.ongkirTagih)) rows += '<tr><td></td><td>Ongkos kirim</td><td class="n">1</td><td class="n">'+R(num(F.ongkirTagih))+'</td><td class="n">'+R(num(F.ongkirTagih))+'</td></tr>';
+  if(num(F.diskon)) rows += '<tr><td></td><td>Diskon</td><td class="n"></td><td class="n"></td><td class="n">−'+R(num(F.diskon))+'</td></tr>';
+  printDoc(docHead('PENAWARAN HARGA', F.id||'(draft)')+'<div class="meta"><div><b>Kepada:</b><br>'+E(F.custName)+'<br>'+E(F.custPhone||'')+'</div><div style="text-align:right"><b>Tanggal:</b> '+fmtD(F.createdAt||Date.now())+'<br><b>Berlaku s/d:</b> '+fmtD(F.validUntil)+(F.deadline?'<br><b>Target selesai:</b> '+fmtD(F.deadline):'')+'</div></div>'+
+    '<table><thead><tr><th>No</th><th>Deskripsi</th><th class="n">Qty</th><th class="n">Harga</th><th class="n">Jumlah</th></tr></thead><tbody>'+rows+'<tr><td colspan="4" class="n"><b>TOTAL</b></td><td class="n"><b>'+R(r.rev)+'</b></td></tr></tbody></table>'+
+    (F.notes?'<p><b>Catatan:</b> '+E(F.notes)+'</p>':'')+
+    '<p style="font-size:12px">Pembayaran: DP sesuai kesepakatan, pelunasan sebelum pengiriman.'+(s.bri?'<br>Rekening BRI '+E(s.bri):'')+(s.dana?' · DANA '+E(s.dana):'')+(s.an?' a.n. '+E(s.an):'')+'</p>'+
+    '<p style="font-size:12px;color:#666">Harga dapat berubah apabila jumlah, bahan, atau desain berubah dari penawaran ini.</p>', 'Penawaran');
+};
+window.bizQWa = async function(){
+  const F = QF; if(!F.id){ alert('Simpan penawaran dulu.'); return; }
+  const r = qCalc(F);
+  const msg = '*TENX APPAREL — Penawaran '+F.id+'*\nHalo Kak '+(F.custName||'')+', berikut penawaran kami:\n\n'+F.items.filter(i=>num(i.qty)>0).map(i=>'- '+i.desc+' x'+num(i.qty)+' @ '+R(num(i.price))).join('\n')+(num(F.ongkirTagih)?'\n- Ongkir '+R(num(F.ongkirTagih)):'')+(num(F.diskon)?'\n- Diskon -'+R(num(F.diskon)):'')+'\n\n*Total: '+R(r.rev)+'*\n'+(F.deadline?'Target selesai: '+fmtD(F.deadline)+'\n':'')+'Berlaku sampai '+fmtD(F.validUntil)+'.\nJika setuju, kami lanjutkan dengan DP. Terima kasih.';
+  try{ if(F.status==='draft'){ await db.collection('bizQuotes').doc(F.id).update({status:'terkirim', sentAt:Date.now()}); QF.status='terkirim'; } }catch(e){}
+  window.open(waUrl(F.custPhone, msg), '_blank');
+};
+window.bizQReject = async function(id){
+  const why = prompt('Alasan penawaran tidak jadi? (harga / kompetitor / batal / lainnya)'); if(why===null) return;
+  try{ await db.collection('bizQuotes').doc(id).update({status:'ditolak', rejectReason:why, closedAt:Date.now()}); toast('Penawaran ditutup'); close(); }catch(e){ alert(e.message); }
+};
+window.bizQConvert = async function(){
+  const F = QF; if(!F.id){ alert('Simpan penawaran dulu.'); return; }
+  if(F.invNo){ alert('Sudah dikonversi.'); return; }
+  const rec = qPayload(); const r = qCalc(F);
+  if(!rec.custName.trim()){ alert('Nama pelanggan wajib diisi.'); return; }
+  if(r.profit<0 && !confirm('Order ini RUGI ('+R(r.profit)+'). Tetap lanjut jadikan nota?')) return;
+  if(r.margin!=null && r.profit>=0 && r.margin<num(cfg().minMargin)/100 && !confirm('Margin '+(r.margin*100).toFixed(1)+'% di bawah batas minimal '+cfg().minMargin+'%. Tetap lanjut?')) return;
+  if(!confirm('ACC penawaran '+F.id+' dan buat Nota + Project di Alur Kerja sekarang?')) return;
+  try{
+    let custId = F.custId;
+    if(!custId){ const m = matchCustomer(rec.custName, rec.custPhone); if(m && m.c) custId = m.c.id; }
+    if(!custId){ custId = uid('C'); await db.collection('bizCustomers').doc(custId).set({ id:custId, nama:cleanName(rec.custName), hp:rec.custPhone||'', alamat:'', catatan:'', createdAt:Date.now(), createdBy:who(), source:'penawaran' }); }
+    const invNo = await getNextInvoiceNumber(), pid = 'INV-'+invNo, today = todayS();
+    const items = rec.items.filter(i=>i.qty>0).map(i=>({desc:i.desc, price:i.price, qty:i.qty}));
+    const prodItems = items.slice();
+    if(rec.ongkirTagih) items.push({desc:'Ongkos kirim', price:rec.ongkirTagih, qty:1});
+    if(rec.diskon) items.push({desc:'Diskon', price:-rec.diskon, qty:1});
+    const total = items.reduce((s,i)=>s+i.price*i.qty,0);
+    const inv = { invNo:String(invNo), custName:rec.custName, custPhone:rec.custPhone||'', invDate:today, dueDate:ymd(addDays(new Date(),14)), items, subtotal:total, total,
+      notes:(rec.notes||'')+((rec.notes?'\n':'')+'Dari penawaran '+rec.id), totalDibayar:0, payments:[], createdBy:who(), createdAt:new Date().toISOString(),
+      projectId:pid, customerId:custId, quoteId:rec.id, estHpp:rec.cost, estMargin:rec.margin };
+    if(rec.mktId){ inv.marketingId = rec.mktId; inv.marketingName = rec.mktName; }
+    if(rec.prospectId) inv.prospectId = rec.prospectId;
+    const proj = { id:pid, namaKlien:rec.custName, noHp:rec.custPhone||'', via:'Penawaran', briefDesain:'Pesanan dari penawaran '+rec.id+': '+prodItems.map(l=>l.desc+' ×'+l.qty).join(', '),
+      ukuran:prodItems.map(l=>({ukuran:String(l.desc||''), qty:Number(l.qty)||0})), referensi:[], namaDesainer:'', namaProduksi:'', komisiPerPcs:0, status:'menunggu_pembayaran', createdAt:Date.now(),
+      desainMulai:null, pedomanDesain:'', pedomanGambar:[], listDesain:'', deadline:rec.deadline||'', produksiMulai:null, selesaiAt:null, invNo:String(invNo), customerId:custId, quoteId:rec.id };
+    if(rec.deadline){ const ck = checkDate(rec.qty, rec.deadline, pid); proj.dlRisk = { at:Date.now(), ok:ck.ok, util:isFinite(ck.util)?Math.round(ck.util*100):999, demand:ck.demand, cap:ck.cap, deadline:rec.deadline }; }
+    if(rec.mktId){ proj.marketingId = rec.mktId; proj.marketingName = rec.mktName; }
+    const b = db.batch();
+    b.set(db.collection('invoices').doc(String(invNo)), inv);
+    b.set(db.collection('projects').doc(pid), proj);
+    b.set(db.collection('bizQuotes').doc(rec.id), Object.assign(rec, { status:'acc', invNo:String(invNo), projectId:pid, customerId:custId, convertedAt:Date.now() }), {merge:true});
+    if(rec.prospectId) b.set(db.collection('wspMarketingProspects').doc(rec.prospectId), { invNo:String(invNo), quoteId:rec.id, projectId:pid, customerId:custId, bizStage:'order', updatedAt:new Date().toISOString() }, {merge:true});
+    await b.commit();
+    toast('✓ Nota #'+invNo+' & project dibuat dari '+rec.id); close();
+    if(confirm('Nota #'+invNo+' dan project sudah dibuat. Buka project di Alur Kerja?')) openProject(pid);
+  }catch(e){ console.error(e); alert('Gagal konversi: '+e.message); }
+};
+function tabPenawaran(){
+  const f = Z.qFilter, T = TODAY();
+  const list = B.quotes.slice().sort((a,b)=>(b.createdAt||0)-(a.createdAt||0));
+  const cnt = s => list.filter(q=>q.status===s).length;
+  const month = monthOf(Date.now());
+  const accM = list.filter(q=>q.status==='acc' && monthOf(q.convertedAt)===month);
+  const open = list.filter(q=>q.status==='draft'||q.status==='terkirim');
+  const rows = list.filter(q=>f==='semua'||q.status===f);
+  const stl = { draft:'', terkirim:'b', acc:'g', ditolak:'r' };
+  let h = '<div class="bz-grid"><div class="bz-stat"><b>'+open.length+'</b><span>Penawaran terbuka · '+R(open.reduce((a,q)=>a+num(q.rev),0))+'</span></div>'+
+    '<div class="bz-stat ok"><b>'+accM.length+'</b><span>ACC bulan ini · '+R(accM.reduce((a,q)=>a+num(q.rev),0))+'</span></div>'+
+    '<div class="bz-stat"><b>'+(list.length? Math.round(cnt('acc')/Math.max(1,cnt('acc')+cnt('ditolak'))*100):0)+'%</b><span>Win rate (ACC / ACC+tolak)</span></div>'+
+    '<div class="bz-stat '+(list.filter(q=>q.profit<0&&q.status!=='ditolak').length?'warn':'')+'"><b>'+list.filter(q=>q.margin!=null&&q.margin<num(cfg().minMargin)&&(q.status==='draft'||q.status==='terkirim')).length+'</b><span>Terbuka dgn margin tipis/rugi</span></div></div>';
+  h += '<div class="bz-row"><button class="bz-btn" onclick="bizNewQuote()">+ Penawaran Baru</button>'+['semua','draft','terkirim','acc','ditolak'].map(s=>'<button class="bz-btn sm '+(f===s?'':'ghost')+'" onclick="bizSet(\'qFilter\','+J(s)+')">'+s+(s!=='semua'?' ('+cnt(s)+')':'')+'</button>').join('')+'</div>';
+  h += '<div class="bz-card bz-scroll">'+(rows.length?'<table class="bz-tbl"><thead><tr><th>No</th><th>Pelanggan</th><th>Qty</th><th>Nilai</th><th>Margin</th><th>Deadline</th><th>Status</th><th></th></tr></thead><tbody>'+rows.slice(0,150).map(q=>{
+    const exp = (q.status==='draft'||q.status==='terkirim') && q.validUntil && parseD(q.validUntil)<T;
+    return '<tr><td><b>'+E(q.id)+'</b><br><small>'+fmtD(q.createdAt)+'</small></td><td>'+E(q.custName)+'<br><small>'+E(q.mktName||'')+'</small></td><td>'+num(q.qty)+'</td><td>'+R(q.rev)+'</td><td>'+marginTag(q.margin==null?null:q.margin/100, q.profit)+'</td><td>'+(q.deadline?fmtD(q.deadline):'-')+'</td><td><span class="bz-tag '+(stl[q.status]||'')+'">'+E(q.status)+'</span>'+(exp?' <span class="bz-tag r">kedaluwarsa</span>':'')+(q.invNo?'<br><small>Nota #'+E(q.invNo)+'</small>':'')+'</td><td style="white-space:nowrap"><button class="bz-btn sm ghost" onclick="bizOpenQuote('+J(q.id)+')">Buka</button>'+((q.status==='terkirim')?' <button class="bz-btn sm ghost" onclick="bizFuQuote('+J(q.id)+')">FU</button>':'')+'</td></tr>'; }).join('')+'</tbody></table>' : '<div class="bz-empty">Belum ada penawaran. Klik “+ Penawaran Baru” — hitung HPP dulu supaya tidak ada order rugi.</div>')+'</div>';
+  return h;
+}
+
+window.bizOpenProject = openProject;
+
+/* ===================== KAPASITAS & BEBAN KERJA ===================== */
+function personDemand(pe, D){
+  const Dp = subWork(D, num(cfg().bufferHari));
+  return loadOf(pe).reduce((s,p)=> (p.deadline && parseD(p.deadline)<=D) ? s+pcsOf(p) : s, 0);
+}
+function personUtil(pe, D){
+  const Dp = subWork(D, num(cfg().bufferHari)); const wd = Dp<TODAY() ? 0 : wdCount(TODAY(), Dp);
+  const cap = kapOf(pe)*wd, dem = personDemand(pe, D);
+  return { dem, cap, util: cap ? dem/cap : (dem>0?Infinity:0) };
+}
+function lateSuggestion(p){
+  if(p.lateReason) return { have:true, kat:p.lateReason.kat, text:wprKatLabel(p.lateReason.kat) };
+  if(p.dlRisk && p.dlRisk.ok===false) return { kat:'deadline_singkat', text:'Deadline terlalu singkat sejak ditetapkan (beban '+p.dlRisk.util+'% dari kapasitas)' };
+  const pe = persons('produksi').find(x=>nk(x.name)===nk(p.namaProduksi));
+  const u = pe ? personUtil(pe, parseD(p.deadline)) : null;
+  if(u && u.util>1) return { kat:'antrian', text:'Antrian penuh: beban '+u.dem+' pcs vs kapasitas '+u.cap+' pcs sampai deadline' };
+  return null;
+}
+window.bizApplyLate = async function(id, kat){
+  const p = B.projects.find(x=>x.id===id); if(!p) return; const s = lateSuggestion(p);
+  const lr = { kat:kat, alasan:'(Otomatis dari modul kapasitas) '+(s?s.text:''), by:who()+' (otomatis)', at:Date.now(), lateDays:(typeof wfLateDays==='function'?wfLateDays(p):0), auto:true };
+  try{ await db.collection('projects').doc(id).update({ lateReason: lr }); toast('Penyebab telat dicatat'); }catch(e){ alert(e.message); }
+};
+window.bizCapCheck = function(){
+  const pcs = num($('bzCapPcs').value), d = $('bzCapDate').value;
+  $('bzCapRes').innerHTML = pcs>0 ? feasText(pcs, d, '') : '<div class="bz-note">Isi jumlah pcs.</div>';
+};
+function tabKapasitas(){
+  const role = Z.capRole, c = cfg(), T = TODAY();
+  const live2 = B.projects.filter(p=>live(p) && paidProj(p));
+  const demand = live2.reduce((a,p)=>a+pcsOf(p),0), tk = teamKap();
+  const un = unassigned(), unPcs = un.reduce((a,p)=>a+pcsOf(p),0);
+  const noDl = live2.filter(p=>!p.deadline).length;
+  const days = []; for(let i=0;i<14;i++) days.push(addDays(T,i));
+  const ps = persons(role);
+  let h = '<div class="bz-grid"><div class="bz-stat"><b>'+demand+'</b><span>pcs antrian aktif (sudah bayar/DP)</span></div>'+
+    '<div class="bz-stat"><b>'+tk+'</b><span>kapasitas produksi tim / hari</span></div>'+
+    '<div class="bz-stat '+(demand/tk>10?'warn':'')+'"><b>'+(tk?(demand/tk).toFixed(1):'-')+'</b><span>hari kerja untuk habiskan antrian</span></div>'+
+    '<div class="bz-stat '+(unPcs?'warn':'')+'"><b>'+unPcs+'</b><span>pcs belum ditugaskan ke produksi</span></div>'+
+    '<div class="bz-stat '+(noDl?'warn':'')+'"><b>'+noDl+'</b><span>project belum punya deadline</span></div></div>';
+  h += '<div class="bz-card"><h3 style="margin-top:0">Cek deadline realistis</h3><div class="bz-sub">Dihitung dari semua deadline yang sudah ada vs kapasitas tim (hari kerja Senin–Sabtu, buffer QC/kirim '+c.bufferHari+' hari kerja).</div>'+
+    '<div class="bz-two"><div><label>Jumlah pcs order baru</label><input id="bzCapPcs" type="number" inputmode="numeric" placeholder="cth. 120" oninput="bizCapCheck()"></div><div><label>Deadline yang diminta (opsional)</label><input id="bzCapDate" type="date" onchange="bizCapCheck()"></div></div><div id="bzCapRes"></div></div>';
+  h += '<div class="bz-row"><button class="bz-btn sm '+(role==='produksi'?'':'ghost')+'" onclick="bizSet(\'capRole\',\'produksi\')">Produksi</button><button class="bz-btn sm '+(role==='desain'?'':'ghost')+'" onclick="bizSet(\'capRole\',\'desain\')">Desain</button></div>';
+  h += '<div class="bz-card bz-scroll"><h3 style="margin-top:0">Beban kerja per orang — 14 hari ke depan</h3><div class="bz-sub">Angka = % beban kumulatif (pcs yang jatuh tempo s/d tanggal itu ÷ kapasitas s/d tanggal itu). Hijau ≤80% · kuning ≤100% · merah &gt;100% (tidak mungkin terkejar).</div>';
+  if(!ps.length) h += '<div class="bz-empty">Belum ada karyawan berdivisi '+role+' dan belum ada project yang ditugaskan. Isi nama Produksi/Desainer pada project atau tambahkan karyawan di Workspace.</div>';
+  else {
+    h += '<table class="bz-heat"><thead><tr><th></th>'+days.map(d=>'<th>'+['Min','Sen','Sel','Rab','Kam','Jum','Sab'][d.getDay()]+'<br>'+d.getDate()+'</th>').join('')+'</tr></thead><tbody>';
+    ps.forEach(pe=>{
+      h += '<tr><td class="nm">'+E(pe.name)+'</td>'+days.map(d=>{
+        if(!isWork(d)) return '<td class="bz-h0">·</td>';
+        const u = personUtil(pe, d); if(!u.dem) return '<td class="bz-h0">·</td>';
+        const pct = isFinite(u.util) ? Math.round(u.util*100) : 999;
+        return '<td class="'+(pct>100?'bz-h3':pct>80?'bz-h2':'bz-h1')+'" title="'+u.dem+' pcs / kapasitas '+u.cap+' pcs">'+(pct>=999?'!':pct)+'</td>'; }).join('')+'</tr>';
+    });
+    h += '</tbody></table></div>';
+    h += '<div class="bz-card bz-scroll"><table class="bz-tbl"><thead><tr><th>Nama</th><th>Dipegang sekarang</th><th>Antrian lain</th><th>Tanpa deadline</th><th>Kapasitas/hari</th><th>Antrian habis</th><th>Beban</th></tr></thead><tbody>'+ps.map(pe=>{
+      const L = loadOf(pe), kap = kapOf(pe);
+      const active = L.filter(p=> pe.role==='produksi' ? (p.status==='diproses_produksi'||p.status==='desain_selesai') : p.status==='diproses_desainer').reduce((a,p)=>a+pcsOf(p),0);
+      const all = L.reduce((a,p)=>a+pcsOf(p),0), nd = L.filter(p=>!p.deadline).reduce((a,p)=>a+pcsOf(p),0);
+      const wd = kap ? Math.ceil(all/kap) : 0, fin = all ? addWork(T, wd) : null, ratio = kap ? Math.min(1.5, all/(kap*5)) : 0;
+      return '<tr><td><b>'+E(pe.name)+'</b>'+(!pe.id?' <small>(tidak ada di karyawan)</small>':'')+'</td><td>'+active+' pcs</td><td>'+(all-active)+' pcs</td><td>'+nd+' pcs</td><td>'+kap+' pcs</td><td>'+(fin?fmtD(fin)+' <small>('+wd+' hr kerja)</small>':'-')+'</td><td style="min-width:90px"><div class="bz-bar"><i class="'+(ratio>1?'r':ratio>.8?'y':'')+'" style="width:'+Math.min(100,Math.round(ratio*100))+'%"></i></div><small>'+Math.round(ratio*100)+'% dari 1 minggu</small></td></tr>'; }).join('')+(role==='produksi'&&unPcs?'<tr><td><b>Belum ditugaskan</b></td><td colspan="6">'+unPcs+' pcs di '+un.length+' project — tentukan nama Produksi agar terlihat di beban per orang.</td></tr>':'')+'</tbody></table></div>';
+  }
+  const late = B.projects.filter(p=>live(p) && p.deadline && parseD(p.deadline)<T).sort((a,b)=>parseD(a.deadline)-parseD(b.deadline));
+  const risk = B.projects.filter(p=>live(p) && paidProj(p) && p.deadline && parseD(p.deadline)>=T).map(p=>{ const pe = persons('produksi').find(x=>nk(x.name)===nk(p.namaProduksi)); const u = pe ? personUtil(pe, parseD(p.deadline)) : null; return {p,u}; }).filter(x=>x.u && x.u.util>1);
+  h += '<div class="bz-card"><h3 style="margin-top:0">Project telat &amp; dugaan penyebab <span class="bz-tag '+(late.length?'r':'g')+'">'+late.length+'</span></h3>'+(late.length? late.slice(0,40).map(p=>{ const s = lateSuggestion(p);
+    return '<div class="bz-rem"><div><b>'+E(p.namaKlien||p.id)+'</b> · '+pcsOf(p)+' pcs · telat '+(typeof wfLateDays==='function'?wfLateDays(p):'?')+' hr<br><small>'+(s ? (s.have?'Penyebab tercatat: ':'Dugaan sistem: ')+E(s.text) : 'Belum ada alasan — isi di Laporan Produksi')+'</small></div><div>'+(s&&!s.have&&canManage()?'<button class="bz-btn sm" onclick="bizApplyLate('+J(p.id)+','+J(s.kat)+')">Catat penyebab</button>':'')+'</div></div>'; }).join('') : '<div class="bz-empty">Tidak ada project telat ✓</div>')+'</div>';
+  h += '<div class="bz-card"><h3 style="margin-top:0">Berisiko telat (beban melebihi kapasitas) <span class="bz-tag '+(risk.length?'y':'g')+'">'+risk.length+'</span></h3>'+(risk.length? risk.slice(0,30).map(x=>'<div class="bz-rem"><div><b>'+E(x.p.namaKlien||x.p.id)+'</b> · '+E(x.p.namaProduksi)+' · deadline '+fmtD(x.p.deadline)+'<br><small>Beban '+x.u.dem+' pcs vs kapasitas '+x.u.cap+' pcs sampai tanggal itu</small></div><button class="bz-btn sm ghost" onclick="bizOpenProject('+J(x.p.id)+')">Buka</button></div>').join('') : '<div class="bz-empty">Belum ada yang berisiko.</div>')+'</div>';
+  return h;
+}
+
+/* ===================== PELANGGAN (CRM) ===================== */
+function matchCustomer(name, phone){
+  const pk = phoneKey(phone);
+  if(pk){ const c = B.custs.find(x=>phoneKey(x.hp)===pk); if(c) return { c, by:'hp' }; }
+  const k = nk(cleanName(name)); if(k){ const m = B.custs.filter(x=>nk(x.nama)===k); if(m.length===1) return { c:m[0], by:'nama' }; if(m.length>1) return { amb:m }; }
+  return null;
+}
+function custStatsMap(){
+  const M = {}; const get = id => M[id] || (M[id] = { inv:[], pro:[], quotes:[], comps:[], total:0, paid:0, sisa:0, last:'' });
+  B.invoices.forEach(i=>{ if(!i.customerId) return; const s = get(i.customerId); s.inv.push(i); s.total += Number(i.total)||0; s.paid += Number(i.totalDibayar)||0; s.sisa += invSisa(i); const d = String(i.invDate||i.createdAt||'').slice(0,10); if(d>s.last) s.last = d; });
+  B.projects.forEach(p=>{ if(p.customerId) get(p.customerId).pro.push(p); });
+  B.quotes.forEach(q=>{ if(q.customerId) get(q.customerId).quotes.push(q); });
+  B.comps.forEach(k=>{ if(k.customerId) get(k.customerId).comps.push(k); });
+  return M;
+}
+function custTag(s){
+  const n = s.inv.length; if(!n) return '<span class="bz-tag">Belum order</span>';
+  const days = s.last ? Math.round((TODAY()-parseD(s.last))/864e5) : 0;
+  if(days>90) return '<span class="bz-tag r">Tidur '+days+' hr</span>';
+  return n>=2 ? '<span class="bz-tag g">Repeat ×'+n+'</span>' : '<span class="bz-tag b">Baru</span>';
+}
+function linkPlan(){
+  const matched = [], amb = [], groups = new Map();
+  const unI = B.invoices.filter(i=>!i.customerId), unP = B.projects.filter(p=>!p.customerId);
+  const recs = [];
+  unI.forEach(i=>recs.push({kind:'inv', id:String(i.invNo), name:i.custName, phone:i.custPhone}));
+  unP.forEach(p=>recs.push({kind:'pro', id:p.id, name:p.namaKlien, phone:p.noHp}));
+  const withPhone = recs.filter(r=>phoneKey(r.phone)), noPhone = recs.filter(r=>!phoneKey(r.phone));
+  const take = r => {
+    if(!nk(cleanName(r.name)) && !phoneKey(r.phone)) return;
+    const m = matchCustomer(r.name, r.phone);
+    if(m && m.c){ matched.push({kind:r.kind, id:r.id, custId:m.c.id}); return; }
+    if(m && m.amb){ amb.push(r); return; }
+    const pk = phoneKey(r.phone); let key = pk ? 'p:'+pk : null;
+    if(!key){ for(const [k,g] of groups){ if(nk(g.nama)===nk(cleanName(r.name))){ key = k; break; } } if(!key) key = 'n:'+nk(cleanName(r.name)); }
+    let g = groups.get(key); if(!g){ g = { nama:cleanName(r.name), hp:pk?r.phone:'', inv:[], pro:[] }; groups.set(key, g); }
+    (r.kind==='inv' ? g.inv : g.pro).push(r.id);
+  };
+  withPhone.forEach(take); noPhone.forEach(take);
+  return { matched, amb, groups:Array.from(groups.values()), unI:unI.length, unP:unP.length };
+}
+window.bizLinkPreview = function(){
+  const pl = linkPlan();
+  if(!pl.matched.length && !pl.groups.length){ alert(pl.amb.length ? pl.amb.length+' data bernama ganda — tautkan manual dari detail pelanggan.' : 'Semua nota & project sudah tertaut ke pelanggan.'); return; }
+  modal('<h3>Tautkan nota &amp; project ke pelanggan</h3><div class="bz-sub">Pencocokan memakai <b>no. HP</b> lebih dulu, lalu nama persis (setelah dirapikan). Hasilnya disimpan sebagai ID pelanggan permanen — tidak lagi menebak dari kemiripan nama.</div>'+
+    '<div class="bz-sum">• <b>'+pl.matched.length+'</b> nota/project cocok dengan pelanggan yang sudah ada<br>• <b>'+pl.groups.length+'</b> pelanggan baru akan dibuat (mencakup '+pl.groups.reduce((a,g)=>a+g.inv.length+g.pro.length,0)+' nota/project)<br>'+(pl.amb.length?'• <b>'+pl.amb.length+'</b> dilewati karena nama sama dengan lebih dari satu pelanggan<br>':'')+'</div>'+
+    '<div class="bz-scroll" style="max-height:260px;overflow:auto"><table class="bz-tbl"><thead><tr><th>Pelanggan baru</th><th>HP</th><th>Nota</th><th>Project</th></tr></thead><tbody>'+pl.groups.slice(0,80).map(g=>'<tr><td>'+E(g.nama||'(tanpa nama)')+'</td><td>'+E(g.hp)+'</td><td>'+g.inv.length+'</td><td>'+g.pro.length+'</td></tr>').join('')+'</tbody></table></div>'+
+    '<div class="bz-acts"><button class="bz-btn ghost" onclick="bizClose()">Batal</button><button class="bz-btn green" onclick="bizLinkRun()">Jalankan</button></div>', true);
+};
+window.bizLinkRun = async function(){
+  const pl = linkPlan(), ops = [];
+  try{
+    const btn = document.querySelector('.bz-md .bz-btn.green'); if(btn){ btn.disabled = true; btn.textContent = 'Memproses…'; }
+    pl.groups.forEach(g=>{
+      const id = uid('C'); const ref = db.collection('bizCustomers').doc(id);
+      ops.push(b=>b.set(ref, { id, nama:g.nama||'(tanpa nama)', hp:g.hp||'', alamat:'', catatan:'', createdAt:Date.now(), createdBy:who(), source:'tautan-otomatis', reseller:/reseller/i.test(g.nama||'') }));
+      g.inv.forEach(no=>ops.push(b=>b.update(db.collection('invoices').doc(no), { customerId:id })));
+      g.pro.forEach(pid=>ops.push(b=>b.update(db.collection('projects').doc(pid), { customerId:id })));
+    });
+    pl.matched.forEach(m=>ops.push(b=>b.update(db.collection(m.kind==='inv'?'invoices':'projects').doc(m.id), { customerId:m.custId })));
+    for(let i=0;i<ops.length;i+=400){ const b = db.batch(); ops.slice(i,i+400).forEach(f=>f(b)); await b.commit(); }
+    toast('✓ '+pl.groups.length+' pelanggan dibuat, '+(pl.matched.length+pl.groups.reduce((a,g)=>a+g.inv.length+g.pro.length,0))+' data ditautkan'); close();
+  }catch(e){ console.error(e); alert('Gagal: '+e.message); }
+};
+function tabPelanggan(){
+  const M = custStatsMap(), q = nk(Z.custQ), T = TODAY();
+  const unlinkedI = B.invoices.filter(i=>!i.customerId).length;
+  let list = B.custs.map(c=>({c, s:M[c.id]||{inv:[],pro:[],quotes:[],comps:[],total:0,paid:0,sisa:0,last:''}}));
+  const repeat = list.filter(x=>x.s.inv.length>=2).length, buyers = list.filter(x=>x.s.inv.length>0).length;
+  const dormant = list.filter(x=>x.s.last && Math.round((T-parseD(x.s.last))/864e5)>90).length;
+  if(q) list = list.filter(x=>nk(x.c.nama).includes(q) || phoneKey(x.c.hp).includes(q.replace(/\s/g,'')));
+  list.sort((a,b)=>b.s.total-a.s.total);
+  let h = '<div class="bz-grid"><div class="bz-stat"><b>'+B.custs.length+'</b><span>pelanggan terdaftar</span></div><div class="bz-stat ok"><b>'+(buyers?Math.round(repeat/buyers*100):0)+'%</b><span>repeat order ('+repeat+' dari '+buyers+')</span></div>'+
+    '<div class="bz-stat '+(dormant?'warn':'')+'"><b>'+dormant+'</b><span>pelanggan tidur &gt;90 hari</span></div><div class="bz-stat '+(unlinkedI?'warn':'ok')+'"><b>'+unlinkedI+'</b><span>nota belum tertaut ke pelanggan</span></div></div>';
+  h += '<div class="bz-row"><button class="bz-btn" onclick="bizCustForm()">+ Pelanggan</button>'+(unlinkedI||B.projects.some(p=>!p.customerId)?'<button class="bz-btn green" onclick="bizLinkPreview()">Tautkan otomatis nota &amp; project lama</button>':'')+'<input style="flex:1;min-width:160px;max-width:300px" placeholder="Cari nama / no. HP…" value="'+EA(Z.custQ)+'" onchange="bizSet(\'custQ\',this.value)"></div>';
+  h += '<div class="bz-card bz-scroll">'+(list.length?'<table class="bz-tbl"><thead><tr><th>Pelanggan</th><th>Status</th><th>Order</th><th>Total belanja</th><th>Piutang</th><th>Order terakhir</th><th>Komplain</th><th></th></tr></thead><tbody>'+list.slice(0,200).map(x=>'<tr><td><b>'+E(x.c.nama)+'</b><br><small>'+E(x.c.hp||'-')+'</small></td><td>'+custTag(x.s)+'</td><td>'+x.s.inv.length+'</td><td>'+R(x.s.total)+'</td><td>'+(x.s.sisa?'<b style="color:#B15A3D">'+R(x.s.sisa)+'</b>':'-')+'</td><td>'+(x.s.last?fmtD(x.s.last):'-')+'</td><td>'+(x.s.comps.length||'-')+'</td><td><button class="bz-btn sm ghost" onclick="bizCustOpen('+J(x.c.id)+')">Detail</button></td></tr>').join('')+'</tbody></table>':'<div class="bz-empty">Belum ada pelanggan. Klik “Tautkan otomatis” untuk membangun master pelanggan dari nota & project yang sudah ada.</div>')+'</div>';
+  return h;
+}
+window.bizCustForm = function(){ bizCustOpen(''); };
+window.bizCustOpen = function(id){
+  const c = B.custs.find(x=>x.id===id) || { id:'', nama:'', hp:'', alamat:'', catatan:'' };
+  const s = (id && custStatsMap()[id]) || { inv:[], pro:[], quotes:[], comps:[], total:0, paid:0, sisa:0, last:'' };
+  const unl = B.invoices.filter(i=>!i.customerId).slice(0,300);
+  const promo = 'Halo Kak '+(c.nama||'')+', terima kasih sudah pernah order di TENX Apparel. Kami punya penawaran/harga terbaru untuk pesanan jersey, kaos, dan polo berikutnya. Kalau Kakak ada rencana order lagi, kabari kami ya — kami bantu hitungkan dan siapkan desainnya.';
+  modal('<h3>'+(id?E(c.nama):'Pelanggan Baru')+'</h3>'+(id?'<div class="bz-sub">'+custTag(s)+' · ID <span style="font-family:JetBrains Mono,monospace">'+E(id)+'</span></div>':'')+
+    (id?'<div class="bz-grid" style="grid-template-columns:repeat(auto-fit,minmax(120px,1fr))"><div class="bz-stat"><b>'+s.inv.length+'</b><span>nota</span></div><div class="bz-stat"><b style="font-size:15px">'+R(s.total)+'</b><span>total belanja</span></div><div class="bz-stat '+(s.sisa?'warn':'')+'"><b style="font-size:15px">'+R(s.sisa)+'</b><span>piutang</span></div><div class="bz-stat"><b>'+s.comps.length+'</b><span>komplain</span></div></div>':'')+
+    '<div class="bz-two"><div><label>Nama *</label><input id="bzCn" value="'+EA(c.nama)+'"></div><div><label>No. HP / WA</label><input id="bzCh" value="'+EA(c.hp)+'"></div></div>'+
+    '<label>Alamat</label><input id="bzCa" value="'+EA(c.alamat)+'"><label>Catatan (preferensi, jenis produk, dll.)</label><textarea id="bzCc" rows="2">'+E(c.catatan||'')+'</textarea>'+
+    (id?'<h3 style="margin-top:14px">Riwayat nota</h3><div class="bz-scroll" style="max-height:180px;overflow:auto">'+(s.inv.length?'<table class="bz-tbl"><tbody>'+s.inv.sort((a,b)=>String(b.invDate).localeCompare(String(a.invDate))).map(i=>'<tr><td>#'+E(i.invNo)+'</td><td>'+fmtD(i.invDate)+'</td><td>'+R(i.total)+'</td><td>'+(invSisa(i)?'<span class="bz-tag y">sisa '+R(invSisa(i))+'</span>':'<span class="bz-tag g">lunas</span>')+'</td></tr>').join('')+'</tbody></table>':'<div class="bz-empty">Belum ada nota tertaut.</div>')+'</div>'+
+    '<label>Tautkan nota lama secara manual</label><select id="bzCl" onchange="bizCustAttach('+J(id)+',this.value)"><option value="">— pilih nota yang belum tertaut —</option>'+unl.map(i=>'<option value="'+EA(i.invNo)+'">#'+E(i.invNo)+' · '+E(i.custName||'')+' · '+R(i.total)+'</option>').join('')+'</select>'+
+    '<label>Pesan promosi ulang (WhatsApp)</label><textarea id="bzCp" rows="3">'+E(promo)+'</textarea>':'')+
+    '<div class="bz-acts">'+(id?'<button class="bz-btn ghost" onclick="bizCustPromo()">Kirim promosi WA</button><button class="bz-btn ghost" onclick="bizCustQuote('+J(id)+')">Buat penawaran</button>':'')+'<button class="bz-btn" onclick="bizCustSave('+J(id)+')">Simpan</button></div>', true);
+};
+window.bizCustPromo = function(){ window.open(waUrl($('bzCh').value, $('bzCp').value), '_blank'); };
+window.bizCustQuote = function(id){ const c = B.custs.find(x=>x.id===id); newQuote({ custId:id, custName:c?c.nama:'', custPhone:c?c.hp:'' }); };
+window.bizCustSave = async function(id){
+  const nama = $('bzCn').value.trim(); if(!nama){ alert('Nama wajib diisi'); return; }
+  const hp = $('bzCh').value.trim();
+  const dup = B.custs.find(x=>x.id!==id && phoneKey(hp) && phoneKey(x.hp)===phoneKey(hp));
+  if(dup && !confirm('No. HP ini sudah dipakai pelanggan "'+dup.nama+'". Tetap simpan sebagai pelanggan terpisah?')) return;
+  const rec = { nama, hp, alamat:$('bzCa').value.trim(), catatan:$('bzCc').value.trim(), updatedAt:Date.now() };
+  try{ if(id){ await db.collection('bizCustomers').doc(id).set(rec, {merge:true}); } else { const nid = uid('C'); await db.collection('bizCustomers').doc(nid).set(Object.assign({ id:nid, createdAt:Date.now(), createdBy:who(), source:'manual' }, rec)); } toast('Pelanggan tersimpan'); close(); }catch(e){ alert(e.message); }
+};
+window.bizCustAttach = async function(cid, no){
+  if(!no) return; try{ await db.collection('invoices').doc(String(no)).update({ customerId:cid }); toast('Nota #'+no+' ditautkan'); bizCustOpen(cid); }catch(e){ alert(e.message); }
+};
+
+/* ===================== FUNNEL MARKETING ===================== */
+function paidInMonth(inv, month){
+  if(Array.isArray(inv.payments) && inv.payments.length) return inv.payments.reduce((s,p)=> monthOf(p.at)===month ? s+(Number(p.amount)||0) : s, 0);
+  return (Number(inv.totalDibayar)||0)>0 && monthOf(inv.invDate||inv.createdAt)===month ? Number(inv.totalDibayar) : 0;
+}
+function mktList(){
+  const m = new Map();
+  B.emps.filter(e=>e.active!==false && /marketing/i.test(String(e.division||''))).forEach(e=>m.set(e.id,{id:e.id,name:e.name}));
+  B.pros.forEach(p=>{ if(p.employeeId && !m.has(p.employeeId)) m.set(p.employeeId,{id:p.employeeId,name:p.employeeName||'?'}); });
+  B.quotes.forEach(q=>{ if(q.mktId && !m.has(q.mktId)) m.set(q.mktId,{id:q.mktId,name:q.mktName||'?'}); });
+  B.invoices.forEach(i=>{ if(i.marketingId && !m.has(i.marketingId)) m.set(i.marketingId,{id:i.marketingId,name:i.marketingName||'?'}); });
+  return Array.from(m.values());
+}
+function funnelRows(month){
+  return mktList().map(m=>{
+    const pr = B.pros.filter(p=>p.employeeId===m.id && monthOf(p.createdAt)===month);
+    const qs = B.quotes.filter(q=>q.mktId===m.id && monthOf(q.createdAt)===month);
+    const fu = qs.filter(q=>q.status==='terkirim'||q.status==='acc'||(q.fuLog&&q.fuLog.length)).length;
+    const ords = B.invoices.filter(i=>i.marketingId===m.id && monthOf(i.invDate||i.createdAt)===month);
+    const bayar = ords.filter(i=>(Number(i.totalDibayar)||0)>0).length;
+    const nilai = ords.reduce((a,i)=>a+(Number(i.total)||0),0), terbayar = ords.reduce((a,i)=>a+(Number(i.totalDibayar)||0),0);
+    const cash = B.invoices.filter(i=>i.marketingId===m.id).reduce((a,i)=>a+paidInMonth(i,month),0);
+    return { m, prospek:pr.length, kontak:pr.filter(p=>p.contacted).length, quo:qs.length, fu, order:ords.length, bayar, nilai, terbayar, cash, komisi:Math.round(cash*num(cfg().komisiMkt)/100) };
+  });
+}
+function tabFunnel(){
+  const mo = Z.fnMonth || wspCurrentMonthStr(), rows = funnelRows(mo), c = cfg();
+  const tot = rows.reduce((a,r)=>{ ['prospek','kontak','quo','fu','order','bayar','nilai','terbayar','cash','komisi'].forEach(k=>a[k]+=r[k]); return a; }, {prospek:0,kontak:0,quo:0,fu:0,order:0,bayar:0,nilai:0,terbayar:0,cash:0,komisi:0});
+  const pct = (a,b)=> b ? Math.round(a/b*100)+'%' : '-';
+  let h = '<div class="bz-row"><label style="margin:0">Bulan</label><input type="month" style="width:auto" value="'+EA(mo)+'" onchange="bizSet(\'fnMonth\',this.value)"><button class="bz-btn sm ghost" onclick="bizLinkProsInv()">Tautkan prospek ↔ nota lama</button></div>';
+  h += '<div class="bz-card"><h3 style="margin-top:0">Funnel tim · '+wspMonthLabel(mo)+'</h3><div class="bz-funnel">'+[['Prospek',tot.prospek],['Dihubungi',tot.kontak],['Penawaran',tot.quo],['Follow-up',tot.fu],['Order',tot.order],['Bayar',tot.bayar]].map(x=>'<div class="bz-fs"><b>'+x[1]+'</b><span>'+x[0]+'</span></div>').join('')+'</div>'+
+    '<div class="bz-sub" style="margin-top:8px">Konversi prospek→order '+pct(tot.order,tot.prospek)+' · penawaran→order '+pct(tot.order,tot.quo)+' · nilai order '+R(tot.nilai)+' · uang masuk bulan ini dari order marketing '+R(tot.cash)+'</div></div>';
+  h += '<div class="bz-card bz-scroll"><h3 style="margin-top:0">Per marketing</h3>'+(rows.length?'<table class="bz-tbl"><thead><tr><th>Marketing</th><th>Prospek</th><th>Hubungi</th><th>Penawaran</th><th>FU</th><th>Order</th><th>Bayar</th><th>Konv. prospek→order</th><th>Nilai order</th><th>Uang masuk</th><th>Komisi ('+c.komisiMkt+'%)</th></tr></thead><tbody>'+rows.map(r=>'<tr><td><b>'+E(r.m.name)+'</b></td><td>'+r.prospek+'</td><td>'+r.kontak+'</td><td>'+r.quo+'</td><td>'+r.fu+'</td><td>'+r.order+'</td><td>'+r.bayar+'</td><td>'+pct(r.order,r.prospek)+'</td><td>'+R(r.nilai)+'</td><td>'+R(r.cash)+'</td><td><b>'+R(r.komisi)+'</b></td></tr>').join('')+'</tbody></table><div class="bz-note">Komisi dihitung otomatis dari <b>uang yang benar-benar masuk</b> pada bulan terpilih untuk nota yang ditautkan ke marketing (lewat penawaran ACC atau tautan manual). Persentase dapat diubah di Pengaturan, dan SOP menyebut komisi “sesuai sistem komisi perusahaan”.</div>':'<div class="bz-empty">Belum ada data marketing.</div>')+'</div>';
+  const act = B.pros.filter(p=>{ const s = stageOf(p); return s!=='hilang' && s!=='bayar'; }).sort((a,b)=>lastAct(a)-lastAct(b)).slice(0,60);
+  h += '<div class="bz-card bz-scroll"><h3 style="margin-top:0">Prospek aktif (paling lama tak tersentuh di atas)</h3>'+(act.length?'<table class="bz-tbl"><thead><tr><th>PIC / Event</th><th>Marketing</th><th>Tahap</th><th>Terakhir</th><th></th></tr></thead><tbody>'+act.map(p=>{ const st = stageOf(p), d = lastAct(p) ? Math.floor((Date.now()-lastAct(p))/864e5) : null;
+    return '<tr><td><b>'+E(p.namaPic||'-')+'</b><br><small>'+E(p.namaEvent||'')+(p.estimasiPcs?' · est '+E(p.estimasiPcs)+' pcs':'')+'</small></td><td>'+E(p.employeeName||'-')+'</td><td><span class="bz-tag '+(st==='order'?'g':st==='pic'?'':'b')+'">'+STAGE_LBL[st]+'</span>'+(p.invNo?'<br><small>Nota #'+E(p.invNo)+'</small>':'')+'</td><td>'+(d==null?'-':'<span class="bz-tag '+(d>=num(c.remFuHari)?'r':'')+'">'+d+' hr</span>')+'</td><td style="white-space:nowrap">'+(st==='pic'||st==='penawaran'||st==='followup'?'<button class="bz-btn sm ghost" onclick="bizFuProspect('+J(p.id)+')">FU</button> <button class="bz-btn sm ghost" onclick="bizProsQuote('+J(p.id)+')">Penawaran</button> <button class="bz-btn sm ghost rust" onclick="bizProsLost('+J(p.id)+')">Tutup</button>':'')+'</td></tr>'; }).join('')+'</tbody></table>':'<div class="bz-empty">Tidak ada prospek aktif.</div>')+'</div>';
+  return h;
+}
+window.bizProsQuote = function(id){ newQuote(); QF.prospectId = id; bizQpros(id); };
+window.bizProsLost = async function(id){ const why = prompt('Kenapa prospek ini tidak jadi? (harga / tidak respon / kompetitor / lainnya)'); if(why===null) return; try{ await db.collection('wspMarketingProspects').doc(id).set({ bizStage:'hilang', bizLostReason:why, bizLostAt:new Date().toISOString() }, {merge:true}); toast('Prospek ditutup'); }catch(e){ alert(e.message); } };
+function fuModal(title, who2, onSave){
+  window.__bzFuSave = onSave;
+  modal('<h3>Catat Follow-up</h3><div class="bz-sub">'+E(title)+'</div><label>Hasil / catatan follow-up</label><textarea id="bzFuN" rows="3" placeholder="cth. sudah ditelepon, minta revisi harga, akan kabari Jumat"></textarea><div class="bz-acts"><button class="bz-btn ghost" onclick="bizClose()">Batal</button><button class="bz-btn" onclick="__bzFuSave(document.getElementById(\'bzFuN\').value)">Simpan</button></div>');
+}
+window.bizFuProspect = function(id){ const p = B.pros.find(x=>x.id===id); if(!p) return; fuModal((p.namaPic||'')+' · '+(p.namaEvent||''), '', async note=>{ try{ await db.collection('wspMarketingProspects').doc(id).update({ fuLog:firebase.firestore.FieldValue.arrayUnion({ at:new Date().toISOString(), by:who(), note:String(note||'').slice(0,300) }), lastFuAt:new Date().toISOString() }); toast('Follow-up dicatat'); close(); }catch(e){ alert(e.message); } }); };
+window.bizFuQuote = function(id){ const q = B.quotes.find(x=>x.id===id); if(!q) return; fuModal(q.id+' · '+(q.custName||''), '', async note=>{ try{ await db.collection('bizQuotes').doc(id).update({ fuLog:firebase.firestore.FieldValue.arrayUnion({ at:Date.now(), by:who(), note:String(note||'').slice(0,300) }), lastFuAt:Date.now() }); toast('Follow-up dicatat'); close(); }catch(e){ alert(e.message); } }); };
+window.bizLinkProsInv = function(){
+  const pr = B.pros.filter(p=>!p.invNo && p.bizStage!=='hilang'), inv = B.invoices.filter(i=>!i.marketingId).slice(0,300);
+  modal('<h3>Tautkan prospek ke nota</h3><div class="bz-sub">Untuk order lama yang tidak lewat penawaran. Setelah ditautkan, nota masuk hitungan konversi &amp; komisi marketing.</div>'+
+    '<label>Prospek</label><select id="bzLp"><option value="">— pilih prospek —</option>'+pr.slice(0,250).map(p=>'<option value="'+EA(p.id)+'">'+E((p.namaPic||'-')+' · '+(p.namaEvent||'')+' ('+(p.employeeName||'')+')')+'</option>').join('')+'</select>'+
+    '<label>Nota</label><select id="bzLi"><option value="">— pilih nota —</option>'+inv.map(i=>'<option value="'+EA(i.invNo)+'">#'+E(i.invNo)+' · '+E(i.custName||'')+' · '+R(i.total)+'</option>').join('')+'</select>'+
+    '<div class="bz-acts"><button class="bz-btn ghost" onclick="bizClose()">Batal</button><button class="bz-btn" onclick="bizLinkProsInvSave()">Tautkan</button></div>');
+};
+window.bizLinkProsInvSave = async function(){
+  const pid = $('bzLp').value, no = $('bzLi').value; if(!pid||!no){ alert('Pilih prospek dan nota.'); return; }
+  const p = B.pros.find(x=>x.id===pid), inv = B.invoices.find(i=>String(i.invNo)===no);
+  try{ const b = db.batch();
+    b.set(db.collection('wspMarketingProspects').doc(pid), { invNo:no, bizStage:'order', customerId:inv.customerId||'' }, {merge:true});
+    b.update(db.collection('invoices').doc(no), { marketingId:p.employeeId||'', marketingName:p.employeeName||'', prospectId:pid });
+    if(inv.projectId) b.update(db.collection('projects').doc(inv.projectId), { marketingId:p.employeeId||'', marketingName:p.employeeName||'' });
+    await b.commit(); toast('Ditautkan'); close(); }catch(e){ alert(e.message); }
+};
+
+/* ===================== KOMPLAIN & RETUR ===================== */
+const K_JENIS = ['Kualitas bahan','Salah ukuran','Salah desain / typo','Cacat jahit / sablon','Warna tidak sesuai','Telat / tidak sesuai janji','Pengiriman rusak / salah','Lainnya'];
+const K_SOLUSI = ['Produksi ulang','Perbaikan / revisi','Refund sebagian','Diskon order berikut','Tidak valid (ditolak)'];
+function complaintPenalty(empId, month, c){
+  c = c || cfg(); let pts = 0, n = 0, serious = 0;
+  B.comps.forEach(k=>{
+    if(k.pjId!==empId || k.status==='ditolak' || monthOf(k.tanggal)!==month) return;
+    n++; const p = k.keparahan==='berat' ? num(c.penBerat) : k.keparahan==='sedang' ? num(c.penSedang) : num(c.penRingan);
+    pts += p; if(k.keparahan==='berat') serious++;
+  });
+  return { pts, n, serious };
+}
+window.bizKomplain = function(id){
+  const k = B.comps.find(x=>x.id===id) || { id:'', tanggal:todayS(), projectId:'', invNo:'', customerId:'', custName:'', jenis:K_JENIS[0], keparahan:'sedang', deskripsi:'', pcsRetur:0, biaya:0, pjId:'', pjName:'', status:'baru', solusi:'', fotoUrls:[] };
+  const projs = B.projects.slice().sort((a,b)=>(b.createdAt||0)-(a.createdAt||0)).slice(0,300);
+  modal('<h3>'+(id?'Komplain '+E(id):'Catat Komplain / Retur')+'</h3><div class="bz-sub">Komplain terhubung ke project &amp; penanggung jawab, dan otomatis mengurangi skor KPI-nya pada bulan komplain.</div>'+
+    '<div class="bz-two"><div><label>Tanggal</label><input type="date" id="bzKt" value="'+EA(k.tanggal)+'"></div><div><label>Project / pesanan *</label><select id="bzKp" onchange="bizKProj(this.value)"><option value="">— pilih —</option>'+projs.map(p=>'<option value="'+EA(p.id)+'" '+(k.projectId===p.id?'selected':'')+'>'+E((p.namaKlien||p.id)+' · '+pcsOf(p)+' pcs'+(p.invNo?' · #'+p.invNo:''))+'</option>').join('')+'</select></div></div>'+
+    '<div class="bz-two"><div><label>Jenis komplain</label><select id="bzKj" onchange="bizKProj(document.getElementById(\'bzKp\').value)">'+K_JENIS.map(j=>'<option '+(k.jenis===j?'selected':'')+'>'+j+'</option>').join('')+'</select></div><div><label>Tingkat keparahan</label><select id="bzKk">'+['ringan','sedang','berat'].map(j=>'<option value="'+j+'" '+(k.keparahan===j?'selected':'')+'>'+j+'</option>').join('')+'</select></div></div>'+
+    '<div class="bz-two"><div><label>Penanggung jawab (masuk KPI)</label><select id="bzKpj"><option value="">— pilih karyawan —</option>'+B.emps.filter(e=>e.active!==false).map(e=>'<option value="'+EA(e.id)+'" '+(k.pjId===e.id?'selected':'')+'>'+E(e.name)+' ('+E(e.division||'')+')</option>').join('')+'</select></div><div><label>Status</label><select id="bzKs">'+['baru','diproses','selesai','ditolak'].map(j=>'<option value="'+j+'" '+(k.status===j?'selected':'')+'>'+j+(j==='ditolak'?' (tidak valid, tidak mengurangi KPI)':'')+'</option>').join('')+'</select></div></div>'+
+    '<label>Deskripsi masalah</label><textarea id="bzKd" rows="3">'+E(k.deskripsi||'')+'</textarea>'+
+    '<div class="bz-two"><div><label>Jumlah pcs diretur / diulang</label><input type="number" id="bzKr" value="'+EA(k.pcsRetur)+'"></div><div><label>Perkiraan biaya retur / ulang (Rp)</label><input type="number" id="bzKb" value="'+EA(k.biaya)+'"></div></div>'+
+    '<label>Solusi</label><select id="bzKso"><option value="">— belum ditentukan —</option>'+K_SOLUSI.map(j=>'<option '+(k.solusi===j?'selected':'')+'>'+j+'</option>').join('')+'</select>'+
+    '<label>Foto bukti (opsional)</label><input type="file" id="bzKf" accept="image/*" multiple>'+((k.fotoUrls||[]).length?'<div style="margin-top:6px">'+k.fotoUrls.map(u=>'<a href="'+EA(u)+'" target="_blank"><img src="'+EA(u)+'" style="height:54px;border-radius:6px;margin-right:4px"></a>').join('')+'</div>':'')+
+    '<div class="bz-acts">'+(id?'<button class="bz-btn ghost rust" onclick="bizKDel('+J(id)+')">Hapus</button>':'')+'<button class="bz-btn" id="bzKsave" onclick="bizKSave('+J(id)+')">Simpan</button></div>', true);
+};
+window.bizKProj = function(pid){
+  const p = B.projects.find(x=>x.id===pid); if(!p) return;
+  const jenis = $('bzKj').value, nm = /desain/i.test(jenis) ? p.namaDesainer : p.namaProduksi;
+  const e = B.emps.find(x=>nk(x.name)===nk(nm)); if(e && !$('bzKpj').value) $('bzKpj').value = e.id;
+};
+window.bizKSave = async function(id){
+  const pid = $('bzKp').value; if(!pid){ alert('Pilih project terlebih dahulu.'); return; }
+  const p = B.projects.find(x=>x.id===pid) || {}; const inv = p.invNo ? B.invoices.find(i=>String(i.invNo)===String(p.invNo)) : null;
+  const pj = B.emps.find(e=>e.id===$('bzKpj').value);
+  const old = B.comps.find(x=>x.id===id);
+  const btn = $('bzKsave'); btn.disabled = true; btn.textContent = 'Menyimpan…';
+  try{
+    let fotos = (old&&old.fotoUrls)||[]; const files = Array.from($('bzKf').files||[]);
+    if(files.length){ const up = await uploadFilesToStorage(files, 'komplain'); fotos = fotos.concat(up.map(u=>u.url)); }
+    const status = $('bzKs').value;
+    const rec = { id:id||uid('K'), tanggal:$('bzKt').value||todayS(), projectId:pid, invNo:p.invNo||'', customerId:p.customerId||(inv&&inv.customerId)||'', custName:p.namaKlien||'',
+      jenis:$('bzKj').value, keparahan:$('bzKk').value, deskripsi:$('bzKd').value.trim(), pcsRetur:num($('bzKr').value), biaya:num($('bzKb').value),
+      pjId:pj?pj.id:'', pjName:pj?pj.name:'', pjDivisi:pj?pj.division:'', status, solusi:$('bzKso').value, fotoUrls:fotos, updatedAt:Date.now() };
+    if(!id){ rec.createdAt = Date.now(); rec.createdBy = who(); }
+    if(status==='selesai' && !(old&&old.resolvedAt)) rec.resolvedAt = Date.now();
+    await db.collection('bizComplaints').doc(rec.id).set(rec, {merge:true}); toast('Komplain tersimpan'); close();
+  }catch(e){ alert('Gagal menyimpan: '+e.message); btn.disabled = false; btn.textContent = 'Simpan'; }
+};
+window.bizKDel = async function(id){ if(!confirm('Hapus komplain ini?')) return; try{ await db.collection('bizComplaints').doc(id).delete(); toast('Dihapus'); close(); }catch(e){ alert(e.message); } };
+function tabKomplain(){
+  const mo = wspCurrentMonthStr(), f = Z.compFilter, c = cfg();
+  const list = B.comps.slice().sort((a,b)=>String(b.tanggal).localeCompare(String(a.tanggal)));
+  const bln = list.filter(k=>monthOf(k.tanggal)===mo && k.status!=='ditolak');
+  const rows = list.filter(k=> f==='semua' || (f==='aktif' ? (k.status==='baru'||k.status==='diproses') : k.status===f));
+  const perPj = {}; bln.forEach(k=>{ const n = k.pjName||'(belum ditentukan)'; (perPj[n] = perPj[n]||{n:0,pts:0,biaya:0}); perPj[n].n++; perPj[n].biaya += num(k.biaya); perPj[n].pts += k.keparahan==='berat'?num(c.penBerat):k.keparahan==='sedang'?num(c.penSedang):num(c.penRingan); });
+  let h = '<div class="bz-grid"><div class="bz-stat '+(list.filter(k=>k.status==='baru'||k.status==='diproses').length?'warn':'ok')+'"><b>'+list.filter(k=>k.status==='baru'||k.status==='diproses').length+'</b><span>komplain belum selesai</span></div>'+
+    '<div class="bz-stat"><b>'+bln.length+'</b><span>komplain bulan ini</span></div><div class="bz-stat"><b>'+bln.reduce((a,k)=>a+num(k.pcsRetur),0)+'</b><span>pcs retur/ulang bulan ini</span></div><div class="bz-stat warn"><b style="font-size:17px">'+R(bln.reduce((a,k)=>a+num(k.biaya),0))+'</b><span>perkiraan biaya bulan ini</span></div></div>';
+  h += '<div class="bz-row"><button class="bz-btn" onclick="bizKomplain()">+ Catat Komplain</button>'+['aktif','semua','selesai','ditolak'].map(s=>'<button class="bz-btn sm '+(f===s?'':'ghost')+'" onclick="bizSet(\'compFilter\','+J(s)+')">'+s+'</button>').join('')+'</div>';
+  if(Object.keys(perPj).length) h += '<div class="bz-card"><h3 style="margin-top:0">Dampak KPI bulan ini</h3>'+Object.keys(perPj).map(n=>'<div class="bz-rem"><div><b>'+E(n)+'</b> · '+perPj[n].n+' komplain · biaya '+R(perPj[n].biaya)+'</div><span class="bz-tag r">−'+perPj[n].pts+' poin KPI</span></div>').join('')+'<div class="bz-sub" style="margin-top:6px">Pengurangan skor: ringan −'+c.penRingan+', sedang −'+c.penSedang+', berat −'+c.penBerat+' poin per komplain (ubah di Pengaturan). Komplain berat juga menahan bonus KPI di slip gaji (SOP: bonus mensyaratkan tidak ada komplain serius).</div></div>';
+  h += '<div class="bz-card bz-scroll">'+(rows.length?'<table class="bz-tbl"><thead><tr><th>Tanggal</th><th>Pesanan</th><th>Masalah</th><th>PJ</th><th>Retur</th><th>Status</th><th></th></tr></thead><tbody>'+rows.slice(0,150).map(k=>'<tr><td>'+fmtD(k.tanggal)+'</td><td><b>'+E(k.custName||'-')+'</b><br><small>'+(k.invNo?'Nota #'+E(k.invNo):E(k.projectId))+'</small></td><td><span class="bz-tag '+(k.keparahan==='berat'?'r':k.keparahan==='sedang'?'y':'')+'">'+E(k.keparahan)+'</span> '+E(k.jenis)+'<br><small>'+E((k.deskripsi||'').slice(0,90))+'</small></td><td>'+E(k.pjName||'-')+'</td><td>'+num(k.pcsRetur)+' pcs<br><small>'+R(k.biaya)+'</small></td><td><span class="bz-tag '+(k.status==='selesai'?'g':k.status==='ditolak'?'':'y')+'">'+E(k.status)+'</span></td><td><button class="bz-btn sm ghost" onclick="bizKomplain('+J(k.id)+')">Buka</button></td></tr>').join('')+'</tbody></table>':'<div class="bz-empty">Belum ada komplain yang dicatat.</div>')+'</div>';
+  return h;
+}
+
+/* ===================== ABSEN PULANG, IZIN/SAKIT/CUTI, LEMBUR ===================== */
+const toMin = t => { const a = String(t||'').split(':').map(Number); return (isNaN(a[0])||isNaN(a[1])) ? NaN : a[0]*60+a[1]; };
+function monthDates(month){ const a = month.split('-').map(Number), n = new Date(a[0], a[1], 0).getDate(), o = []; for(let d=1; d<=n; d++) o.push(new Date(a[0], a[1]-1, d)); return o; }
+function attStats(e, month){
+  const w = wspCfg(), c = cfg(), js = String(w.jamSelesai||'17:00'), lim = toMin(w.jamMulai||'07:00') + num(c.tolTelatMenit);
+  const T = TODAY(), now = new Date(), afterEnd = (pad(now.getHours())+':'+pad(now.getMinutes())) > js;
+  const dates = monthDates(month).filter(d=>isWork(d) && (d<T || (d.getTime()===T.getTime() && afterEnd)));
+  const att = B.att.filter(a=>a.employeeId===e.id && monthOf(a.date)===month), set = new Set(att.map(a=>a.date));
+  const lv = B.leaves.filter(l=>l.employeeId===e.id && monthOf(l.date)===month && l.approved!==false), lvMap = {}; lv.forEach(l=>lvMap[l.date] = l.type);
+  let telat = 0; att.forEach(a=>{ const t = toMin(a.time); if(!isNaN(t) && t>lim) telat++; });
+  let alpa = 0; dates.forEach(d=>{ const s = ymd(d); if(!set.has(s) && !lvMap[s]) alpa++; });
+  let mnt = 0; B.outs.filter(o=>o.employeeId===e.id && monthOf(o.date)===month && o.lemburOk!==false).forEach(o=>{ const mn = toMin(o.time)-toMin(js); if(!isNaN(mn) && mn>=num(c.lemburMinMenit)) mnt += Math.floor(mn/30)*30; });
+  return { hadir:att.length, telat, alpa, izin:lv.filter(l=>l.type==='izin').length, sakit:lv.filter(l=>l.type==='sakit').length, cuti:lv.filter(l=>l.type==='cuti').length, lemburJam:mnt/60, hariKerja:wspWorkingDaysInMonth(month) };
+}
+function meEmp(){ let id = ''; try{ id = (typeof wspState!=='undefined' && wspState.myEmployeeId) || localStorage.getItem('tenx_wsp_employee_id') || ''; }catch(e){} return B.emps.find(e=>e.id===id) || null; }
+window.bizPulang = async function(empId){
+  const e = B.emps.find(x=>x.id===empId); if(!e){ alert('Pilih nama karyawan.'); return; }
+  const ts = todayS(), masuk = B.att.find(a=>a.employeeId===e.id && a.date===ts);
+  if(!masuk && !confirm('Belum ada absen masuk hari ini untuk '+e.name+'. Tetap catat absen pulang?')) return;
+  const now = new Date(), rec = { id:e.id+'_'+ts, employeeId:e.id, employeeName:e.name, date:ts, time:pad(now.getHours())+':'+pad(now.getMinutes()), at:now.toISOString(), lemburOk:true, by:who() };
+  try{ await db.collection('bizOut').doc(rec.id).set(rec); toast('Absen pulang '+rec.time+' tercatat'); }catch(err){ alert('Gagal: '+err.message); }
+};
+window.bizLemburToggle = async function(id, on){ try{ await db.collection('bizOut').doc(id).update({ lemburOk:!!on }); }catch(e){ alert(e.message); } };
+window.bizOutEdit = async function(id){ const o = B.outs.find(x=>x.id===id); const t = prompt('Jam pulang (HH:MM):', o?o.time:''); if(!t||!/^\d{1,2}:\d{2}$/.test(t)) return; try{ await db.collection('bizOut').doc(id).update({ time:t.padStart(5,'0'), edited:who() }); }catch(e){ alert(e.message); } };
+window.bizLeaveSave = async function(){
+  const empId = $('bzLe').value, type = $('bzLt').value, a = $('bzLa').value, z = $('bzLz').value || a, note = $('bzLn').value.trim();
+  const e = B.emps.find(x=>x.id===empId); if(!e||!a){ alert('Pilih karyawan dan tanggal.'); return; }
+  if(parseD(z)<parseD(a)){ alert('Tanggal selesai harus setelah tanggal mulai.'); return; }
+  const gid = uid('L'), ops = []; const ok = canManage();
+  for(let d=parseD(a); d<=parseD(z); d=addDays(d,1)){ if(!isWork(d)) continue; const s = ymd(d); ops.push({ id:e.id+'_'+s, employeeId:e.id, employeeName:e.name, date:s, type, note, approved:ok, groupId:gid, createdBy:who(), createdAt:Date.now() }); }
+  if(!ops.length){ alert('Rentang tanggal hanya berisi hari libur/Minggu.'); return; }
+  try{ const b = db.batch(); ops.forEach(r=>b.set(db.collection('bizLeave').doc(r.id), r)); await b.commit(); toast(ok ? ops.length+' hari '+type+' tercatat' : 'Pengajuan '+type+' dikirim, menunggu persetujuan'); }catch(err){ alert(err.message); }
+};
+window.bizLeaveAct = async function(gid, act){
+  const L = B.leaves.filter(l=>l.groupId===gid); if(!L.length) return;
+  try{ const b = db.batch(); L.forEach(l=>{ if(act==='ok') b.update(db.collection('bizLeave').doc(l.id), { approved:true, approvedBy:who() }); else b.delete(db.collection('bizLeave').doc(l.id)); }); await b.commit(); toast(act==='ok'?'Disetujui':'Pengajuan dihapus'); }catch(e){ alert(e.message); }
+};
+function tabAbsen(){
+  const mo = Z.month || wspCurrentMonthStr(), me = meEmp(), ts = todayS(), w = wspCfg(), mg = canManage();
+  const emps = B.emps.filter(e=>e.active!==false);
+  const sel = id => emps.map(e=>'<option value="'+EA(e.id)+'" '+(id===e.id?'selected':'')+'>'+E(e.name)+'</option>').join('');
+  let h = '<div class="bz-card"><h3 style="margin-top:0">Izin / sakit / cuti</h3><div class="bz-two"><div><label>Karyawan</label><select id="bzLe" onchange="try{localStorage.setItem(\'tenx_wsp_employee_id\',this.value)}catch(e){}"><option value="">— pilih nama —</option>'+sel(me&&me.id)+'</select></div><div><label>Jenis</label><select id="bzLt"><option value="izin">Izin</option><option value="sakit">Sakit</option><option value="cuti">Cuti</option></select></div>'+
+    '<div><label>Mulai</label><input type="date" id="bzLa" value="'+ts+'"></div><div><label>Sampai (kosong = 1 hari)</label><input type="date" id="bzLz"></div></div><label>Keterangan</label><input id="bzLn" placeholder="cth. surat dokter / keperluan keluarga"><div class="bz-acts"><button class="bz-btn" onclick="bizLeaveSave()">'+(mg?'Catat':'Ajukan')+'</button></div></div>';
+  const pend = {}; B.leaves.filter(l=>l.approved===false).forEach(l=>{ (pend[l.groupId||l.id] = pend[l.groupId||l.id] || []).push(l); });
+  if(mg && Object.keys(pend).length) h += '<div class="bz-card"><h3 style="margin-top:0">Menunggu persetujuan</h3>'+Object.keys(pend).map(g=>{ const L = pend[g].sort((a,b)=>a.date.localeCompare(b.date)); return '<div class="bz-rem"><div><b>'+E(L[0].employeeName)+'</b> · '+E(L[0].type)+' · '+L.length+' hari ('+fmtD(L[0].date)+(L.length>1?' – '+fmtD(L[L.length-1].date):'')+')<br><small>'+E(L[0].note||'')+'</small></div><div><button class="bz-btn sm green" onclick="bizLeaveAct('+J(g)+',\'ok\')">Setujui</button> <button class="bz-btn sm ghost rust" onclick="bizLeaveAct('+J(g)+',\'no\')">Tolak</button></div></div>'; }).join('')+'</div>'; 
+  h += '<div class="bz-row"><label style="margin:0">Rekap bulan</label><input type="month" style="width:auto" value="'+EA(mo)+'" onchange="bizSet(\'month\',this.value)"></div>';
+  h += '<div class="bz-card bz-scroll"><table class="bz-tbl"><thead><tr><th>Karyawan</th><th>Hadir</th><th>Telat</th><th>Izin</th><th>Sakit</th><th>Cuti</th><th>Alpa</th></tr></thead><tbody>'+emps.map(e=>{ const s = attStats(e, mo); return '<tr><td><b>'+E(e.name)+'</b><br><small>'+E(e.division||'')+'</small></td><td>'+s.hadir+'/'+s.hariKerja+'</td><td>'+s.telat+'</td><td>'+s.izin+'</td><td>'+s.sakit+'</td><td>'+s.cuti+'</td><td>'+(s.alpa?'<b style="color:#B15A3D">'+s.alpa+'</b>':0)+'</td></tr>'; }).join('')+'</tbody></table></div>';
+  return h;
+}
+
+/* ===================== PENGGAJIAN ===================== */
+function kpiMapFor(month){ const m = {}; try{ wspKpiRows(month).forEach(r=>m[r.emp.id] = r); }catch(e){ console.warn('kpi', e); } return m; }
+function monthIncome(month){ return B.invoices.reduce((a,i)=>a+paidInMonth(i,month),0); }
+function payCalc(e, month, kpiMap, greens, income){
+  const c = cfg(), pe = (c.perEmp && c.perEmp[e.id]) || {}, saved = B.pays.find(p=>p.id===month+'_'+e.id) || null, man = (saved && saved.manual) || {};
+  const has = k => man[k]!=null && man[k]!=='';
+  const st = attStats(e, month), gaji = num(pe.gaji), tunj = has('tunjangan') ? num(man.tunjangan) : num(pe.tunj);
+  const lemburJam = has('lemburJam') ? num(man.lemburJam) : st.lemburJam;
+  const rate = num(pe.lemburRate) || (gaji ? gaji/num(c.lemburDivisor)*num(c.lemburMult) : 0);
+  const lembur = Math.round(lemburJam*rate), nm = nk(e.name);
+  const prod = B.projects.filter(p=>p.status==='selesai' && monthOf(p.selesaiAt)===month && nk(p.namaProduksi)===nm);
+  const komProd = Math.round(prod.reduce((a,p)=>a+pcsOf(p)*(parseFloat(p.komisiPerPcs)||0),0));
+  const diambil = Math.round(B.claims.filter(cl=>nk(cl.namaProduksi)===nm && monthOf(cl.tanggal)===month).reduce((a,cl)=>a+(Number(cl.jumlah)||0),0));
+  const isMkt = /marketing/i.test(String(e.division||''));
+  const komMkt = isMkt ? Math.round(B.invoices.filter(i=>i.marketingId===e.id).reduce((a,i)=>a+paidInMonth(i,month),0)*num(c.komisiMkt)/100) : 0;
+  const kr = kpiMap[e.id], cp = complaintPenalty(e.id, month, c);
+  let bonusAuto = 0, bonusNote = '';
+  if(kr){ if(kr.level!=='hijau') bonusNote = 'KPI '+kr.scorePct+'% belum mencapai batas bonus'; else if(cp.serious) bonusNote = 'Ada komplain berat — bonus ditahan'; else if(greens>0){ bonusAuto = Math.round(income*num(c.bonusPct)/100/greens); bonusNote = 'KPI '+kr.scorePct+'% · '+c.bonusPct+'% × pemasukan '+R(income)+' ÷ '+greens+' karyawan hijau'; } }
+  const bonus = has('bonus') ? num(man.bonus) : bonusAuto;
+  const alpa = has('alpaHari') ? num(man.alpaHari) : st.alpa, dayRate = gaji ? gaji/num(c.potAlpaDiv) : 0;
+  const potAlpa = Math.round(alpa*dayRate), potIzin = c.potIzinPerHari==='gaji' ? Math.round(st.izin*dayRate) : 0, potTelat = Math.round(st.telat*num(c.potTelat));
+  const kasbon = num(man.kasbon), potLain = num(man.potLain);
+  const pendapatan = gaji+tunj+lembur+komProd+komMkt+bonus, potongan = potAlpa+potIzin+potTelat+kasbon+potLain+diambil;
+  return { month, empId:e.id, empName:e.name, division:e.division||'', gaji, tunj, lemburJam, lembur, komProd, komMkt, bonus, bonusAuto, bonusNote, kpi:kr?kr.scorePct:null, kpiLevel:kr?kr.level:'',
+    hadir:st.hadir, hariKerja:st.hariKerja, izin:st.izin, sakit:st.sakit, cuti:st.cuti, telat:st.telat, alpa, potAlpa, potIzin, potTelat, kasbon, potLain, diambil, pendapatan, potongan, total:pendapatan-potongan,
+    status:saved?saved.status||'draft':'draft', saved, locked:!!(saved && (saved.status==='final'||saved.status==='dibayar') && saved.calc), komplain:cp.n, catatan:man.catatan||'' };
+}
+function payRows(month){
+  const kpi = kpiMapFor(month), income = monthIncome(month), emps = B.emps.filter(e=>e.active!==false);
+  const greens = emps.filter(e=>kpi[e.id] && kpi[e.id].level==='hijau' && !complaintPenalty(e.id, month).serious).length;
+  return emps.map(e=>{ const live2 = payCalc(e, month, kpi, greens, income); return live2.locked ? Object.assign({}, live2.saved.calc, { status:live2.status, saved:live2.saved, locked:true }) : live2; });
+}
+function tabGaji(){
+  if(!isOwner()) return '<div class="bz-note">Penggajian hanya dapat dilihat oleh Owner.</div>';
+  const mo = Z.month || wspCurrentMonthStr(), rows = payRows(mo), c = cfg();
+  const noGaji = rows.filter(r=>!r.gaji).length, tot = rows.reduce((a,r)=>a+r.total,0);
+  let h = '<div class="bz-row"><label style="margin:0">Periode</label><input type="month" style="width:auto" value="'+EA(mo)+'" onchange="bizSet(\'month\',this.value)"><button class="bz-btn sm ghost" onclick="bizPayXlsx()">Unduh Excel</button></div>';
+  h += '<div class="bz-grid"><div class="bz-stat"><b style="font-size:17px">'+R(tot)+'</b><span>total gaji bersih periode ini</span></div><div class="bz-stat"><b>'+rows.length+'</b><span>karyawan aktif</span></div><div class="bz-stat"><b style="font-size:17px">'+R(monthIncome(mo))+'</b><span>pemasukan masuk bulan ini</span></div><div class="bz-stat '+(noGaji?'warn':'ok')+'"><b>'+noGaji+'</b><span>belum diisi gaji pokok</span></div></div>';
+  if(noGaji) h += '<div class="bz-note">'+noGaji+' karyawan belum punya gaji pokok. Isi di tab <b>Pengaturan → Gaji &amp; kapasitas per karyawan</b> agar potongan dan lembur terhitung.</div>';
+  h += '<div class="bz-card bz-scroll"><table class="bz-tbl"><thead><tr><th>Karyawan</th><th>Gaji pokok</th><th>Hadir / alpa</th><th>Lembur</th><th>Komisi prod.</th><th>Komisi mkt.</th><th>Bonus KPI</th><th>Potongan</th><th>Gaji bersih</th><th>Status</th><th></th></tr></thead><tbody>'+rows.map(r=>'<tr><td><b>'+E(r.empName)+'</b><br><small>'+E(r.division)+(r.kpi!=null?' · KPI '+r.kpi+'%':'')+'</small></td><td>'+R(r.gaji)+'</td><td>'+r.hadir+' / <b style="color:'+(r.alpa?'#B15A3D':'inherit')+'">'+r.alpa+'</b></td><td>'+R(r.lembur)+'<br><small>'+r.lemburJam.toFixed(1)+' jam</small></td><td>'+R(r.komProd)+'</td><td>'+R(r.komMkt)+'</td><td>'+R(r.bonus)+'</td><td>'+R(r.potongan)+'</td><td><b>'+R(r.total)+'</b></td><td><span class="bz-tag '+(r.status==='dibayar'?'g':r.status==='final'?'b':'')+'">'+E(r.status)+'</span></td><td><button class="bz-btn sm ghost" onclick="bizPayDetail('+J(r.empId)+')">Slip</button></td></tr>').join('')+'</tbody></table></div>';
+  h += '<div class="bz-note">Sumber otomatis: gaji pokok &amp; tunjangan (tab Pengaturan Bisnis), absen masuk (Workspace) &amp; izin/sakit/cuti (Pusat Bisnis → Absen &amp; Izin); lembur diisi manual, komisi produksi dari project selesai bulan itu dikurangi komisi yang sudah diambil lewat Rekap Komisi, komisi marketing '+c.komisiMkt+'% dari uang masuk nota yang ditautkan, bonus KPI = '+c.bonusPct+'% pemasukan bulan itu dibagi rata ke karyawan berstatus hijau (tanpa komplain berat). Semua angka dapat disesuaikan di slip sebelum difinalkan. SOP menyatakan bonus 1–5% dan konsekuensi atas upah mengikuti perjanjian kerja — periksa kembali dengan kebijakan Anda.</div>';
+  return h;
+}
+window.bizPayDetail = function(empId){
+  const mo = Z.month || wspCurrentMonthStr(), r = payRows(mo).find(x=>x.empId===empId); if(!r) return;
+  const man = (r.saved && r.saved.manual) || {}, lock = r.locked;
+  const line = (l,v,cls) => '<tr><td>'+l+'</td><td style="text-align:right" class="'+(cls||'')+'">'+v+'</td></tr>';
+  const inp = (k,l,ph) => '<div><label>'+l+'</label><input type="number" id="bzM_'+k+'" '+(lock?'disabled':'')+' value="'+EA(man[k]==null?'':man[k])+'" placeholder="'+EA(ph||'otomatis')+'"></div>';
+  modal('<h3>Slip Gaji — '+E(r.empName)+'</h3><div class="bz-sub">'+wspMonthLabel(mo)+' · '+E(r.division)+' · status <b>'+E(r.status)+'</b>'+(lock?' (terkunci)':'')+'</div>'+
+    '<table class="bz-tbl"><tbody>'+line('Gaji pokok',R(r.gaji))+line('Tunjangan',R(r.tunj))+line('Lembur ('+r.lemburJam.toFixed(1)+' jam)',R(r.lembur))+line('Komisi produksi',R(r.komProd))+line('Komisi marketing',R(r.komMkt))+line('Bonus KPI'+(r.bonusNote?' <small>('+E(r.bonusNote)+')</small>':''),R(r.bonus))+
+    line('<b>Total pendapatan</b>','<b>'+R(r.pendapatan)+'</b>')+line('Potongan alpa ('+r.alpa+' hr)','−'+R(r.potAlpa),'')+line('Potongan izin ('+r.izin+' hr)','−'+R(r.potIzin))+line('Potongan telat ('+r.telat+'×)','−'+R(r.potTelat))+line('Komisi sudah diambil (kasbon komisi)','−'+R(r.diambil))+line('Kasbon','−'+R(r.kasbon))+line('Potongan lain','−'+R(r.potLain))+
+    line('<b>Total potongan</b>','<b>−'+R(r.potongan)+'</b>')+line('<b style="font-size:16px">GAJI BERSIH</b>','<b style="font-size:16px">'+R(r.total)+'</b>')+'</tbody></table>'+
+    '<div class="bz-sub" style="margin-top:6px">Hadir '+r.hadir+'/'+r.hariKerja+' · sakit '+r.sakit+' · cuti '+r.cuti+' · komplain '+r.komplain+'</div>'+
+    '<h3 style="margin-top:14px">Penyesuaian manual</h3><div class="bz-two">'+inp('tunjangan','Tunjangan (Rp)')+inp('lemburJam','Jam lembur')+inp('alpaHari','Hari alpa')+inp('bonus','Bonus KPI (Rp)')+inp('kasbon','Kasbon (Rp)','0')+inp('potLain','Potongan lain (Rp)','0')+'</div>'+
+    '<label>Catatan slip</label><input id="bzM_catatan" '+(lock?'disabled':'')+' value="'+EA(man.catatan||'')+'">'+
+    '<div class="bz-acts">'+(lock?'<button class="bz-btn ghost" onclick="bizPayStatus('+J(empId)+',\'draft\')">Buka kembali</button>'+(r.status!=='dibayar'?'<button class="bz-btn green" onclick="bizPayStatus('+J(empId)+',\'dibayar\')">Tandai dibayar</button>':''):'<button class="bz-btn ghost" onclick="bizPaySave('+J(empId)+',false)">Simpan penyesuaian</button><button class="bz-btn" onclick="bizPaySave('+J(empId)+',true)">Finalkan slip</button>')+'<button class="bz-btn ghost" onclick="bizPaySlip('+J(empId)+')">Cetak slip</button></div>', true);
+};
+window.bizPaySave = async function(empId, finalize){
+  const mo = Z.month || wspCurrentMonthStr(), man = {};
+  ['tunjangan','lemburJam','alpaHari','bonus','kasbon','potLain'].forEach(k=>{ const v = $('bzM_'+k).value; if(v!=='') man[k] = num(v); });
+  man.catatan = $('bzM_catatan').value.trim();
+  const id = mo+'_'+empId;
+  try{
+    await db.collection('bizPayroll').doc(id).set({ id, month:mo, empId, manual:man, status:'draft', updatedAt:Date.now(), updatedBy:who() }, {merge:true});
+    if(finalize){
+      await new Promise(r=>setTimeout(r,900));
+      const r = payRows(mo).find(x=>x.empId===empId);
+      const calc = JSON.parse(JSON.stringify(r, (k,v)=> (k==='saved'||k==='locked') ? undefined : v));
+      await db.collection('bizPayroll').doc(id).set({ status:'final', calc, finalizedAt:Date.now(), finalizedBy:who() }, {merge:true});
+      toast('Slip difinalkan'); close(); return;
+    }
+    toast('Penyesuaian disimpan'); setTimeout(()=>bizPayDetail(empId), 900);
+  }catch(e){ alert('Gagal: '+e.message); }
+};
+window.bizPayStatus = async function(empId, st){ const mo = Z.month || wspCurrentMonthStr(); try{ await db.collection('bizPayroll').doc(mo+'_'+empId).set({ status:st, paidAt:st==='dibayar'?Date.now():null }, {merge:true}); toast('Status: '+st); close(); }catch(e){ alert(e.message); } };
+window.bizPaySlip = function(empId){
+  const mo = Z.month || wspCurrentMonthStr(), r = payRows(mo).find(x=>x.empId===empId); if(!r) return;
+  const row = (l,v) => '<tr><td>'+l+'</td><td class="n">'+v+'</td></tr>';
+  printDoc(docHead('SLIP GAJI', wspMonthLabel(mo))+'<div class="meta"><div><b>'+E(r.empName)+'</b><br>Divisi: '+E(r.division)+'</div><div style="text-align:right">Hadir '+r.hadir+'/'+r.hariKerja+' hari<br>Sakit '+r.sakit+' · Izin '+r.izin+' · Cuti '+r.cuti+' · Alpa '+r.alpa+'</div></div>'+
+    '<table><thead><tr><th>Pendapatan</th><th class="n">Rp</th></tr></thead><tbody>'+row('Gaji pokok',R(r.gaji))+row('Tunjangan',R(r.tunj))+row('Lembur '+r.lemburJam.toFixed(1)+' jam',R(r.lembur))+row('Komisi produksi',R(r.komProd))+row('Komisi marketing',R(r.komMkt))+row('Bonus KPI',R(r.bonus))+row('<b>Total pendapatan</b>','<b>'+R(r.pendapatan)+'</b>')+'</tbody></table>'+
+    '<table><thead><tr><th>Potongan</th><th class="n">Rp</th></tr></thead><tbody>'+row('Alpa ('+r.alpa+' hari)',R(r.potAlpa))+row('Izin ('+r.izin+' hari)',R(r.potIzin))+row('Keterlambatan ('+r.telat+'×)',R(r.potTelat))+row('Komisi yang sudah diambil',R(r.diambil))+row('Kasbon',R(r.kasbon))+row('Potongan lain',R(r.potLain))+row('<b>Total potongan</b>','<b>'+R(r.potongan)+'</b>')+'</tbody></table>'+
+    '<table><tbody><tr><td><b style="font-size:15px">GAJI BERSIH DITERIMA</b></td><td class="n"><b style="font-size:15px">'+R(r.total)+'</b></td></tr></tbody></table>'+(r.catatan?'<p>Catatan: '+E(r.catatan)+'</p>':'')+'<div style="display:flex;justify-content:space-between;margin-top:40px"><div>Penerima<br><br><br>( '+E(r.empName)+' )</div><div style="text-align:right">Pemilik / Keuangan<br><br><br>( ______________ )</div></div>', 'Slip');
+};
+window.bizPayXlsx = function(){
+  const mo = Z.month || wspCurrentMonthStr(), rows = payRows(mo);
+  if(typeof XLSX==='undefined'){ alert('Library Excel belum termuat.'); return; }
+  const data = rows.map(r=>({ Karyawan:r.empName, Divisi:r.division, 'Gaji pokok':r.gaji, Tunjangan:r.tunj, 'Lembur (jam)':r.lemburJam, Lembur:r.lembur, 'Komisi produksi':r.komProd, 'Komisi marketing':r.komMkt, 'Bonus KPI':r.bonus, 'Pot. alpa':r.potAlpa, 'Pot. izin':r.potIzin, 'Pot. telat':r.potTelat, 'Komisi diambil':r.diambil, Kasbon:r.kasbon, 'Pot. lain':r.potLain, 'Gaji bersih':r.total, Status:r.status }));
+  const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(data), 'Gaji '+mo); XLSX.writeFile(wb, 'gaji_'+mo+'.xlsx');
+};
+
+/* ===================== PENGATURAN ===================== */
+function tabPengaturan(){
+  if(!isOwner()) return '<div class="bz-note">Pengaturan hanya dapat diubah oleh Owner.</div>';
+  const c = cfg(), f = (k,l,hint,step) => '<div><label>'+l+'</label><input type="number" step="'+(step||'any')+'" id="bzS_'+k+'" value="'+EA(c[k])+'">'+(hint?'<small style="color:#5B5449">'+hint+'</small>':'')+'</div>';
+  const emps = B.emps.filter(e=>e.active!==false);
+  return '<div class="bz-card"><h3 style="margin-top:0">Penawaran &amp; kapasitas</h3><div class="bz-two">'+f('minMargin','Margin minimal (%)','Di bawah ini penawaran diberi peringatan')+f('quoteValidDays','Masa berlaku penawaran (hari)')+f('bufferHari','Buffer QC/packing/kirim (hari kerja)')+f('kapProduksi','Kapasitas default produksi (pcs/hari/orang)')+f('kapDesain','Kapasitas default desainer (pcs/hari/orang)')+
+    '<div><label>Hari libur (tanggal, pisahkan koma)</label><textarea id="bzS_libur" rows="2" placeholder="2026-12-25, 2026-12-31">'+E((c.libur||[]).join(', '))+'</textarea></div></div></div>'+
+    '<div class="bz-card"><h3 style="margin-top:0">Pengingat</h3><div class="bz-two">'+f('remDeadlineHari','Deadline: ingatkan mulai H-')+f('remPiutangHari','Piutang: ingatkan jika umur nota ≥ (hari)')+f('remFuHari','Follow-up: ingatkan jika tanpa aktivitas ≥ (hari)')+f('tolTelatMenit','Toleransi telat absen (menit)')+
+    '<div><label>No. WA Owner untuk ringkasan harian</label><input id="bzS_waOwner" value="'+EA(c.waOwner||'')+'" placeholder="08xxxxxxxxxx"></div></div></div>'+
+    '<div class="bz-card"><h3 style="margin-top:0">Gaji, komisi, bonus &amp; KPI</h3><div class="bz-two">'+f('komisiMkt','Komisi marketing (% dari uang masuk)')+f('bonusPct','Bonus KPI (% pemasukan bulanan, dibagi rata karyawan hijau)')+f('potTelat','Potongan per keterlambatan (Rp)','0 = tidak dipotong')+f('potAlpaDiv','Pembagi gaji harian (alpa/izin)','default 26 hari')+f('lemburDivisor','Pembagi upah lembur per jam','default 173')+f('lemburMult','Pengali lembur','default 1,5×')+f('lemburMinMenit','Lembur dihitung jika ≥ (menit setelah jam selesai)')+
+    '<div><label>Izin dipotong gaji?</label><select id="bzS_potIzinPerHari"><option value="gaji" '+(c.potIzinPerHari==='gaji'?'selected':'')+'>Ya, per hari</option><option value="tidak" '+(c.potIzinPerHari!=='gaji'?'selected':'')+'>Tidak</option></select></div>'+
+    f('penRingan','Pengurang KPI komplain ringan (poin)')+f('penSedang','Pengurang KPI komplain sedang (poin)')+f('penBerat','Pengurang KPI komplain berat (poin)')+'</div></div>'+
+    '<div class="bz-card bz-scroll"><h3 style="margin-top:0">Gaji &amp; kapasitas per karyawan</h3>'+(emps.length?'<table class="bz-tbl"><thead><tr><th>Karyawan</th><th>Gaji pokok</th><th>Tunjangan tetap</th><th>Kapasitas pcs/hari</th><th>Upah lembur/jam (opsional)</th></tr></thead><tbody>'+emps.map(e=>{ const o = (c.perEmp&&c.perEmp[e.id])||{}; return '<tr><td><b>'+E(e.name)+'</b><br><small>'+E(e.division||'')+'</small></td>'+['gaji','tunj','kap','lemburRate'].map(k=>'<td><input type="number" style="min-width:100px" id="bzE_'+EA(e.id)+'_'+k+'" value="'+EA(o[k]==null?'':o[k])+'"></td>').join('')+'</tr>'; }).join('')+'</tbody></table>':'<div class="bz-empty">Belum ada karyawan di Workspace.</div>')+'</div>'+
+    '<div class="bz-acts" style="justify-content:flex-start"><button class="bz-btn" onclick="bizSaveSettings()">Simpan Pengaturan</button></div>';
+}
+window.bizSaveSettings = async function(){
+  const g = k => num($('bzS_'+k).value), patch = {};
+  ['minMargin','quoteValidDays','bufferHari','kapProduksi','kapDesain','remDeadlineHari','remPiutangHari','remFuHari','tolTelatMenit','komisiMkt','bonusPct','potTelat','potAlpaDiv','lemburDivisor','lemburMult','lemburMinMenit','penRingan','penSedang','penBerat'].forEach(k=>patch[k] = g(k));
+  patch.libur = $('bzS_libur').value.split(/[\s,;]+/).filter(x=>/^\d{4}-\d{2}-\d{2}$/.test(x));
+  patch.waOwner = $('bzS_waOwner').value.trim(); patch.potIzinPerHari = $('bzS_potIzinPerHari').value;
+  if(!(patch.potAlpaDiv>0)) patch.potAlpaDiv = 26; if(!(patch.lemburDivisor>0)) patch.lemburDivisor = 173;
+  const per = {}; B.emps.filter(e=>e.active!==false).forEach(e=>{ const o = {}; ['gaji','tunj','kap','lemburRate'].forEach(k=>{ const v = $('bzE_'+e.id+'_'+k).value; if(v!=='') o[k] = num(v); }); per[e.id] = o; });
+  patch.perEmp = per;
+  if(await saveCfg(patch)) toast('Pengaturan tersimpan');
+};
+
+/* ===================== RENDER UTAMA ===================== */
+function tabs(){
+  const r = reminders(), t = [['ringkasan','Pengingat',r.total],['penawaran','Penawaran & HPP',B.quotes.filter(q=>q.status==='terkirim').length],['kapasitas','Kapasitas',0],['pelanggan','Pelanggan',0],['funnel','Funnel Marketing',0],['komplain','Komplain',B.comps.filter(k=>k.status==='baru').length],['absen','Absen & Izin',0]];
+  return t;
+}
+function ownerPaneOn(){
+  try{ return typeof currentMode!=='undefined' && currentMode==='absensi' && wspState.role==='owner' && (wspState.ownerTab==='gaji' || wspState.ownerTab==='bizset'); }catch(e){ return false; }
+}
+function render(){
+  if(ownerPaneOn()){ try{ renderAbsensi(); }catch(e){ console.warn(e); } return; }
+  const app = $('bizApp'); if(!app) return;
+  let body = '';
+  const T = tabs(); if(!T.some(x=>x[0]===Z.tab)) Z.tab = 'ringkasan';
+  try{
+    body = ({ ringkasan:tabRingkasan, penawaran:tabPenawaran, kapasitas:tabKapasitas, pelanggan:tabPelanggan, funnel:tabFunnel, komplain:tabKomplain, absen:tabAbsen, gaji:tabGaji, pengaturan:tabPengaturan })[Z.tab]();
+  }catch(e){ console.error(e); body = '<div class="bz-note">Terjadi kesalahan menampilkan tab ini: '+E(e.message)+'</div>'; }
+  const errs = Object.keys(B).filter(k=>k.startsWith('err_')).map(k=>k.slice(4));
+  const banner = errs.length ? '<div class="bz-note"><b>Akses data ditolak untuk: '+errs.map(E).join(', ')+'.</b> Tambahkan aturan Firestore untuk koleksi biz* (lihat catatan di akhir file/penjelasan) agar fitur ini bisa menyimpan data.</div>' : '';
+  const loading = (!B.ready.projects || !B.ready.invoices) ? '<div class="bz-note">Memuat data…</div>' : '';
+  app.innerHTML = '<div class="bz-wrap"><h2>PUSAT BISNIS</h2><div class="bz-sub">Penawaran &amp; HPP · kapasitas · pengingat · pelanggan · funnel · komplain · izin/sakit/cuti</div>'+
+    '<div class="bz-tabs">'+T.map(x=>'<button class="'+(Z.tab===x[0]?'on':'')+'" onclick="bizTab('+J(x[0])+')">'+x[1]+(x[2]?'<span class="bz-n">'+x[2]+'</span>':'')+'</button>').join('')+'</div>'+banner+loading+body+'</div>';
+}
+window.bizRender = render;
+/* Panel Penggajian & Pengaturan Bisnis — tampil di Workspace → OWNER / ADMIN */
+window.bizOwnerPane = function(which){
+  try{ boot(); }catch(e){}
+  if(!isOwner()) return '<div class="bz-embed"><div class="bz-note">Hanya untuk Owner.</div></div>';
+  if(!B.ready.emps || !B.ready.cfg) return '<div class="bz-embed"><div class="bz-note">Memuat data…</div></div>';
+  let h = '';
+  try{ h = which==='gaji' ? tabGaji() : tabPengaturan(); }catch(e){ console.error(e); h = '<div class="bz-note">Terjadi kesalahan: '+E(e.message)+'</div>'; }
+  return '<div class="bz-embed">'+h+'</div>';
+};
+window.bizTab = t => { Z.tab = t; render(); window.scrollTo(0,0); };
+window.bizSet = (k,v) => { Z[k] = v; render(); };
+window.bizClose = close;
+window.bizClosePrint = () => { const o = $('bizPrintOv'); if(o) o.remove(); document.body.classList.remove('biz-printing'); };
+window.bizAskNotif = askNotif;
+window.bizDigest = openDigest;
+try{ if(window.TENX_PUSH) TENX_PUSH.onChange(()=>{ try{ if(Z.tab==='ringkasan' && $('bizApp') && $('bizApp').style.display!=='none') render(); }catch(e){} }); }catch(e){}
+
+/* ===================== PASANG KE APLIKASI ===================== */
+const _show = window.showMode;
+window.showMode = function(mode){
+  const r = _show.apply(this, arguments);
+  try{
+    boot(); hookExisting();
+    const cm = (typeof currentMode!=='undefined') ? currentMode : mode, app = $('bizApp');
+    if(app) app.style.display = (cm==='bisnis') ? 'block' : 'none';
+    if(cm==='bisnis') render();
+  }catch(e){ console.error('[biz] showMode', e); }
+  return r;
+};
+hookExisting();
+try{ if(typeof authSession!=='undefined' && authSession && authSession.role!=='reseller') boot(); }catch(e){}
+console.log('[biz] Pusat Bisnis siap');
+})();
+
 </script>
 </body>
 </html>
