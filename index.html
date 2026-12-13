@@ -2390,6 +2390,7 @@ body.tx-track #trackApp{display:block !important;}
     <button id="gn-btn-finance" onclick="showMode('finance')">FINANCE</button>
     <button id="gn-btn-absensi" onclick="showMode('absensi')">Workspace</button>
     <button id="gn-btn-bisnis" onclick="showMode('bisnis')">Pusat Bisnis</button>
+    <button id="gn-btn-event" onclick="showMode('event')">Event &amp; HPP</button>
     <button id="gn-btn-logistik" onclick="openLogistik()">Logistik</button>
     <button id="gn-btn-sop" onclick="showMode('sop')">SOP</button>
     <button id="gn-btn-pricelist" onclick="showMode('pricelist')">Harga Reseller</button>
@@ -2448,6 +2449,12 @@ body.tx-track #trackApp{display:block !important;}
       <p>Penawaran + kalkulator HPP, kapasitas &amp; beban kerja, pengingat otomatis, database pelanggan (CRM), funnel marketing, komplain &amp; retur, izin/sakit/cuti lengkap.</p>
       <span class="ls-cta">Buka Pusat Bisnis &rarr;</span>
     </button>
+    <button class="ls-card ls-card-workflow" onclick="showMode('event')">
+      <div class="ls-icon">11</div>
+      <h2>Event &amp; HPP</h2>
+      <p>Kalkulator HPP &amp; harga per tier jumlah order, persetujuan harga/diskon/barter/sponsorship dalam batas owner, form intake PIC event (autosave &amp; realtime), serta skoring event, kelas, dan batas investasi. Tanpa lewat WhatsApp.</p>
+      <span class="ls-cta">Buka Event &amp; HPP &rarr;</span>
+    </button>
     <button class="ls-card ls-card-sop" onclick="showMode('sop')">
       <div class="ls-icon">06</div>
       <h2>SOP TenX Apparel</h2>
@@ -2478,6 +2485,7 @@ body.tx-track #trackApp{display:block !important;}
 
 
 <div id="bizApp"></div>
+<div id="evApp"></div>
 
 <div id="workflowApp" style="display:none;">
   <header class="top">
@@ -18712,6 +18720,836 @@ window.showMode = function(mode){
 hookExisting();
 try{ if(typeof authSession!=='undefined' && authSession && authSession.role!=='reseller') boot(); }catch(e){}
 console.log('[biz] Pusat Bisnis siap');
+})();
+
+</script>
+<style id="ev-style">
+#evApp{display:none;min-height:100vh;background:var(--canvas);color:var(--ink);font-family:'Work Sans',sans-serif;padding:18px 14px 90px;box-sizing:border-box;}
+#evApp *,.ev-md *{box-sizing:border-box;}
+#evApp .ev-wrap{max-width:1180px;margin:0 auto;}
+#evApp h2{font-family:'Bebas Neue',sans-serif;letter-spacing:.04em;font-size:30px;margin:0 0 2px;font-weight:400;}
+#evApp h3,.ev-md h3{font-size:16px;margin:16px 0 8px;}
+#evApp .ev-sub,.ev-md .ev-sub{color:var(--ink-soft);font-size:13px;margin-bottom:12px;}
+#evApp .ev-head{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;flex-wrap:wrap;}
+#evApp .ev-tabs{display:flex;gap:6px;overflow-x:auto;padding-bottom:6px;margin:10px 0 14px;border-bottom:1.5px solid var(--line);}
+#evApp .ev-tabs button{flex:0 0 auto;border:1.5px solid var(--line);background:var(--white);color:var(--ink);padding:8px 13px;border-radius:9px;font:600 13px 'Work Sans',sans-serif;cursor:pointer;}
+#evApp .ev-tabs button.on{background:var(--denim-deep);border-color:var(--denim-deep);color:#fff;}
+#evApp .ev-n{display:inline-block;min-width:18px;padding:0 5px;margin-left:5px;border-radius:9px;background:var(--rust);color:#fff;font-size:11px;text-align:center;}
+#evApp .ev-card,.ev-md .ev-card{background:var(--white);border:1.5px solid var(--line);border-radius:14px;padding:14px;margin-bottom:14px;}
+#evApp .ev-grid{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));margin-bottom:14px;}
+#evApp .ev-stat{background:var(--white);border:1.5px solid var(--line);border-radius:12px;padding:11px 12px;cursor:default;}
+#evApp .ev-stat.click{cursor:pointer;}
+#evApp .ev-stat b{display:block;font-size:22px;font-family:'JetBrains Mono',monospace;}
+#evApp .ev-stat span{font-size:12px;color:var(--ink-soft);}
+#evApp .ev-stat.warn b{color:var(--rust);} #evApp .ev-stat.ok b{color:var(--green);}
+#evApp .ev-row,.ev-md .ev-row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px;}
+#evApp .ev-btn,.ev-md .ev-btn{border:1.5px solid var(--denim-deep);background:var(--denim-deep);color:#fff;border-radius:9px;padding:8px 13px;font:600 13px 'Work Sans',sans-serif;cursor:pointer;text-decoration:none;display:inline-block;}
+#evApp .ev-btn.ghost,.ev-md .ev-btn.ghost{background:transparent;color:var(--denim-deep);}
+#evApp .ev-btn.rust,.ev-md .ev-btn.rust{background:var(--rust);border-color:var(--rust);}
+#evApp .ev-btn.green,.ev-md .ev-btn.green{background:var(--green);border-color:var(--green);}
+#evApp .ev-btn.amber,.ev-md .ev-btn.amber{background:var(--amber);border-color:var(--amber);}
+#evApp .ev-btn.sm,.ev-md .ev-btn.sm{padding:5px 9px;font-size:12px;}
+#evApp .ev-btn:disabled,.ev-md .ev-btn:disabled{opacity:.45;cursor:not-allowed;}
+#evApp input,#evApp select,#evApp textarea,.ev-md input,.ev-md select,.ev-md textarea{width:100%;border:1.5px solid var(--line);border-radius:8px;padding:8px 9px;font:14px 'Work Sans',sans-serif;background:#fff;color:var(--ink);}
+#evApp input[type=checkbox]{width:auto;}
+#evApp input.miss,#evApp select.miss,#evApp textarea.miss{border-color:var(--rust);background:#fff4f0;}
+#evApp label,.ev-md label{display:block;font-size:12px;font-weight:600;color:var(--ink-soft);margin:8px 0 3px;}
+#evApp label .rq{color:var(--rust);}
+#evApp .ev-two{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));}
+#evApp .ev-three{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));}
+#evApp .ev-scroll{overflow-x:auto;}
+#evApp .ev-tbl,.ev-md .ev-tbl{width:100%;border-collapse:collapse;font-size:13px;}
+#evApp .ev-tbl th,.ev-md .ev-tbl th{text-align:left;font-size:11px;text-transform:uppercase;letter-spacing:.04em;color:var(--ink-soft);padding:7px 8px;border-bottom:1.5px solid var(--line);white-space:nowrap;}
+#evApp .ev-tbl td,.ev-md .ev-tbl td{padding:7px 8px;border-bottom:1px solid var(--line);vertical-align:middle;}
+#evApp .ev-tbl td.n,#evApp .ev-tbl th.n{text-align:right;font-family:'JetBrains Mono',monospace;white-space:nowrap;}
+#evApp .ev-tbl input{min-width:84px;padding:5px 6px;font-size:13px;}
+#evApp .ev-note{background:#FFF6DD;border:1.5px solid #E8CF86;border-radius:10px;padding:10px 12px;font-size:13px;margin-bottom:12px;}
+#evApp .ev-note.red{background:#FDEBE5;border-color:#E2A18C;color:#7a2a12;}
+#evApp .ev-note.green{background:#E7F3EA;border-color:#9CC8A9;color:#245338;}
+#evApp .ev-chip{display:inline-block;padding:3px 9px;border-radius:999px;font-size:11.5px;font-weight:700;background:var(--canvas-2);color:var(--ink);border:1px solid var(--line);white-space:nowrap;}
+#evApp .ev-chip.s-Baru{background:#E8EEF8;color:#233858;} #evApp .ev-chip.s-Review{background:#EFE9F8;color:#4b3f85;}
+#evApp .ev-chip.s-Penawaran{background:#FFF2D6;color:#8a5d10;} #evApp .ev-chip.s-Nego{background:#FBE6D4;color:#9a4a16;}
+#evApp .ev-chip.s-Deal{background:#DDEFE3;color:#245338;} #evApp .ev-chip.s-Produksi{background:#D3E8F0;color:#15506b;}
+#evApp .ev-chip.s-Selesai{background:#E4E4E4;color:#444;} #evApp .ev-chip.s-Tolak{background:#F6D9D0;color:#8a2c12;}
+#evApp .ev-chip.k-A{background:#DDEFE3;color:#245338;} #evApp .ev-chip.k-B{background:#E1ECF8;color:#233858;}
+#evApp .ev-chip.k-C{background:#FFF2D6;color:#8a5d10;} #evApp .ev-chip.k-D{background:#F6D9D0;color:#8a2c12;}
+#evApp .ev-chip.ok{background:#DDEFE3;color:#245338;} #evApp .ev-chip.own{background:#FFF2D6;color:#8a5d10;} #evApp .ev-chip.bad{background:#F6D9D0;color:#8a2c12;}
+#evApp .ev-list{display:grid;gap:10px;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));}
+#evApp .ev-item{background:var(--white);border:1.5px solid var(--line);border-radius:12px;padding:12px;cursor:pointer;}
+#evApp .ev-item:hover{border-color:var(--denim);}
+#evApp .ev-item b{display:block;font-size:15px;margin-bottom:2px;}
+#evApp .ev-item small{color:var(--ink-soft);display:block;font-size:12px;margin-top:3px;}
+#evApp .ev-hpp{font-family:'JetBrains Mono',monospace;font-size:13px;}
+#evApp .ev-big{font-family:'JetBrains Mono',monospace;font-size:22px;font-weight:700;}
+#evApp .ev-bar{height:10px;border-radius:6px;background:var(--canvas-2);overflow:hidden;margin:6px 0;}
+#evApp .ev-bar i{display:block;height:100%;background:var(--green);}
+#evApp .ev-bar i.w{background:var(--amber);} #evApp .ev-bar i.r{background:var(--rust);}
+#evApp .ev-log{max-height:340px;overflow:auto;font-size:12.5px;}
+#evApp .ev-log div{padding:6px 0;border-bottom:1px solid var(--line);}
+#evApp .ev-log small{color:var(--ink-soft);}
+#evApp .ev-chat{max-height:360px;overflow:auto;display:flex;flex-direction:column;gap:6px;margin-bottom:8px;}
+#evApp .ev-msg{max-width:88%;padding:7px 10px;border-radius:10px;background:var(--canvas-2);font-size:13px;}
+#evApp .ev-msg.me{align-self:flex-end;background:#DCE6F4;}
+#evApp .ev-msg small{display:block;color:var(--ink-soft);font-size:11px;}
+#evApp .ev-guide{font-size:11.5px;color:var(--ink-soft);line-height:1.4;}
+#evApp .ev-chk{display:flex;gap:8px;align-items:flex-start;padding:5px 0;font-size:13px;}
+#evApp .ev-chk input{margin-top:3px;}
+#evApp .ev-chk label{margin:0;font-weight:500;color:var(--ink);font-size:13px;}
+.ev-ov{position:fixed;inset:0;background:rgba(20,18,16,.55);z-index:100000;display:flex;align-items:flex-start;justify-content:center;padding:20px 10px;overflow:auto;}
+.ev-md{background:var(--white,#FFFCF6);color:var(--ink,#211D1A);font-family:'Work Sans',sans-serif;border-radius:14px;padding:18px;width:100%;max-width:560px;position:relative;}
+.ev-md.wide{max-width:820px;}
+.ev-md .ev-x{position:absolute;right:10px;top:6px;border:none;background:none;font-size:26px;cursor:pointer;color:var(--ink-soft,#5B5449);}
+.ev-md .ev-acts{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end;margin-top:12px;}
+#gn-btn-event .ev-nb{display:inline-block;min-width:16px;padding:0 4px;margin-left:5px;border-radius:8px;background:#e5533d;color:#fff;font-size:10px;text-align:center;}
+@media(max-width:640px){#evApp{padding:12px 8px 90px;}#evApp .ev-two{grid-template-columns:1fr;}}
+
+</style>
+<script id="ev-module">
+/* =====================================================================
+   EVENT & HPP — modul tambahan Tenx Apparel Terpadu (brief IT v1.0)
+   A. Kalkulator HPP & Harga per tier + persetujuan berbatas
+   B. Form Intake PIC Event (autosave, realtime)
+   C. Skoring & Keputusan Owner
+   Koleksi Firestore baru: evConfig, evConfigLog, evEvents, evQuotes, evNotif, evMeta
+   Data lama (projects, wspEmployees, bizCustomers) hanya DIBACA, tidak diubah.
+   ===================================================================== */
+(function(){
+if(window.__evLoaded) return; window.__evLoaded = true;
+
+const STATUSES = ['Baru','Review','Penawaran','Nego','Deal','Produksi','Selesai','Tolak'];
+const SIZES = ['S','M','L','XL','XXL','3XL','Lain'];
+const SKEMA = [['beli','Beli (end user)'],['po','PO / Reguler'],['barter','Barter'],['sponsorship','Sponsorship'],['sample','Sample gratis']];
+const KRIT = [
+  ['order','Nilai order (volume & potensi repeat)',20,'1: di bawah MOQ / sekali beli · 3: sekitar 3x MOQ · 5: 20x MOQ atau lebih, ada potensi repeat'],
+  ['reach','Reach & jumlah peserta',15,'1: <50 peserta & <500 followers · 3: ≥200 peserta / 2.000 followers · 5: ≥1.000 peserta / 10.000 followers'],
+  ['demografi','Kecocokan demografi',15,'1: tidak cocok dengan target pasar Tenx · 3: sebagian cocok · 5: sangat cocok (target utama Tenx)'],
+  ['benefit','Benefit & exposure untuk Tenx',15,'1: tidak ada benefit berstatus Ya · 3: 3 benefit Ya · 5: 6 benefit Ya atau lebih'],
+  ['kredibel','Kredibilitas penyelenggara & kepastian bayar',15,'1: tanpa dokumen & tanpa DP · 3: sebagian terverifikasi · 5: surat resmi, proposal, riwayat event, DP jelas'],
+  ['produksi','Kelayakan produksi',10,'1: deadline di bawah lead time · 3: cukup longgar · 5: sangat longgar & kapasitas bulan itu lega'],
+  ['margin','Kesehatan margin skema',10,'1: margin ≤ 0 / di bawah HPP · 3: sedikit di bawah minimum · 5: mencapai target margin']
+];
+const SCREEN_DEF = ['PIC jelas & bisa dihubungi','Penyelenggara punya organisasi / kampus resmi','Event punya tanggal & lokasi pasti','Jumlah peserta realistis','Ada proposal atau surat resmi','Budget panitia jelas','Rencana pembayaran / DP jelas','Brief produk lengkap (jumlah, ukuran, desain)','Tanggal butuh barang masuk akal dengan lead time'];
+const BENEFITS = [['logo','Logo Tenx'],['booth','Booth'],['mc','Mention MC'],['postingan','Postingan kolab'],['eksklusif','Hak eksklusif'],['kode','Kode diskon'],['lainnya','Lainnya']];
+const DOCS = [['proposal','Proposal'],['desain','Desain'],['peserta','Data peserta'],['dokumentasi','Dokumentasi'],['surat','Surat resmi']];
+
+const DEF_CFG = {
+  version:1, berlaku:'', 
+  tiers:[{id:'T1',min:12,max:24},{id:'T2',min:25,max:49},{id:'T3',min:50,max:99},{id:'T4',min:100,max:299},{id:'T5',min:300,max:499},{id:'T6',min:500,max:999},{id:'T7',min:1000,max:null}],
+  products:[{id:'p_kaos',nama:'Kaos',leadTime:'',cost:{}},{id:'p_polo',nama:'Polo',leadTime:'',cost:{}},{id:'p_jersey',nama:'Jersey',leadTime:'',cost:{}}],
+  techs:[{id:'t_sablon',nama:'Sablon',cost:{}},{id:'t_dtf',nama:'DTF',cost:{}},{id:'t_bordir',nama:'Bordir',cost:{}},{id:'t_sublim',nama:'Sublim',cost:{}}],
+  rushPct:15, leadTimeStd:14, kapasitasBulanan:1000, batasInvestasiBulanan:0,
+  margin:{reguler:{min:30,target:40},A:{min:15,target:15},B:{min:20,target:25},C:{min:25,target:25},D:{min:30,target:40}},
+  diskonMax:{reguler:10,A:10,B:7,C:5,D:0},
+  dp:{normal:50,ab:30,floor:30},
+  sampleMax:{reguler:0,A:3,B:2,C:0,D:0},
+  konversi:2, profitPerBuyer:0, faktorRepeat:1,
+  kelas:{A:80,B:65,C:50},
+  hak:{hargaJual:true,diskon:true,dp:true,sample:true,barter:true,sponsor:true},
+  screening:SCREEN_DEF
+};
+const HAK_LABEL = {hargaJual:'Menyetujui harga jual',diskon:'Menyetujui diskon',dp:'Menyetujui DP',sample:'Menyetujui sample gratis',barter:'Menyetujui barter',sponsor:'Menyetujui sponsorship'};
+const COST_P = [['bahan','Bahan'],['produksi','Produksi/jahit'],['sample','Sample'],['qc','QC'],['packing','Packing'],['ongkir','Ongkir'],['reject','Reject %'],['overhead','Overhead']];
+const COST_T = [['dasar','Cetak dasar (1 warna, 1 titik)'],['perWarna','Tambah / warna'],['perTitik','Tambah / titik'],['setup','Setup tetap / order']];
+
+const S = { cfg:null, draft:null, events:[], quotes:[], cfgLog:[], notifs:[], projects:[], emps:[], custs:[], ready:{}, err:{},
+  tab:'dashboard', evId:'', evTab:'intake', filter:'semua', q:'', setTab:'tier', setProd:'', setTech:'', booted:false, calc:null, qEdit:'', seen:0 };
+
+const $ = id => document.getElementById(id);
+const E = v => { try{ return escapeHtml(String(v==null?'':v)); }catch(e){ return String(v==null?'':v); } };
+const EA = v => String(v==null?'':v).replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;');
+const J = v => EA(JSON.stringify(v));
+const R = n => { try{ return rupiah(n); }catch(e){ return 'Rp'+Math.round(n||0).toLocaleString('id-ID'); } };
+const n0 = v => { const x = parseFloat(String(v==null?'':v).replace(/,/g,'.')); return isNaN(x) ? 0 : x; };
+const pad = n => String(n).padStart(2,'0');
+const ymd = d => d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const monthKey = v => { const m = String(v||'').match(/^(\d{4})-(\d{2})/); return m ? m[1]+'-'+m[2] : ''; };
+const fmtD = v => { if(!v) return '-'; const d = typeof v==='number' ? new Date(v) : new Date(String(v).length===10 ? v+'T00:00:00' : v); return isNaN(d) ? '-' : d.toLocaleDateString('id-ID',{day:'2-digit',month:'short',year:'numeric'}); };
+const fmtDT = v => { const d = new Date(v); return isNaN(d) ? '-' : d.toLocaleString('id-ID',{day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'}); };
+const dbOK = () => { try{ return typeof db!=='undefined' && !!db; }catch(e){ return false; } };
+const isOwner = () => { try{ return !!(authIsOwner() || wspIsOwnerAuthed()); }catch(e){ return false; } };
+const who = () => { try{ return (authSession && authSession.nama) || 'Pengguna'; }catch(e){ return 'Pengguna'; } };
+const myRole = () => isOwner() ? 'owner' : 'karyawan';
+const toast = m => { try{ rsToast(m); }catch(e){ try{ wspToast(m); }catch(e2){ alert(m); } } };
+const clone = o => JSON.parse(JSON.stringify(o));
+const getP = (o, path) => path.split('.').reduce((a,k)=> (a==null ? undefined : a[k]), o);
+function setP(o, path, v){ const ks = path.split('.'); let a = o; for(let i=0;i<ks.length-1;i++){ if(a[ks[i]]==null || typeof a[ks[i]]!=='object') a[ks[i]] = {}; a = a[ks[i]]; } a[ks[ks.length-1]] = v; }
+function mergeDef(d, s){ if(s==null) return clone(d); if(Array.isArray(d) || typeof d!=='object' || d===null) return s; const o = {}; Object.keys(d).forEach(k=>{ o[k] = mergeDef(d[k], s[k]); }); Object.keys(s).forEach(k=>{ if(!(k in o)) o[k] = s[k]; }); return o; }
+const cfg = () => S.cfg || clone(DEF_CFG);
+const evById = id => S.events.find(e=>e.id===id);
+
+/* ---------- modal ---------- */
+function modal(html, wide){ closeM(); const o = document.createElement('div'); o.className = 'ev-ov'; o.id = 'evOv'; o.innerHTML = '<div class="ev-md'+(wide?' wide':'')+'"><button class="ev-x" onclick="evClose()">×</button>'+html+'</div>'; document.body.appendChild(o); }
+function closeM(){ const o = $('evOv'); if(o) o.remove(); }
+window.evClose = closeM;
+
+/* ---------- tier & HPP ---------- */
+function tierFor(qty, c){
+  const T = c.tiers; if(!T.length) return null;
+  for(const t of T){ if(qty>=n0(t.min) && (t.max==null || t.max==='' || qty<=n0(t.max))) return t; }
+  return qty<n0(T[0].min) ? T[0] : T[T.length-1];
+}
+const moqOf = c => c.tiers.length ? n0(c.tiers[0].min) : 0;
+function daysTo(dateStr){ if(!dateStr) return null; const d = new Date(dateStr+'T00:00:00'); if(isNaN(d)) return null; const t = new Date(); t.setHours(0,0,0,0); return Math.round((d-t)/86400000); }
+function sizesQty(sz){ return SIZES.reduce((s,k)=> s + (parseInt(sz && sz[k])||0), 0); }
+
+/* Hitung HPP penuh/pcs = bahan + produksi + cetak + setup/qty + sample + QC + packing + ongkir + reject + overhead */
+function hppCalc(c, cf){
+  const qty = sizesQty(c.sizes), tier = tierFor(qty, cf);
+  const prod = cf.products.find(p=>p.id===c.productId), tech = cf.techs.find(t=>t.id===c.techId);
+  const pc = (prod && tier && prod.cost && prod.cost[tier.id]) || {}, tc = (tech && tier && tech.cost && tech.cost[tier.id]) || {};
+  const warna = Math.max(1, parseInt(c.warna)||1), titik = Math.max(1, parseInt(c.titik)||1);
+  const bahan = n0(pc.bahan), produksi = n0(pc.produksi);
+  const cetak = n0(tc.dasar) + n0(tc.perWarna)*(warna-1) + n0(tc.perTitik)*(titik-1);
+  const setupTotal = n0(tc.setup), setupPer = qty>0 ? setupTotal/qty : 0;
+  const sample = n0(pc.sample), qc = n0(pc.qc), packing = n0(pc.packing), ongkir = n0(pc.ongkir), overhead = n0(pc.overhead);
+  const reject = (bahan+produksi+cetak) * n0(pc.reject)/100;
+  const base = bahan+produksi+cetak+setupPer+sample+qc+packing+ongkir+reject+overhead;
+  const lead = n0(prod && prod.leadTime) || n0(cf.leadTimeStd);
+  const dl = daysTo(c.deadline), underLead = dl!=null && dl < lead;
+  const rushOn = !!c.rush || underLead;
+  const rush = rushOn ? base*n0(cf.rushPct)/100 : 0;
+  const hpp = base + rush;
+  const filled = !!(prod && tech && tier && bahan>0 && produksi>0 && n0(tc.dasar)>0);
+  return { qty, tier, prod, tech, warna, titik, bahan, produksi, cetak, setupTotal, setupPer, sample, qc, packing, ongkir, reject, overhead, base, rush, rushOn, hpp, total:hpp*qty, lead, dl, underLead, belowMoq: qty>0 && qty<moqOf(cf), filled };
+}
+const isRegulerSkema = s => s==='beli' || s==='po';
+function ruleKey(skema, kelas){ if(kelas==='D') return 'D'; if(isRegulerSkema(skema) || !kelas) return 'reguler'; return kelas; }
+function investLimit(ev, cf){
+  const peserta = n0(getP(ev,'intake.B.peserta'));
+  const inv = ev.invest || {};
+  const konv = inv.konversi!=null && inv.konversi!=='' ? n0(inv.konversi) : n0(cf.konversi);
+  const prof = inv.profit!=null && inv.profit!=='' ? n0(inv.profit) : n0(cf.profitPerBuyer);
+  const rep = inv.repeat!=null && inv.repeat!=='' ? n0(inv.repeat) : n0(cf.faktorRepeat);
+  return { peserta, konv, prof, rep, limit: peserta*(konv/100)*prof*rep };
+}
+const kelasOf = ev => ev && ev.skor && ev.skor.final ? ev.skor.final.kelas : '';
+
+/* Evaluasi seluruh aturan persetujuan (bagian 5 brief) */
+function evaluate(c, ev, cf, h){
+  const kelas = kelasOf(ev), key = ruleKey(c.skema, kelas), mr = cf.margin[key] || cf.margin.reguler;
+  const harga = n0(c.harga), disk = Math.max(0, n0(c.diskon)), dp = n0(c.dp), subsidi = n0(c.subsidi), sg = Math.max(0, parseInt(c.sampleGratis)||0), barterNilai = n0(c.barterNilai), benefit = n0(c.benefitNilai);
+  const qty = h.qty, eff = harga*(1-disk/100), rev = eff*qty, net = rev - subsidi;
+  const netPcs = qty>0 ? net/qty : 0;
+  const margin = net>0 ? (net - h.hpp*qty)/net*100 : (qty>0 ? -100 : 0);
+  const diskNom = harga*qty*disk/100, invest = diskNom + subsidi + sg*h.hpp + (c.skema==='barter' ? barterNilai : 0);
+  const lim = ev ? investLimit(ev, cf) : { limit:0, peserta:0, konv:0, prof:0, rep:0 };
+  const overLimit = invest > lim.limit + 0.5, hak = cf.hak || {};
+  const items = [], add = (jenis, ok, why, hakKey) => { const off = hakKey && hak[hakKey]===false; items.push({ jenis, ok: ok && !off, why: off ? 'Hak karyawan untuk jenis ini dinonaktifkan owner' : why }); };
+  const belowHpp = qty>0 && netPcs < h.hpp - 0.5;
+  const barterOK = c.skema==='barter' && benefit>0 && String(c.benefitDesc||'').trim().length>2;
+  add('Harga jual', !belowHpp && margin >= mr.min - 0.001, belowHpp ? 'Harga bersih per pcs ('+R(netPcs)+') di bawah HPP penuh ('+R(h.hpp)+')' : (margin>=mr.min-0.001 ? 'Margin '+margin.toFixed(1)+'% ≥ minimum '+mr.min+'%' : 'Margin '+margin.toFixed(1)+'% di bawah minimum '+mr.min+'%'), 'hargaJual');
+  if(disk>0){ const dmax = n0(cf.diskonMax[key]); add('Diskon', disk<=dmax && margin>=mr.min-0.001, disk>dmax ? 'Diskon '+disk+'% melewati batas '+dmax+'%' : (margin<mr.min-0.001 ? 'Diskon menembus margin minimum' : 'Diskon '+disk+'% dalam batas '+dmax+'%'), 'diskon'); }
+  const dpNeed = (kelas==='A'||kelas==='B') ? n0(cf.dp.ab) : n0(cf.dp.normal);
+  add('DP', dp>=dpNeed && dp>=n0(cf.dp.floor), dp<n0(cf.dp.floor) ? 'DP '+dp+'% di bawah '+cf.dp.floor+'%' : (dp>=dpNeed ? 'DP '+dp+'% memenuhi syarat ('+dpNeed+'%)' : 'DP '+dp+'% di bawah syarat '+dpNeed+'% untuk '+(kelas?'kelas '+kelas:'order reguler')), 'dp');
+  if(sg>0){ const smax = n0(cf.sampleMax[kelas||'reguler']); add('Sample gratis', sg<=smax && !overLimit, sg>smax ? sg+' pcs melewati kebijakan ('+smax+' pcs)' : (overLimit ? 'Melewati batas investasi' : 'Sesuai kebijakan'), 'sample'); }
+  if(c.skema==='barter') add('Barter', barterOK && !overLimit, !barterOK ? 'Belum ada nilai benefit terukur & deskripsi tertulis' : (overLimit ? 'Melewati batas investasi' : 'Benefit terukur '+R(benefit)), 'barter');
+  if(c.skema==='sponsorship' || subsidi>0) add('Sponsorship', (kelas==='A'||kelas==='B') && !overLimit, !(kelas==='A'||kelas==='B') ? (kelas ? 'Kelas '+kelas+' tidak boleh disetujui karyawan' : 'Kelas event belum ditetapkan owner') : (overLimit ? 'Melewati batas investasi' : 'Kelas '+kelas+', dalam batas investasi'), 'sponsor');
+  if(h.belowMoq) add('MOQ', false, 'Jumlah '+qty+' pcs di bawah MOQ '+moqOf(cf)+' pcs');
+  if(h.underLead) add('Deadline', false, 'Deadline '+h.dl+' hari lagi, di bawah lead time '+h.lead+' hari');
+  if(overLimit && invest>0) add('Batas investasi', false, 'Total investasi '+R(invest)+' melewati batas '+R(lim.limit)+(lim.limit<=0?' (batas belum diatur)':''));
+  const blockedHpp = belowHpp && !barterOK;
+  const ownerItems = items.filter(i=>!i.ok);
+  let status = 'auto'; if(ownerItems.length) status = 'owner'; if(blockedHpp) status = 'blok';
+  if(!h.filled || qty<=0 || harga<=0 && c.skema!=='barter' && c.skema!=='sample') status = status==='blok' ? 'blok' : 'incomplete';
+  return { kelas, key, mr, harga, disk, dp, eff, rev, net, netPcs, margin, invest, lim, overLimit, items, ownerItems, belowHpp, blockedHpp, barterOK, status, subsidi, sg, hargaEU:h.hpp/(1-cf.margin.reguler.min/100), hargaEUTarget:h.hpp/(1-cf.margin.reguler.target/100), hargaSponsor: kelas ? h.hpp/(1-(cf.margin[kelas]||cf.margin.reguler).min/100) : 0 };
+}
+
+/* ---------- skoring otomatis ---------- */
+function capacityUsed(cf, monthStr, exceptId){
+  let used = 0;
+  S.events.forEach(e=>{ if(e.id===exceptId) return; if(['Deal','Produksi'].indexOf(e.status)>=0 && !e.projectId && monthKey(getP(e,'intake.C.tanggalButuh'))===monthStr) used += n0(getP(e,'intake.C.totalQty')); });
+  S.projects.forEach(p=>{ try{ if(p.status!=='selesai' && monthKey(p.deadline)===monthStr) used += (p.ukuran||[]).reduce((s,u)=>s+(parseInt(u.qty)||0),0); }catch(x){} });
+  const cap = n0(cf.kapasitasBulanan); return { used, cap, pct: cap>0 ? Math.round(used/cap*100) : 0 };
+}
+function latestQuote(evId){ const q = S.quotes.filter(x=>x.eventId===evId && x.status!=='ditolak_owner'); q.sort((a,b)=>(b.createdAt||0)-(a.createdAt||0)); return q[0] || null; }
+function autoScore(ev, cf){
+  const I = ev.intake || {}, B = I.B || {}, C = I.C || {}, D = I.D || {}, Ex = I.E || {}, out = {};
+  const cap2 = (v, has) => has ? v : Math.min(v, 2);
+  const qty = n0(C.totalQty), moq = moqOf(cf);
+  { let v = 1, r = 'Jumlah belum diisi'; if(qty>0 && moq>0){ const x = qty/moq; v = x>=20?5 : x>=8?4 : x>=3?3 : x>=1?2 : 1; r = qty+' pcs = '+x.toFixed(1)+'x MOQ ('+moq+')'; } out.order = { v: cap2(v, qty>0), r }; }
+  const ps = n0(B.peserta), fl = n0(B.followers);
+  { const a = ps>=1000?5 : ps>=500?4 : ps>=200?3 : ps>=50?2 : ps>0?1:0, b = fl>=10000?5 : fl>=5000?4 : fl>=2000?3 : fl>=500?2 : fl>0?1:0, v = Math.max(a,b,1); out.reach = { v: cap2(v, ps>0||fl>0), r: (ps||'?')+' peserta, '+(fl||'?')+' followers' }; }
+  out.demografi = { v: 2, r: 'Input manual owner (belum diisi = maks 2)', manual:true };
+  { const y = BENEFITS.filter(b=>getP(Ex,b[0])==='Ya').length; const v = y>=6?5 : y>=4?4 : y>=3?3 : y>=1?2 : 1; const any = BENEFITS.some(b=>getP(Ex,b[0])); out.benefit = { v: cap2(v, any), r: y+' benefit berstatus Ya' }; }
+  { const docs = ev.docs || [], has = k => docs.some(d=>d.kat===k); let pts = 0, parts = []; if(has('surat')){ pts++; parts.push('surat resmi'); } if(has('proposal')){ pts++; parts.push('proposal'); } if(String(B.eventSebelumnya||'').trim()){ pts++; parts.push('event sebelumnya'); } if(n0(D.dpRencana)>=30){ pts++; parts.push('rencana DP '+D.dpRencana+'%'); }
+    out.kredibel = { v: cap2(1+pts, pts>0), r: parts.length ? parts.join(', ') : 'Belum ada dokumen / data kredibilitas' }; }
+  { const dl = daysTo(C.tanggalButuh), lead = n0(cf.leadTimeStd); let v = 2, r = 'Tanggal butuh belum diisi';
+    if(dl!=null){ v = dl < lead ? 1 : dl >= lead*2 ? 5 : dl >= lead*1.5 ? 4 : 3; r = dl+' hari lagi vs lead time '+lead+' hari'; const cp = capacityUsed(cf, monthKey(C.tanggalButuh), ev.id); if(cp.cap>0){ if(cp.pct>=90){ v = Math.max(1, v-2); } else if(cp.pct>=75){ v = Math.max(1, v-1); } r += ' · kapasitas bulan itu '+cp.pct+'% terpakai'; } }
+    out.produksi = { v: cap2(v, dl!=null), r }; }
+  { const q = latestQuote(ev.id); let v = 2, r = 'Belum ada penawaran di kalkulator'; if(q && q.hasil){ const m = q.hasil.margin, mr = q.hasil.mr || cf.margin.reguler; v = m<=0 ? 1 : m>=mr.target ? 5 : m>=mr.min ? 4 : m>=mr.min-5 ? 3 : 2; r = 'Margin penawaran '+m.toFixed(1)+'% (target '+mr.target+'%)'; } out.margin = { v: cap2(v, !!q), r }; }
+  return out;
+}
+function scoreCalc(ev, cf){
+  const auto = autoScore(ev, cf), ov = (ev.skor && ev.skor.ov) || {}; let total = 0; const rows = KRIT.map(k=>{ const a = auto[k[0]], o = n0(ov[k[0]]); const v = o>=1 && o<=5 ? o : a.v; const pts = v/5*k[2]; total += pts; return { key:k[0], nama:k[1], bobot:k[2], guide:k[3], auto:a, ov:o, v, pts }; });
+  total = Math.round(total*10)/10; const K = cf.kelas; const kelas = total>=n0(K.A) ? 'A' : total>=n0(K.B) ? 'B' : total>=n0(K.C) ? 'C' : 'D';
+  return { rows, total, kelas };
+}
+const KELAS_LBL = { A:'A (prioritas)', B:'B (layak)', C:'C (marginal)', D:'D (tidak layak)' };
+
+/* ===================== DATA LAYER ===================== */
+function sub(col, key, fn, q){
+  try{ (q || db.collection(col)).onSnapshot(sn=>{ S[key] = sn.docs.map(fn || (d=>Object.assign({id:d.id}, d.data()))); S.ready[key] = true; delete S.err[key]; refresh(); }, err=>{ console.warn('[ev] '+col, err); S.ready[key] = true; S.err[key] = String(err.code||err.message||err); refresh(); }); }catch(e){ console.warn(e); }
+}
+function boot(){
+  if(S.booted || !dbOK()) return; S.booted = true;
+  try{ S.seen = Number(localStorage.getItem('ev_seen_'+myRole())||0); }catch(e){}
+  sub('evEvents','events'); sub('evQuotes','quotes');
+  sub('evNotif','notifs', null, db.collection('evNotif').orderBy('at','desc').limit(80));
+  sub('evConfigLog','cfgLog', null, db.collection('evConfigLog').orderBy('at','desc').limit(40));
+  sub('projects','projects'); sub('wspEmployees','emps'); sub('bizCustomers','custs');
+  try{ db.collection('evConfig').doc('main').onSnapshot(d=>{ S.cfg = mergeDef(DEF_CFG, d.exists ? d.data() : null); S.ready.cfg = true; if(!S.draft) S.draft = null; refresh(); }, e=>{ S.ready.cfg = true; S.err.cfg = String(e.code||e); S.cfg = clone(DEF_CFG); refresh(); }); }catch(e){}
+}
+let rt = null;
+function refresh(){
+  clearTimeout(rt);
+  rt = setTimeout(()=>{
+    try{ updateBadge(); }catch(e){}
+    if(typeof currentMode==='undefined' || currentMode!=='event') return;
+    const ae = document.activeElement, app = $('evApp');
+    const typing = ae && app && app.contains(ae) && /INPUT|TEXTAREA|SELECT/.test(ae.tagName);
+    if(S.evId && S.evTab==='intake'){ patchEvent(); return; }
+    if(S.evId && typing){ patchEvent(); return; }
+    if(typing) return;
+    render();
+  }, 250);
+}
+async function nextCode(kind){
+  const ref = db.collection('evMeta').doc('counters');
+  try{ const n = await db.runTransaction(async tx=>{ const d = await tx.get(ref); const cur = d.exists ? (d.data()[kind]||0) : 0; tx.set(ref, {[kind]:cur+1}, {merge:true}); return cur+1; }); return n; }
+  catch(e){ console.warn('counter', e); return Date.now()%100000; }
+}
+function logEntry(aksi, detail, extra){ const o = Object.assign({ at:Date.now(), by:who(), role:myRole(), aksi, detail:detail||'' }, extra||{}); Object.keys(o).forEach(k=>{ if(o[k]===undefined) o[k] = ''; }); return o; }
+async function evLog(id, aksi, detail, extra){
+  try{ await db.collection('evEvents').doc(id).update({ log: firebase.firestore.FieldValue.arrayUnion(logEntry(aksi, detail, extra)), updatedAt:Date.now(), updatedBy:who() }); }catch(e){ console.warn(e); }
+}
+async function notify(to, text, evId){
+  try{ await db.collection('evNotif').add({ to, text, evId:evId||'', at:Date.now(), by:who() }); }catch(e){ console.warn('notif', e); }
+}
+const otherRole = () => myRole()==='owner' ? 'karyawan' : 'owner';
+function unreadCount(){ const r = myRole(); return S.notifs.filter(n=>(n.to===r || n.to==='semua') && n.at>S.seen && n.by!==who()).length; }
+function updateBadge(){ const b = $('gn-btn-event'); if(!b) return; const n = unreadCount()+ (isOwner() ? S.quotes.filter(q=>q.status==='menunggu_owner').length : 0); b.innerHTML = 'Event &amp; HPP'+(n?'<span class="ev-nb">'+n+'</span>':''); }
+
+/* ---------- event CRUD ---------- */
+window.evNew = async function(){
+  if(!dbOK()) return alert('Database belum terhubung.');
+  const n = await nextCode('event'), kode = 'EV-'+String(n).padStart(4,'0');
+  const ref = db.collection('evEvents').doc();
+  const intake = { A:{ waktu:new Date(Date.now()-new Date().getTimezoneOffset()*60000).toISOString().slice(0,16), penerima:who() }, B:{}, C:{}, D:{}, E:{}, G:{ chk:{} } };
+  await ref.set({ id:ref.id, kode, status:'Baru', createdAt:Date.now(), createdBy:who(), updatedAt:Date.now(), updatedBy:who(), intake, docs:[], notes:[], log:[logEntry('Event dibuat', kode)], dp:'belum', desain:'belum', keputusan:null, skor:{ ov:{}, final:null }, invest:{}, hasil:{} });
+  S.evId = ref.id; S.evTab = 'intake'; S.tab = 'event'; render();
+};
+window.evOpen = function(id, tab){ S.evId = id; S.evTab = tab || 'intake'; S.tab = 'event'; S.calc = null; S.qEdit = ''; render(); window.scrollTo(0,0); };
+window.evBack = function(){ S.evId = ''; S.calc = null; render(); };
+window.evTab = function(t){ S.tab = t; S.evId = ''; render(); window.scrollTo(0,0); };
+window.evSubTab = function(t){ S.evTab = t; render(); };
+
+/* ---------- autosave (tanpa tombol simpan) ---------- */
+const pend = {};
+function saveField(path, val, type){
+  const ev = evById(S.evId); if(!ev) return;
+  let v = val; if(type==='number') v = (val===''||val==null) ? '' : n0(val);
+  setP(ev, path, v);               // optimistik di lokal
+  clearTimeout(pend[path]); setSaveState('saving');
+  pend[path] = setTimeout(async ()=>{
+    try{ await db.collection('evEvents').doc(ev.id).update({ [path]: v, updatedAt:Date.now(), updatedBy:who() }); setSaveState('ok'); }
+    catch(e){ console.warn(e); setSaveState('err'); }
+  }, 500);
+}
+function setSaveState(s){ const el = $('evSave'); if(!el) return; el.textContent = s==='saving' ? 'Menyimpan…' : s==='ok' ? '✓ Tersimpan otomatis' : s==='err' ? '⚠ Gagal menyimpan' : ''; el.style.color = s==='err' ? 'var(--rust)' : 'var(--ink-soft)'; }
+document.addEventListener('input', onFieldEvt, true);
+document.addEventListener('change', onFieldEvt, true);
+function onFieldEvt(e){
+  const t = e.target; if(!t || !t.closest || !t.closest('#evApp')) return;
+  if(t.dataset.path && S.evId){
+    const type = t.type==='checkbox' ? 'bool' : t.dataset.type; const v = t.type==='checkbox' ? t.checked : t.value;
+    if(e.type==='input' && t.tagName==='SELECT') return;
+    saveField(t.dataset.path, v, type);
+    if(t.classList.contains('miss') && String(t.value).trim()) t.classList.remove('miss');
+    if(/^skor\.ov\./.test(t.dataset.path)) setTimeout(()=>{ const b = $('evSkorBox'); if(b) b.innerHTML = skorInner(evById(S.evId)); },30);
+    else if(/^invest\./.test(t.dataset.path)) setTimeout(()=>{ const ev = evById(S.evId), el = $('evInvLimit'); if(ev && el) el.textContent = R(investLimit(ev, cfg()).limit); },30);
+  }
+  else if(t.dataset.calc){ if(t.classList.contains('miss')) t.classList.remove('miss'); calcSet(t.dataset.calc, t.type==='checkbox' ? t.checked : t.value, t.dataset.sz); }
+  else if(t.dataset.cfg && S.draft){ setP(S.draft, t.dataset.cfg, t.type==='checkbox' ? t.checked : (t.dataset.type==='text' ? t.value : (t.value===''?'':n0(t.value)))); }
+  else if(t.dataset.cfglines && S.draft){ S.draft[t.dataset.cfglines] = t.value.split('\n').map(s=>s.trim()).filter(Boolean); }
+}
+/* sinkron realtime: perbarui kolom yang tidak sedang diketik */
+function patchEvent(){
+  const ev = evById(S.evId), app = $('evApp'); if(!ev || !app) return;
+  app.querySelectorAll('[data-path]').forEach(el=>{
+    if(el===document.activeElement) return; const v = getP(ev, el.dataset.path);
+    if(el.type==='checkbox'){ el.checked = !!v; } else { const s = v==null ? '' : String(v); if(el.value!==s) el.value = s; }
+  });
+  const head = $('evHead'); if(head) head.innerHTML = headInner(ev);
+  const ae = document.activeElement;
+  [['evLogBox',()=>logInner(ev)],['evNotesBox',()=>notesInner(ev)],['evDocsBox',()=>docsInner(ev)],['evQuoteBox',()=>quoteListInner(ev)],['evSkorBox',()=>skorInner(ev)],['evHasilInfo',()=>hasilInfo(ev)]].forEach(p=>{ const el = $(p[0]); if(el && !(ae && el.contains(ae) && /INPUT|TEXTAREA|SELECT/.test(ae.tagName))) el.innerHTML = p[1](); });
+  const o = $('evCalcOut'); if(o && S.calc) o.innerHTML = calcOutInner();
+}
+
+/* ===================== DAFTAR EVENT ===================== */
+function evCard(e){
+  const C = (e.intake||{}).C||{}, B = (e.intake||{}).B||{}, A = (e.intake||{}).A||{}, k = kelasOf(e);
+  return '<div class="ev-item" onclick="evOpen('+J(e.id)+')"><div class="ev-row" style="margin:0 0 4px;justify-content:space-between"><span class="mono" style="font-size:12px;color:var(--ink-soft)">'+E(e.kode)+'</span><span><span class="ev-chip s-'+e.status+'">'+e.status+'</span>'+(k?' <span class="ev-chip k-'+k+'">Kelas '+k+'</span>':'')+'</span></div><b>'+E(B.nama||'(Event tanpa nama)')+'</b><small>PIC: '+E(A.namaPIC||'-')+(A.kampus?' · '+E(A.kampus):'')+'</small><small>'+(n0(C.totalQty)?n0(C.totalQty)+' pcs · ':'')+(B.tanggal?fmtD(B.tanggal):'tanggal belum diisi')+'</small>'+(e.skor&&e.skor.final?'<small>Skor '+e.skor.final.total+'/100</small>':'')+'<small>Diperbarui '+fmtDT(e.updatedAt)+' oleh '+E(e.updatedBy||'-')+'</small></div>';
+}
+function tabEvents(){
+  const q = S.q.toLowerCase(); let list = S.events.slice().sort((a,b)=>(b.updatedAt||0)-(a.updatedAt||0));
+  if(S.filter!=='semua') list = list.filter(e=>e.status===S.filter);
+  if(q) list = list.filter(e=>JSON.stringify([e.kode, e.intake&&e.intake.A, e.intake&&e.intake.B]).toLowerCase().indexOf(q)>=0);
+  const cnt = s => S.events.filter(e=>e.status===s).length;
+  return '<div class="ev-row"><button class="ev-btn" onclick="evNew()">+ Event Baru</button><input style="max-width:260px" placeholder="Cari event / PIC…" value="'+EA(S.q)+'" oninput="evSearch(this.value)"></div>'+
+    '<div class="ev-row">'+['semua'].concat(STATUSES).map(s=>'<button class="ev-btn sm '+(S.filter===s?'':'ghost')+'" onclick="evFilter('+J(s)+')">'+(s==='semua'?'Semua ('+S.events.length+')':s+' ('+cnt(s)+')')+'</button>').join('')+'</div>'+
+    (list.length ? '<div class="ev-list">'+list.map(evCard).join('')+'</div>' : '<div class="ev-note">Belum ada event'+(S.filter!=='semua'?' berstatus '+S.filter:'')+'. Klik <b>+ Event Baru</b> saat PIC menghubungi Anda.</div>');
+}
+window.evFilter = f => { S.filter = f; render(); };
+window.evSearch = v => { S.q = v; clearTimeout(window.__evq); window.__evq = setTimeout(()=>{ const l = $('evListHost'); if(l) l.innerHTML = tabEvents(); else render(); const i = document.querySelector('#evApp input[placeholder^="Cari"]'); if(i){ i.focus(); i.setSelectionRange(v.length, v.length); } }, 200); };
+
+/* ===================== DETAIL EVENT ===================== */
+function headInner(ev){
+  const k = kelasOf(ev), B = (ev.intake||{}).B||{};
+  return '<div class="ev-row" style="justify-content:space-between;margin-bottom:6px"><div><span class="mono" style="color:var(--ink-soft)">'+E(ev.kode)+'</span> <span class="ev-chip s-'+ev.status+'">'+ev.status+'</span>'+(k?' <span class="ev-chip k-'+k+'">Kelas '+KELAS_LBL[k]+' · skor '+ev.skor.final.total+'</span>':' <span class="ev-chip">Belum diskor</span>')+(ev.keputusan?' <span class="ev-chip '+(ev.keputusan.aksi==='Tolak'?'bad':ev.keputusan.aksi==='Lanjut'?'ok':'own')+'">Keputusan: '+ev.keputusan.aksi+'</span>':'')+'</div><div id="evSave" style="font-size:12px;color:var(--ink-soft)"></div></div>'+
+    '<h2 style="font-size:26px">'+E(B.nama||'Event tanpa nama')+'</h2>';
+}
+function detail(){
+  const ev = evById(S.evId); if(!ev) return '<div class="ev-note">Event tidak ditemukan.</div><button class="ev-btn ghost" onclick="evBack()">← Kembali</button>';
+  const own = isOwner(), T = [['intake','Intake'],['kalk','Kalkulator & Penawaran'],['skor','Skoring'+(own?' & Keputusan':'')],['catatan','Catatan & Riwayat'],['hasil','Status & Hasil']];
+  const pend = S.quotes.filter(q=>q.eventId===ev.id && q.status==='menunggu_owner').length;
+  let body = '';
+  try{ body = ({intake:tabIntake, kalk:tabKalk, skor:tabSkor, catatan:tabCatatan, hasil:tabHasil})[S.evTab](ev); }catch(e){ console.error(e); body = '<div class="ev-note red">Kesalahan menampilkan tab: '+E(e.message)+'</div>'; }
+  return '<div class="ev-row"><button class="ev-btn ghost sm" onclick="evBack()">← Semua event</button></div><div id="evHead">'+headInner(ev)+'</div>'+
+    '<div class="ev-tabs">'+T.map(t=>'<button class="'+(S.evTab===t[0]?'on':'')+'" onclick="evSubTab('+J(t[0])+')">'+t[1]+(t[0]==='kalk'&&pend?'<span class="ev-n">'+pend+'</span>':'')+'</button>').join('')+'</div>'+body;
+}
+
+/* ---------- Modul B: form intake ---------- */
+function fld(path, label, o){
+  o = o || {}; const ev = evById(S.evId), v = getP(ev, 'intake.'+path), type = o.type || 'text', id = 'f_'+path.replace(/\./g,'_');
+  const req = o.req ? ' <span class="rq">*</span>' : '', cls = (o.req && S.miss && S.miss.indexOf(path)>=0 && !String(v==null?'':v).trim()) ? ' miss' : '';
+  const a = 'data-path="intake.'+path+'" id="'+id+'"'+(o.num?' data-type="number"':'');
+  let inp;
+  if(type==='select') inp = '<select '+a+' class="'+cls+'"><option value="">— pilih —</option>'+o.opts.map(x=>'<option '+(String(v)===String(x)?'selected':'')+'>'+E(x)+'</option>').join('')+'</select>';
+  else if(type==='textarea') inp = '<textarea '+a+' rows="2" class="'+cls+'">'+E(v==null?'':v)+'</textarea>';
+  else inp = '<input '+a+' type="'+(o.num?'number':type)+'" '+(o.num?'inputmode="decimal" min="0"':'')+' value="'+EA(v==null?'':v)+'" class="'+cls+'"'+(o.list?' list="'+o.list+'"':'')+(o.ph?' placeholder="'+EA(o.ph)+'"':'')+'>';
+  return '<div><label for="'+id+'">'+label+req+'</label>'+inp+'</div>';
+}
+const REQ = ['A.namaPIC','A.kontak','B.nama','B.tanggal','B.peserta','C.jenisProduk','C.totalQty','C.tanggalButuh','D.skema','G.rekomendasi'];
+function tabIntake(ev){
+  const c = cfg(), empNames = S.emps.filter(e=>e.active!==false).map(e=>e.name).filter(Boolean);
+  const dl = '<datalist id="evEmp">'+empNames.map(n=>'<option value="'+EA(n)+'">').join('')+'</datalist><datalist id="evProd">'+c.products.map(p=>'<option value="'+EA(p.nama)+'">').join('')+'</datalist><datalist id="evTech">'+c.techs.map(p=>'<option value="'+EA(p.nama)+'">').join('')+'</datalist><datalist id="evCust">'+S.custs.map(x=>'<option value="'+EA(x.nama||x.name||'')+'">').join('')+'</datalist>';
+  const sec = (t, inner) => '<div class="ev-card"><h3 style="margin-top:0">'+t+'</h3>'+inner+'</div>';
+  const SK = SKEMA.map(s=>s[1]);
+  const A = sec('A. Data kontak','<div class="ev-two">'+fld('A.waktu','Waktu diterima',{type:'datetime-local'})+fld('A.penerima','Penerima',{list:'evEmp'})+fld('A.channel','Channel',{type:'select',opts:['WhatsApp','Instagram','Email','Telepon','Datang langsung','Lainnya']})+fld('A.namaPIC','Nama PIC',{req:1,list:'evCust'})+fld('A.jabatan','Jabatan')+fld('A.kontak','Kontak (WA / telepon)',{req:1,type:'tel'})+fld('A.kampus','Kampus / organisasi')+'</div>');
+  const B = sec('B. Data event','<div class="ev-two">'+fld('B.nama','Nama event',{req:1})+fld('B.jenis','Jenis event',{type:'select',opts:['Olahraga','Seminar / konferensi','Festival / konser','Orientasi / kaderisasi','Lomba','Komunitas','Lainnya']})+fld('B.tanggal','Tanggal event',{req:1,type:'date'})+fld('B.lokasi','Lokasi')+fld('B.peserta','Jumlah peserta',{req:1,num:1})+fld('B.demografi','Demografi peserta')+fld('B.ig','Akun IG event')+fld('B.followers','Followers IG',{num:1})+fld('B.sponsorLain','Sponsor lain')+'</div>'+fld('B.eventSebelumnya','Event sebelumnya (tahun, skala, hasil)',{type:'textarea'}));
+  const Cc = sec('C. Brief produk','<div class="ev-two">'+fld('C.jenisProduk','Jenis produk',{req:1,list:'evProd'})+fld('C.totalQty','Total jumlah (pcs)',{req:1,num:1})+fld('C.ukuran','Rincian ukuran',{ph:'mis. S:10, M:20, L:20'})+fld('C.peruntukan','Peruntukan (panitia, peserta, merchandise…)')+fld('C.bahan','Bahan')+fld('C.teknik','Teknik cetak',{list:'evTech'})+fld('C.warna','Jumlah warna',{num:1})+fld('C.titik','Titik desain',{num:1})+fld('C.statusDesain','Status file desain',{type:'select',opts:['Belum ada','Sedang dibuat','Draft dari PIC','Final']})+fld('C.sample','Kebutuhan sample',{type:'select',opts:['Tidak','Ya']})+fld('C.tanggalButuh','Tanggal butuh barang',{req:1,type:'date'})+'</div>'+fld('C.alamat','Alamat kirim',{type:'textarea'}));
+  const D = sec('D. Skema & budget','<div class="ev-two">'+fld('D.skema','Skema yang diminta',{req:1,type:'select',opts:SK})+fld('D.budget','Budget panitia (Rp)',{num:1})+fld('D.dpRencana','Rencana DP (%)',{num:1})+'</div>'+fld('D.rencanaPembayaran','Rencana pembayaran',{type:'textarea'}));
+  const Ee = sec('E. Benefit untuk Tenx','<div class="ev-three">'+BENEFITS.map(b=>fld('E.'+b[0], b[1],{type:'select',opts:['Ya','Tidak','Nego']})).join('')+'</div>');
+  const Ff = sec('F. Dokumen','<div id="evDocsBox">'+docsInner(ev)+'</div>');
+  const Gg = sec('G. Screening & eskalasi','<div style="margin-bottom:8px">'+c.screening.map((s,i)=>'<div class="ev-chk"><input type="checkbox" id="scr'+i+'" data-path="intake.G.chk.c'+i+'" '+(getP(ev,'intake.G.chk.c'+i)?'checked':'')+'><label for="scr'+i+'">'+E(s)+'</label></div>').join('')+'</div><div class="ev-two">'+fld('G.rekomendasi','Rekomendasi karyawan',{req:1,type:'select',opts:['Layak diteruskan','Perlu nego','Perlu data tambahan','Tidak layak']})+fld('G.status','Status screening',{type:'select',opts:['Belum diperiksa','Sedang diperiksa','Selesai']})+'</div>'+fld('G.catatan','Catatan',{type:'textarea'})+
+    '<div class="ev-row" style="margin-top:10px"><button class="ev-btn amber" onclick="evEscalate()">Eskalasi ke Owner</button><span class="ev-sub" style="margin:0">'+(ev.escalatedAt?'Sudah dieskalasi '+fmtDT(ev.escalatedAt)+' oleh '+E(ev.escalatedBy||''):'Lengkapi kolom bertanda * sebelum eskalasi.')+'</span></div>');
+  return dl+'<div class="ev-sub">Semua perubahan tersimpan otomatis dan langsung terlihat oleh owner / karyawan lain.</div>'+A+B+Cc+D+Ee+Ff+Gg;
+}
+function docsInner(ev){
+  const docs = ev.docs || [];
+  return '<div class="ev-two">'+DOCS.map(d=>{ const list = docs.map((x,i)=>Object.assign({i},x)).filter(x=>x.kat===d[0]); return '<div><label>'+d[1]+'</label>'+(list.map(x=>'<div style="font-size:12.5px;margin-bottom:3px"><a href="'+EA(x.url)+'" target="_blank" rel="noopener">'+E(x.name||'file')+'</a> <button class="ev-btn ghost sm" onclick="evDelDoc('+x.i+')">×</button></div>').join('')||'<div class="ev-guide">Belum ada file</div>')+'<input type="file" multiple accept="image/*,.pdf,.doc,.docx" onchange="evUpload('+J(d[0])+',this)" style="margin-top:4px"></div>'; }).join('')+'</div><div id="evUpState" class="ev-guide"></div>';
+}
+window.evUpload = async function(kat, input){
+  const ev = evById(S.evId), files = Array.from(input.files||[]); if(!ev || !files.length) return;
+  const st = $('evUpState'); if(st) st.textContent = 'Mengunggah…';
+  try{
+    const res = await uploadFilesToStorage(files, 'tenx-event/'+ev.id, (p)=>{ if(st) st.textContent = 'Mengunggah… '+p+'%'; });
+    const add = res.map(r=>({ kat, url:r.url, name:r.name, at:Date.now(), by:who() }));
+    await db.collection('evEvents').doc(ev.id).update({ docs: (ev.docs||[]).concat(add), updatedAt:Date.now(), updatedBy:who() });
+    evLog(ev.id, 'Dokumen diunggah', add.map(a=>a.name).join(', ')+' ('+kat+')');
+    if(st) st.textContent = '✓ Terunggah';
+  }catch(e){ if(st) st.textContent = '⚠ '+e.message; }
+};
+window.evDelDoc = async function(i){
+  const ev = evById(S.evId); if(!ev || !confirm('Hapus dokumen ini dari event?')) return;
+  const docs = (ev.docs||[]).slice(); const d = docs.splice(i,1)[0];
+  await db.collection('evEvents').doc(ev.id).update({ docs, updatedAt:Date.now(), updatedBy:who() }); evLog(ev.id, 'Dokumen dihapus', d && d.name);
+};
+window.evEscalate = async function(){
+  const ev = evById(S.evId); if(!ev) return;
+  const miss = REQ.filter(p=>!String(getP(ev,'intake.'+p)==null?'':getP(ev,'intake.'+p)).trim());
+  S.miss = miss; 
+  document.querySelectorAll('#evApp .miss').forEach(x=>x.classList.remove('miss'));
+  if(miss.length){ miss.forEach(p=>{ const el = $('f_'+p.replace(/\./g,'_')); if(el) el.classList.add('miss'); }); const el = $('f_'+miss[0].replace(/\./g,'_')); if(el) el.scrollIntoView({block:'center',behavior:'smooth'});
+    toast('Belum lengkap: '+miss.length+' kolom wajib. Kolom yang kurang ditandai merah.'); return; }
+  const upd = { escalatedAt:Date.now(), escalatedBy:who(), updatedAt:Date.now(), updatedBy:who() }; if(ev.status==='Baru') upd.status = 'Review';
+  await db.collection('evEvents').doc(ev.id).update(upd);
+  evLog(ev.id, 'Intake dieskalasi ke owner', 'Rekomendasi: '+getP(ev,'intake.G.rekomendasi'));
+  notify('owner', 'Intake dikirim: '+(getP(ev,'intake.B.nama')||ev.kode)+' (oleh '+who()+')', ev.id); toast('Dieskalasi ke owner');
+};
+
+/* ---------- catatan internal & riwayat ---------- */
+function logInner(ev){ const l = (ev.log||[]).slice().reverse(); return l.map(x=>'<div><b>'+E(x.aksi)+'</b> <small>· '+E(x.by)+' ('+E(x.role||'')+') · '+fmtDT(x.at)+'</small>'+(x.detail?'<br>'+E(x.detail):'')+(x.sebelum!=null?'<br><small>Sebelum: '+E(x.sebelum)+' → Sesudah: '+E(x.sesudah)+'</small>':'')+(x.alasan?'<br><small>Alasan: '+E(x.alasan)+'</small>':'')+'</div>').join('') || '<div>Belum ada riwayat.</div>'; }
+function notesInner(ev){ const n = ev.notes || []; return n.map(m=>'<div class="ev-msg '+(m.by===who()?'me':'')+'"><small>'+E(m.by)+' · '+fmtDT(m.at)+'</small>'+E(m.text).replace(/\n/g,'<br>')+'</div>').join('') || '<div class="ev-guide">Belum ada catatan. Diskusi harga, diskon, atau sponsorship cukup ditulis di sini — tidak perlu lewat WhatsApp.</div>'; }
+function tabCatatan(ev){
+  return '<div class="ev-two"><div class="ev-card"><h3 style="margin-top:0">Catatan internal (karyawan ↔ owner)</h3><div class="ev-chat" id="evNotesBox">'+notesInner(ev)+'</div><textarea id="evNoteIn" rows="2" placeholder="Tulis catatan…"></textarea><div class="ev-acts" style="display:flex;justify-content:flex-end;margin-top:6px"><button class="ev-btn sm" onclick="evAddNote()">Kirim catatan</button></div></div>'+
+    '<div class="ev-card"><h3 style="margin-top:0">Riwayat & audit log</h3><div class="ev-log" id="evLogBox">'+logInner(ev)+'</div></div></div>';
+}
+window.evAddNote = async function(){
+  const ev = evById(S.evId), t = $('evNoteIn'); if(!ev || !t || !t.value.trim()) return;
+  const m = { by:who(), role:myRole(), at:Date.now(), text:t.value.trim() }; t.value = '';
+  await db.collection('evEvents').doc(ev.id).update({ notes: firebase.firestore.FieldValue.arrayUnion(m), updatedAt:Date.now(), updatedBy:who() });
+  notify(otherRole(), 'Catatan baru di '+(getP(ev,'intake.B.nama')||ev.kode)+': '+m.text.slice(0,70), ev.id);
+};
+
+/* ---------- status pipeline & hasil ---------- */
+function statusGate(ev, to){
+  if(to==='Tolak' && !isOwner()) return 'Status Tolak hanya dapat ditetapkan owner (lewat Keputusan).';
+  if(to==='Penawaran' && ev.keputusan && ev.keputusan.aksi==='Tolak') return 'Owner sudah memutuskan Tolak untuk event ini.';
+  if(to==='Deal'){ if(ev.keputusan && ev.keputusan.aksi==='Tolak') return 'Owner sudah memutuskan Tolak.'; if(!S.quotes.some(q=>q.eventId===ev.id && ['terkirim','diterima'].indexOf(q.status)>=0)) return 'Deal butuh penawaran yang sudah disetujui dan dikirim ke PIC.'; }
+  if(to==='Produksi'){ if(ev.dp!=='diterima') return 'Produksi tidak bisa dijadwalkan sebelum status DP "diterima".'; if(ev.desain!=='disetujui') return 'Produksi tidak bisa dijadwalkan sebelum desain "disetujui".'; }
+  return '';
+}
+window.evSetStatus = async function(to){
+  const ev = evById(S.evId); if(!ev || to===ev.status) return; const g = statusGate(ev, to);
+  if(g){ alert(g); render(); return; }
+  await db.collection('evEvents').doc(ev.id).update({ status:to, updatedAt:Date.now(), updatedBy:who() });
+  evLog(ev.id, 'Status berubah', '', { sebelum:ev.status, sesudah:to });
+  notify(otherRole(), (getP(ev,'intake.B.nama')||ev.kode)+': status '+ev.status+' → '+to, ev.id);
+};
+window.evSetFlag = async function(k, v){
+  const ev = evById(S.evId); if(!ev) return; await db.collection('evEvents').doc(ev.id).update({ [k]:v, updatedAt:Date.now(), updatedBy:who() });
+  evLog(ev.id, k==='dp'?'Status DP':'Status desain', '', { sebelum:ev[k], sesudah:v });
+};
+function hasilInfo(ev){ const q = S.quotes.filter(x=>x.eventId===ev.id && ['terkirim','diterima'].indexOf(x.status)>=0)[0]; return q ? 'Penawaran aktif <b>'+E(q.no)+'</b>: omzet '+R(q.hasil.rev)+', margin aktual '+q.hasil.margin.toFixed(1)+'%, investasi '+R(q.hasil.invest) : 'Belum ada penawaran terkirim.'; }
+function tabHasil(ev){
+  const gate = (to)=>statusGate(ev,to);
+  const proj = S.projects.slice().sort((a,b)=>String(b.createdAt||'').localeCompare(String(a.createdAt||'')));
+  const pname = p => p.namaClient || p.client || p.nama || p.judul || p.title || p.id;
+  return '<div class="ev-two"><div class="ev-card"><h3 style="margin-top:0">Pipeline</h3><label>Status event</label><select onchange="evSetStatus(this.value)">'+STATUSES.map(s=>'<option '+(ev.status===s?'selected':'')+' '+(gate(s)&&s!==ev.status?'style="color:#999"':'')+'>'+s+'</option>').join('')+'</select><div class="ev-guide" style="margin-top:6px">Deal butuh penawaran terkirim. Produksi butuh DP diterima &amp; desain disetujui. Tolak hanya lewat keputusan owner.</div>'+
+    '<label>Status DP</label><select onchange="evSetFlag(\'dp\',this.value)"><option value="belum" '+(ev.dp!=='diterima'?'selected':'')+'>Belum diterima</option><option value="diterima" '+(ev.dp==='diterima'?'selected':'')+'>Diterima</option></select><label>Status desain</label><select onchange="evSetFlag(\'desain\',this.value)"><option value="belum" '+(ev.desain!=='disetujui'?'selected':'')+'>Belum disetujui</option><option value="disetujui" '+(ev.desain==='disetujui'?'selected':'')+'>Disetujui</option></select>'+
+    '<label>Hubungkan ke order produksi (Alur Kerja)</label><select onchange="evLinkProj(this.value)"><option value="">— belum dihubungkan —</option>'+proj.map(p=>'<option value="'+EA(p.id)+'" '+(ev.projectId===p.id?'selected':'')+'>'+E(pname(p))+'</option>').join('')+'</select></div>'+
+    '<div class="ev-card"><h3 style="margin-top:0">Hasil setelah event</h3><div class="ev-guide" id="evHasilInfo" style="margin-bottom:6px">'+hasilInfo(ev)+'</div><div class="ev-two"><div><label>Pembeli baru</label><input type="number" data-path="hasil.pembeli" data-type="number" value="'+EA(getP(ev,'hasil.pembeli')||'')+'"></div><div><label>Followers baru</label><input type="number" data-path="hasil.followers" data-type="number" value="'+EA(getP(ev,'hasil.followers')||'')+'"></div></div><label>Benefit yang terpenuhi</label><textarea rows="2" data-path="hasil.benefit">'+E(getP(ev,'hasil.benefit')||'')+'</textarea><label>Catatan evaluasi (untuk memperbaiki konversi & margin)</label><textarea rows="2" data-path="hasil.catatan">'+E(getP(ev,'hasil.catatan')||'')+'</textarea></div></div>';
+}
+window.evLinkProj = async function(pid){ const ev = evById(S.evId); if(!ev) return; await db.collection('evEvents').doc(ev.id).update({ projectId:pid, updatedAt:Date.now(), updatedBy:who() }); evLog(ev.id, 'Dihubungkan ke order produksi', pid||'(dilepas)'); };
+
+/* ===================== MODUL C: SKORING & KEPUTUSAN ===================== */
+function skorInner(ev){
+  const c = cfg(), own = isOwner(), sc = scoreCalc(ev, c), fin = ev.skor && ev.skor.final, il = investLimit(ev, c), lq = latestQuote(ev.id);
+  const inv = lq && lq.hasil ? lq.hasil.invest : 0, pct = il.limit>0 ? Math.min(100, Math.round(inv/il.limit*100)) : (inv>0?100:0), over = inv > il.limit + .5 && inv>0;
+  let h = '<div class="ev-card"><h3 style="margin-top:0">Rubrik skoring (100 poin)</h3><div class="ev-sub">Nilai 1–5 per kriteria, rumus (nilai ÷ 5) × bobot. Usulan otomatis diambil dari data intake'+(own?'; Anda bisa mengubahnya.':'. Hanya owner yang dapat mengubah skor.')+' Data tidak ada = nilai maksimal 2.</div><div class="ev-scroll"><table class="ev-tbl"><thead><tr><th>Kriteria</th><th class="n">Bobot</th><th>Usulan otomatis</th><th>Nilai owner</th><th class="n">Nilai</th><th class="n">Poin</th></tr></thead><tbody>'+
+    sc.rows.map(r=>'<tr><td><b>'+E(r.nama)+'</b><div class="ev-guide">'+E(r.guide)+'</div></td><td class="n">'+r.bobot+'</td><td><b>'+r.auto.v+'</b> <span class="ev-guide">'+E(r.auto.r)+'</span></td><td>'+(own?'<select data-path="skor.ov.'+r.key+'" data-type="number" style="min-width:110px"><option value="0" '+(!r.ov?'selected':'')+'>Otomatis</option>'+[1,2,3,4,5].map(n=>'<option value="'+n+'" '+(r.ov===n?'selected':'')+'>'+n+'</option>').join('')+'</select>':(r.ov?r.ov:'<span class="ev-guide">otomatis</span>'))+'</td><td class="n">'+r.v+'</td><td class="n">'+r.pts.toFixed(1)+'</td></tr>').join('')+
+    '</tbody></table></div><div class="ev-row" style="margin-top:10px;justify-content:space-between"><div><span class="ev-big">'+sc.total+'</span> / 100 <span class="ev-chip k-'+sc.kelas+'">Kelas '+KELAS_LBL[sc.kelas]+'</span>'+(fin?'':' <span class="ev-guide">belum ditetapkan</span>')+'</div>'+(own?'<button class="ev-btn green" onclick="evSetScore()">Tetapkan skor & kelas</button>':'')+'</div>'+
+    (fin?'<div class="ev-note '+(fin.kelas==='D'?'red':'green')+'">Ditetapkan: skor <b>'+fin.total+'</b>, kelas <b>'+KELAS_LBL[fin.kelas]+'</b> oleh '+E(fin.by)+' · '+fmtDT(fin.at)+'. Kelas ini dipakai kalkulator untuk margin minimum, batas diskon, dan hak persetujuan karyawan.'+(fin.total!==sc.total?' <br><b>Skor saat ini ('+sc.total+') berbeda dari yang ditetapkan.</b>':'')+'</div>':'<div class="ev-note">Kelas belum ditetapkan, jadi kalkulator memakai aturan reguler dan sponsorship akan menunggu owner.</div>')+'</div>';
+  h += '<div class="ev-card"><h3 style="margin-top:0">Batas investasi</h3><div class="ev-sub">Batas = peserta × konversi × profit per pembeli × faktor repeat. Diskon, subsidi, sample gratis, barter, dan sponsorship dibandingkan dengan batas ini.</div>'+
+    '<div class="ev-three"><div><label>Peserta</label><input disabled value="'+il.peserta+'"></div><div><label>Konversi (%)</label><input type="number" step="any" '+(own?'':'disabled')+' data-path="invest.konversi" data-type="number" placeholder="'+c.konversi+'" value="'+EA((ev.invest||{}).konversi==null?'':ev.invest.konversi)+'"></div><div><label>Profit per pembeli (Rp)</label><input type="number" '+(own?'':'disabled')+' data-path="invest.profit" data-type="number" placeholder="'+c.profitPerBuyer+'" value="'+EA((ev.invest||{}).profit==null?'':ev.invest.profit)+'"></div><div><label>Faktor repeat</label><select '+(own?'':'disabled')+' data-path="invest.repeat" data-type="number"><option value="">Default ('+c.faktorRepeat+')</option><option value="1" '+((ev.invest||{}).repeat==1?'selected':'')+'>1,0</option><option value="1.5" '+((ev.invest||{}).repeat==1.5?'selected':'')+'>1,5</option></select></div></div>'+
+    '<div style="margin-top:10px">Batas investasi: <b class="ev-big" id="evInvLimit">'+R(il.limit)+'</b>'+(il.prof<=0?' <span class="ev-guide">(profit per pembeli belum diisi)</span>':'')+'</div><div class="ev-bar"><i class="'+(over?'r':pct>75?'w':'')+'" style="width:'+pct+'%"></i></div><div style="font-size:13px">Investasi pada penawaran terbaru: <b>'+R(inv)+'</b>'+(lq?' ('+E(lq.no)+')':'')+'</div>'+(over?'<div class="ev-note red" style="margin-top:8px"><b>PERINGATAN:</b> investasi melewati batas. Pengajuan ini otomatis menunggu owner.</div>':'')+'</div>';
+  const k = ev.keputusan;
+  h += '<div class="ev-card"><h3 style="margin-top:0">Keputusan owner</h3>'+(k?'<div class="ev-note '+(k.aksi==='Tolak'?'red':k.aksi==='Lanjut'?'green':'')+'">Keputusan: <b>'+k.aksi+'</b> oleh '+E(k.by)+' · '+fmtDT(k.at)+(k.catatan?'<br>'+E(k.catatan):'')+'</div>':'<div class="ev-guide" style="margin-bottom:6px">Belum ada keputusan. Penawaran sponsorship/barter/sample baru bisa dikirim setelah owner memilih Lanjut atau Nego.</div>')+
+    (own?'<label>Catatan keputusan</label><textarea rows="2" data-path="catatanKeputusan" id="evKatIn">'+E(ev.catatanKeputusan||'')+'</textarea><div class="ev-row" style="margin-top:8px"><button class="ev-btn green" onclick="evDecide(\'Lanjut\')">Lanjut</button><button class="ev-btn amber" onclick="evDecide(\'Nego\')">Nego</button><button class="ev-btn rust" onclick="evDecide(\'Tolak\')">Tolak</button></div><div class="ev-guide">Sistem otomatis memperbarui status event, memberi tahu karyawan, serta membuka / mengunci langkah berikutnya.</div>':'')+'</div>';
+  return h;
+}
+function tabSkor(ev){ return '<div id="evSkorBox">'+skorInner(ev)+'</div>'; }
+window.evSetScore = async function(){
+  const ev = evById(S.evId); if(!ev || !isOwner()) return; const sc = scoreCalc(ev, cfg());
+  const final = { total:sc.total, kelas:sc.kelas, nilai:sc.rows.reduce((o,r)=>(o[r.key]=r.v,o),{}), at:Date.now(), by:who() };
+  await db.collection('evEvents').doc(ev.id).update({ 'skor.final':final, updatedAt:Date.now(), updatedBy:who() });
+  evLog(ev.id, 'Skor ditetapkan', 'Skor '+sc.total+' → Kelas '+sc.kelas, { sebelum: ev.skor&&ev.skor.final ? ev.skor.final.total+' ('+ev.skor.final.kelas+')' : '-', sesudah: sc.total+' ('+sc.kelas+')' });
+  notify('karyawan', (getP(ev,'intake.B.nama')||ev.kode)+': skor '+sc.total+', kelas '+sc.kelas, ev.id); toast('Skor & kelas ditetapkan');
+};
+window.evDecide = async function(aksi){
+  const ev = evById(S.evId); if(!ev || !isOwner()) return; const kat = ($('evKatIn')||{}).value || '';
+  if(aksi==='Lanjut' && !(ev.skor && ev.skor.final)){ alert('Tetapkan skor & kelas dulu sebelum memilih Lanjut.'); return; }
+  if(aksi==='Tolak' && !confirm('Tolak event ini? Penawaran ke PIC akan terkunci.')) return;
+  const upd = { keputusan:{ aksi, catatan:kat, by:who(), at:Date.now() }, catatanKeputusan:kat, updatedAt:Date.now(), updatedBy:who() };
+  if(aksi==='Tolak') upd.status = 'Tolak'; else if(aksi==='Nego') upd.status = 'Nego'; else if(['Baru','Review'].indexOf(ev.status)>=0) upd.status = 'Penawaran';
+  await db.collection('evEvents').doc(ev.id).update(upd);
+  evLog(ev.id, 'Keputusan owner: '+aksi, kat, { sebelum:ev.status, sesudah:upd.status||ev.status });
+  notify('karyawan', (getP(ev,'intake.B.nama')||ev.kode)+': keputusan owner = '+aksi+(kat?' — '+kat.slice(0,60):''), ev.id);
+};
+
+/* ===================== MODUL A: KALKULATOR & PENAWARAN ===================== */
+function parseUkuran(s){ const o = {}; String(s||'').split(/[,;\n]/).forEach(p=>{ const m = p.trim().match(/^(S|M|L|XL|XXL|3XL|2XL|XXXL)\s*[:=x-]?\s*(\d+)/i); if(m){ let k = m[1].toUpperCase(); if(k==='2XL') k = 'XXL'; if(k==='XXXL') k = '3XL'; o[k] = (o[k]||0) + parseInt(m[2]); } }); return o; }
+function initCalc(ev){
+  const c = cfg(), C = (ev.intake||{}).C||{}, D = (ev.intake||{}).D||{}, B = (ev.intake||{}).B||{};
+  const match = (arr, name) => { const n = String(name||'').toLowerCase(); return (arr.find(x=>x.nama.toLowerCase()===n) || arr.find(x=>n && (n.indexOf(x.nama.toLowerCase())>=0 || x.nama.toLowerCase().indexOf(n)>=0)) || {}).id || ''; };
+  const sk = (SKEMA.find(s=>s[1]===D.skema) || [])[0] || 'beli';
+  const sz = parseUkuran(C.ukuran); if(!sizesQty(sz) && n0(C.totalQty)>0) sz.Lain = n0(C.totalQty);
+  return { eventId:ev.id, productId:match(c.products, C.jenisProduk), techId:match(c.techs, C.teknik), warna:n0(C.warna)||1, titik:n0(C.titik)||1, sizes:sz, deadline:C.tanggalButuh||'', skema:sk, harga:'', diskon:0, dp:n0(D.dpRencana)||c.dp.normal, rush:false, subsidi:0, sampleGratis:0, barterNilai:0, benefitNilai:0, benefitDesc:'', alasan:'', catatan:'' };
+}
+window.calcSet = function(k, v, sz){
+  if(!S.calc) return; if(sz){ S.calc.sizes[sz] = parseInt(v)||0; const t = $('evCalcQty'); if(t) t.textContent = sizesQty(S.calc.sizes); }
+  else S.calc[k] = (k==='rush') ? !!v : v;
+  const o = $('evCalcOut'); if(o) o.innerHTML = calcOutInner();
+};
+function calcView(){
+  const ev = evById(S.evId), c = cfg(), x = S.calc;
+  const num = (k,l,ph,st) => '<div><label>'+l+'</label><input type="number" inputmode="decimal" step="'+(st||'any')+'" min="0" data-calc="'+k+'" value="'+EA(x[k]==null?'':x[k])+'"'+(ph?' placeholder="'+EA(ph)+'"':'')+'></div>';
+  const opts = (arr, cur) => '<option value="">— pilih —</option>'+arr.map(a=>'<option value="'+EA(a.id)+'" '+(a.id===cur?'selected':'')+'>'+E(a.nama)+'</option>').join('');
+  return '<div class="ev-two" style="align-items:start"><div class="ev-card"><h3 style="margin-top:0">1. Produk &amp; jumlah</h3>'+(S.qEdit?'<div class="ev-note">Mengedit penawaran yang sudah ada. <a href="#" onclick="evCalcReset();return false">Batal / hitung baru</a></div>':'')+
+    '<div class="ev-two"><div><label>Produk</label><select data-calc="productId">'+opts(c.products, x.productId)+'</select></div><div><label>Teknik cetak</label><select data-calc="techId">'+opts(c.techs, x.techId)+'</select></div>'+num('warna','Jumlah warna','1','1')+num('titik','Titik desain','1','1')+'</div>'+
+    '<label>Jumlah per ukuran — total <b id="evCalcQty">'+sizesQty(x.sizes)+'</b> pcs</label><div class="ev-three">'+SIZES.map(s=>'<div><label style="margin-top:0">'+s+'</label><input type="number" min="0" inputmode="numeric" data-calc="size" data-sz="'+s+'" value="'+EA(x.sizes[s]||'')+'"></div>').join('')+'</div>'+
+    '<div class="ev-two"><div><label>Deadline / tanggal butuh</label><input type="date" data-calc="deadline" value="'+EA(x.deadline)+'"></div><div><label>&nbsp;</label><div class="ev-chk"><input type="checkbox" id="evRush" data-calc="rush" '+(x.rush?'checked':'')+'><label for="evRush">Pakai biaya percepatan (rush) '+c.rushPct+'%</label></div></div></div>'+
+    '<h3>2. Penawaran</h3><div class="ev-two"><div><label>Skema</label><select data-calc="skema">'+SKEMA.map(s=>'<option value="'+s[0]+'" '+(x.skema===s[0]?'selected':'')+'>'+s[1]+'</option>').join('')+'</select></div>'+num('harga','Harga penawaran / pcs (Rp)')+num('diskon','Diskon (%)')+num('dp','DP (%)')+'</div>'+
+    '<h3>Skema khusus (investasi Tenx)</h3><div class="ev-two">'+num('subsidi','Subsidi / cash sponsorship (Rp)')+num('sampleGratis','Sample gratis (pcs)','0','1')+num('barterNilai','Nilai barang untuk barter (Rp)')+num('benefitNilai','Nilai benefit terukur yang diterima Tenx (Rp)')+'</div><label>Deskripsi benefit barter / sponsorship (tertulis)</label><textarea rows="2" data-calc="benefitDesc">'+E(x.benefitDesc)+'</textarea>'+
+    '<label>Alasan (wajib bila di luar batas)</label><textarea rows="2" data-calc="alasan">'+E(x.alasan)+'</textarea><label>Catatan untuk PIC (tampil di PDF)</label><textarea rows="2" data-calc="catatan">'+E(x.catatan)+'</textarea></div>'+
+    '<div id="evCalcOut">'+calcOutInner()+'</div></div>';
+}
+function calcOutInner(){
+  const ev = evById(S.evId), c = cfg(), x = S.calc; if(!ev || !x) return '';
+  const h = hppCalc(x, c), r = evaluate(x, ev, c, h), own = isOwner();
+  let o = '<div class="ev-card"><h3 style="margin-top:0">HPP per tier</h3>';
+  if(!h.tier) o += '<div class="ev-note red">Tier belum diatur. Owner perlu mengisi tier di Pengaturan.</div>';
+  else { o += '<div class="ev-row" style="margin-bottom:4px"><span class="ev-chip">Tier '+h.tier.id+' · '+h.tier.min+(h.tier.max?'–'+h.tier.max:'+')+' pcs</span><span class="ev-guide">'+h.qty+' pcs terpilih otomatis</span></div>';
+    if(!h.prod || !h.tech) o += '<div class="ev-note">Pilih produk dan teknik cetak untuk menghitung HPP.</div>';
+    else if(!h.filled) o += '<div class="ev-note red">Master biaya untuk <b>'+E(h.prod.nama)+' / '+E(h.tech.nama)+'</b> tier '+h.tier.id+' belum lengkap (bahan, produksi, atau cetak masih 0). Minta owner mengisinya di Pengaturan → Produk / Teknik.</div>';
+    const L = (l,v,b)=>'<tr><td>'+l+'</td><td class="n">'+(b?'<b>':'')+R(v)+(b?'</b>':'')+'</td></tr>';
+    o += '<table class="ev-tbl ev-hpp"><tbody>'+L('Bahan',h.bahan)+L('Produksi / jahit',h.produksi)+L('Cetak ('+h.warna+' warna, '+h.titik+' titik)',h.cetak)+L('Setup '+R(h.setupTotal)+' ÷ '+h.qty,h.setupPer)+L('Sample',h.sample)+L('QC',h.qc)+L('Packing',h.packing)+L('Ongkir',h.ongkir)+L('Cadangan reject',h.reject)+L('Overhead',h.overhead)+(h.rushOn?L('Rush '+c.rushPct+'%',h.rush):'')+L('HPP penuh / pcs',h.hpp,1)+L('Total HPP ('+h.qty+' pcs)',h.total,1)+'</tbody></table>'; }
+  o += '</div>';
+  if(h.filled){
+    o += '<div class="ev-card"><h3 style="margin-top:0">Harga acuan</h3><table class="ev-tbl"><tbody><tr><td>Harga end user (margin '+c.margin.reguler.min+'%)</td><td class="n"><b>'+R(r.hargaEU)+'</b></td></tr><tr><td>End user, margin target '+c.margin.reguler.target+'%</td><td class="n">'+R(r.hargaEUTarget)+'</td></tr>'+(r.kelas?'<tr><td>Minimum sponsorship kelas '+r.kelas+' (margin '+(c.margin[r.kelas]||{}).min+'%)</td><td class="n"><b>'+R(r.hargaSponsor)+'</b></td></tr>':'<tr><td colspan="2" class="ev-guide">Harga minimum sponsorship muncul setelah owner menetapkan skor & kelas event.</td></tr>')+'</tbody></table></div>';
+    const cls = r.status==='blok' ? 'red' : r.status==='auto' ? 'green' : '';
+    o += '<div class="ev-card"><h3 style="margin-top:0">Hasil & persetujuan</h3><table class="ev-tbl"><tbody><tr><td>Harga setelah diskon / pcs</td><td class="n">'+R(r.eff)+'</td></tr><tr><td>Omzet bersih ('+h.qty+' pcs'+(r.subsidi?', dikurangi subsidi':'')+')</td><td class="n">'+R(r.net)+'</td></tr><tr><td>Margin hasil</td><td class="n"><b style="color:'+(r.margin>=r.mr.min?'var(--green)':'var(--rust)')+'">'+r.margin.toFixed(1)+'%</b> <span class="ev-guide">min '+r.mr.min+'%</span></td></tr><tr><td>Total investasi Tenx</td><td class="n">'+R(r.invest)+' <span class="ev-guide">/ batas '+R(r.lim.limit)+'</span></td></tr></tbody></table>';
+    o += '<div style="margin-top:8px">'+r.items.map(i=>'<div class="ev-chk"><span class="ev-chip '+(i.ok?'ok':'own')+'">'+(i.ok?'Auto':'Owner')+'</span><span><b>'+i.jenis+'</b> — '+E(i.why)+'</span></div>').join('')+'</div>';
+    if(r.overLimit && r.invest>0) o += '<div class="ev-note red" style="margin-top:8px"><b>MERAH:</b> investasi '+R(r.invest)+' melewati batas '+R(r.lim.limit)+'.</div>';
+    o += '<div class="ev-note '+cls+'" style="margin-top:8px">'+(r.status==='blok'?'<b>DIBLOKIR.</b> Harga di bawah HPP penuh tidak dapat disimpan'+(x.skema==='barter'?'. Isi nilai benefit terukur + deskripsi untuk barter, lalu ajukan ke owner.':' kecuali barter dengan nilai benefit tercatat.'):r.status==='auto'?'<b>Disetujui otomatis</b> — semua dalam batas yang diatur owner.':r.status==='owner'?'<b>Perlu persetujuan owner</b>'+(own?' (Anda owner: akan langsung tercatat disetujui oleh Anda).':' — penawaran akan berstatus Menunggu Owner dan tidak bisa dikirim ke PIC sebelum disetujui.'):'Lengkapi harga penawaran dan jumlah untuk melihat hasil persetujuan.')+'</div>';
+    o += '<div class="ev-row"><button class="ev-btn" '+(r.status==='blok'||r.status==='incomplete'?'disabled':'')+' onclick="evSaveQuote()">'+(S.qEdit?'Simpan perubahan penawaran':'Simpan sebagai penawaran bernomor')+'</button></div></div>';
+  }
+  return o;
+}
+window.evCalcReset = function(){ S.qEdit = ''; S.calc = initCalc(evById(S.evId)); render(); };
+function quoteListInner(ev){
+  const L = S.quotes.filter(q=>q.eventId===ev.id).sort((a,b)=>(b.createdAt||0)-(a.createdAt||0)); const own = isOwner();
+  const stLbl = { disetujui:['ok','Disetujui'], menunggu_owner:['own','Menunggu Owner'], ditolak_owner:['bad','Ditolak owner'], terkirim:['ok','Terkirim ke PIC'], diterima:['ok','Deal / diterima'] };
+  if(!L.length) return '<div class="ev-guide">Belum ada penawaran untuk event ini.</div>';
+  return '<div class="ev-scroll"><table class="ev-tbl"><thead><tr><th>No.</th><th>Produk</th><th class="n">Qty</th><th class="n">Harga/pcs</th><th class="n">Margin</th><th class="n">Investasi</th><th>Status</th><th></th></tr></thead><tbody>'+L.map(q=>{ const s = stLbl[q.status] || ['','']; const p = (c=>c.products.find(x=>x.id===q.input.productId))(cfg()); const lastAp = (q.approvals||[]).slice(-1)[0];
+    return '<tr><td><b>'+E(q.no)+'</b><div class="ev-guide">'+fmtDT(q.createdAt)+' · '+E(q.createdBy)+'</div></td><td>'+E(p?p.nama:'-')+' <span class="ev-guide">Tier '+E(q.snap&&q.snap.tierId)+'</span></td><td class="n">'+q.hasil.qty+'</td><td class="n">'+R(q.hasil.eff)+'</td><td class="n">'+q.hasil.margin.toFixed(1)+'%</td><td class="n">'+R(q.hasil.invest)+'</td><td><span class="ev-chip '+s[0]+'">'+s[1]+'</span>'+(lastAp&&lastAp.alasan?'<div class="ev-guide">'+E(lastAp.alasan)+'</div>':'')+'</td><td style="white-space:nowrap">'+
+      (own && q.status==='menunggu_owner' ? '<button class="ev-btn green sm" onclick="evApprove('+J(q.id)+',true)">Setujui</button> <button class="ev-btn rust sm" onclick="evApprove('+J(q.id)+',false)">Tolak</button> ':'')+
+      (['disetujui','terkirim','diterima'].indexOf(q.status)>=0 ? '<button class="ev-btn sm" onclick="evSendQuote('+J(q.id)+')">'+(q.status==='disetujui'?'Kirim (PDF)':'PDF')+'</button> ':'')+
+      (['terkirim'].indexOf(q.status)>=0 ? '<button class="ev-btn green sm" onclick="evDeal('+J(q.id)+')">Tandai Deal</button> ':'')+
+      (['terkirim','diterima'].indexOf(q.status)<0 ? '<button class="ev-btn ghost sm" onclick="evEditQuote('+J(q.id)+')">Ubah</button> ' : '<button class="ev-btn ghost sm" onclick="evEditQuote('+J(q.id)+',1)">Revisi</button> ')+
+      '</td></tr>'; }).join('')+'</tbody></table></div>';
+}
+function tabKalk(ev){
+  if(!S.calc || S.calc.eventId!==ev.id) S.calc = initCalc(ev);
+  return (S.ready.cfg ? '' : '<div class="ev-note">Memuat pengaturan…</div>')+calcView()+'<div class="ev-card"><h3 style="margin-top:0">Penawaran event ini</h3><div id="evQuoteBox">'+quoteListInner(ev)+'</div></div>';
+}
+window.evEditQuote = function(id, asRev){ const q = S.quotes.find(x=>x.id===id); if(!q) return; S.calc = Object.assign(initCalc(evById(S.evId)), clone(q.input)); S.qEdit = asRev ? '' : id; render(); window.scrollTo(0,0); if(asRev) toast('Revisi: simpan akan membuat penawaran bernomor baru.'); };
+window.evSaveQuote = async function(){
+  const ev = evById(S.evId), x = S.calc; if(!ev || !x) return; const c = cfg(), h = hppCalc(x, c), r = evaluate(x, ev, c, h), own = isOwner();
+  if(r.status==='blok' || r.status==='incomplete') return alert('Penawaran belum bisa disimpan: '+(r.status==='blok'?'harga di bawah HPP penuh.':'lengkapi data.'));
+  if(r.status==='owner' && !own && String(x.alasan||'').trim().length<3){ alert('Pengajuan di luar batas wajib mengisi alasan.'); const a = document.querySelector('[data-calc="alasan"]'); if(a){ a.classList.add('miss'); a.focus(); } return; }
+  const old = S.qEdit ? S.quotes.find(q=>q.id===S.qEdit) : null;
+  let status = r.status==='auto' ? 'disetujui' : (own ? 'disetujui' : 'menunggu_owner');
+  const ap = { at:Date.now(), by:who(), role:myRole(), aksi: r.status==='auto' ? 'Disetujui otomatis (dalam batas)' : own ? 'Disetujui owner' : 'Diajukan ke owner', alasan:x.alasan||'', sebelum: old ? old.status : '-', sesudah:status };
+  const hasil = { qty:h.qty, hpp:h.hpp, total:h.total, eff:r.eff, rev:r.net, margin:r.margin, invest:r.invest, mr:r.mr, kelas:r.kelas, key:r.key, limit:r.lim.limit, items:r.items.map(i=>({jenis:i.jenis, ok:i.ok, why:i.why})) };
+  const snap = { tierId:h.tier.id, cfgVersion:c.version, hpp:{ bahan:h.bahan, produksi:h.produksi, cetak:h.cetak, setupTotal:h.setupTotal, setupPer:h.setupPer, sample:h.sample, qc:h.qc, packing:h.packing, ongkir:h.ongkir, reject:h.reject, overhead:h.overhead, rush:h.rush }, produk:h.prod.nama, teknik:h.tech.nama };
+  try{
+    let id, no;
+    if(old){ id = old.id; no = old.no; await db.collection('evQuotes').doc(id).update({ input:clone(x), hasil, snap, status, alasan:x.alasan||'', approvals: (old.approvals||[]).concat([ap]), updatedAt:Date.now() }); }
+    else { const n = await nextCode('quote'), d = new Date(); no = 'PNW-'+String(d.getFullYear()).slice(2)+pad(d.getMonth()+1)+'-'+String(n).padStart(4,'0'); const ref = db.collection('evQuotes').doc(); id = ref.id;
+      await ref.set({ id, no, eventId:ev.id, eventKode:ev.kode, createdAt:Date.now(), createdBy:who(), input:clone(x), hasil, snap, status, alasan:x.alasan||'', approvals:[ap] }); }
+    evLog(ev.id, (old?'Penawaran diubah ':'Penawaran dibuat ')+no, ap.aksi+' · margin '+r.margin.toFixed(1)+'% · harga '+R(r.eff), { alasan:x.alasan||'' });
+    if(status==='menunggu_owner'){ notify('owner', 'Persetujuan menunggu: '+no+' ('+(getP(ev,'intake.B.nama')||ev.kode)+') — '+r.ownerItems.map(i=>i.jenis).join(', '), ev.id); }
+    S.qEdit = ''; S.calc = initCalc(ev); toast('Penawaran '+no+' tersimpan — '+(status==='disetujui'?'siap dikirim':'menunggu owner')); render();
+  }catch(e){ alert('Gagal menyimpan: '+e.message); }
+};
+window.evApprove = async function(id, ok){
+  if(!isOwner()) return; const q = S.quotes.find(x=>x.id===id); if(!q) return; const why = prompt(ok ? 'Alasan persetujuan (wajib, karena di luar batas):' : 'Alasan penolakan:'); if(why==null) return; if(why.trim().length<3) return alert('Alasan wajib diisi.');
+  const to = ok ? 'disetujui' : 'ditolak_owner';
+  await db.collection('evQuotes').doc(id).update({ status:to, approvals:(q.approvals||[]).concat([{ at:Date.now(), by:who(), role:'owner', aksi: ok?'Disetujui owner':'Ditolak owner', alasan:why, sebelum:q.status, sesudah:to }]) });
+  evLog(q.eventId, (ok?'Owner menyetujui ':'Owner menolak ')+q.no, '', { alasan:why, sebelum:q.status, sesudah:to });
+  notify('karyawan', q.no+(ok?' disetujui owner':' ditolak owner')+': '+why.slice(0,60), q.eventId);
+};
+window.evSendQuote = async function(id){
+  const q = S.quotes.find(x=>x.id===id), ev = q && evById(q.eventId); if(!q || !ev) return;
+  if(['disetujui','terkirim','diterima'].indexOf(q.status)<0) return alert('Penawaran belum disetujui. Pengajuan di luar batas tidak bisa dikirim ke PIC sebelum owner menyetujui.');
+  if(ev.keputusan && ev.keputusan.aksi==='Tolak') return alert('Owner memutuskan Tolak untuk event ini. Penawaran terkunci.');
+  if(q.status==='disetujui' && !isRegulerSkema(q.input.skema) && !(ev.keputusan && ['Lanjut','Nego'].indexOf(ev.keputusan.aksi)>=0)) return alert('Skema '+q.input.skema+' butuh keputusan owner (Lanjut / Nego) terlebih dulu di tab Skoring.');
+  quotePdf(q, ev);
+  if(q.status==='disetujui'){
+    await db.collection('evQuotes').doc(id).update({ status:'terkirim', sentAt:Date.now(), sentBy:who() });
+    const upd = { updatedAt:Date.now(), updatedBy:who() }; if(['Baru','Review'].indexOf(ev.status)>=0) upd.status = 'Penawaran'; await db.collection('evEvents').doc(ev.id).update(upd);
+    evLog(ev.id, 'Penawaran dikirim ke PIC', q.no+' (PDF)'); notify('owner', q.no+' dikirim ke PIC oleh '+who(), ev.id);
+  }
+};
+window.evDeal = async function(id){
+  const q = S.quotes.find(x=>x.id===id), ev = q && evById(q.eventId); if(!q || !ev) return; if(!confirm('Tandai '+q.no+' sebagai Deal?')) return;
+  await db.collection('evQuotes').doc(id).update({ status:'diterima', dealAt:Date.now() });
+  await db.collection('evEvents').doc(ev.id).update({ status:'Deal', updatedAt:Date.now(), updatedBy:who() });
+  evLog(ev.id, 'Deal', q.no, { sebelum:ev.status, sesudah:'Deal' }); notify('owner', (getP(ev,'intake.B.nama')||ev.kode)+' DEAL ('+q.no+')', ev.id);
+  toast('Deal tercatat. Isi status DP & desain di tab Status & Hasil sebelum produksi.');
+};
+
+/* ---------- PDF penawaran (jsPDF) ---------- */
+function quotePdf(q, ev){
+  if(!window.jspdf || !window.jspdf.jsPDF) return alert('Library PDF belum termuat.');
+  const doc = new window.jspdf.jsPDF({ unit:'mm', format:'a4' }), A = (ev.intake||{}).A||{}, B = (ev.intake||{}).B||{}, x = q.input, h = q.hasil;
+  let y = 18; const L = 16, W = 178, line = (t, o) => { o = o||{}; doc.setFont('helvetica', o.b?'bold':'normal'); doc.setFontSize(o.s||10); doc.text(String(t), o.r ? L+W : L, y, o.r?{align:'right'}:undefined); };
+  line('TENX APPAREL', {b:1, s:18}); y += 6; line('Penawaran Harga', {s:11}); y += 8;
+  doc.setDrawColor(51,80,122); doc.line(L, y, L+W, y); y += 7;
+  line('No. Penawaran: '+q.no, {b:1}); y += 5; line('Tanggal: '+fmtD(q.sentAt||q.createdAt)); y += 5; line('Berlaku hingga: '+fmtD((q.sentAt||q.createdAt)+14*86400000)); y += 8;
+  line('Kepada: '+(A.namaPIC||'-')+(A.jabatan?' ('+A.jabatan+')':''), {b:1}); y += 5; line((A.kampus||'')+(B.nama?' · Event: '+B.nama:'')); y += 5; if(B.tanggal){ line('Tanggal event: '+fmtD(B.tanggal)); y += 5; } y += 4;
+  doc.setFillColor(239,234,222); doc.rect(L, y-4.5, W, 7, 'F'); line('Rincian', {b:1}); y += 8;
+  const sz = SIZES.filter(s=>parseInt(x.sizes[s])>0).map(s=>s+': '+x.sizes[s]).join(', ');
+  [['Produk', q.snap.produk], ['Teknik cetak', q.snap.teknik+' ('+x.warna+' warna, '+x.titik+' titik)'], ['Jumlah', h.qty+' pcs'+(sz?' ('+sz+')':'')], ['Harga satuan', R(x.harga)], ['Diskon', n0(x.diskon)+'%'], ['Harga setelah diskon / pcs', R(h.eff)], ['Deadline', x.deadline?fmtD(x.deadline):'-'], ['DP', n0(x.dp)+'%']].forEach(r=>{ line(r[0]); doc.setFont('helvetica','normal'); doc.text(String(r[1]), L+60, y); y += 6; });
+  y += 2; doc.line(L, y, L+W, y); y += 7;
+  const total = h.eff*h.qty; line('TOTAL', {b:1, s:12}); doc.setFont('helvetica','bold'); doc.setFontSize(12); doc.text(R(total), L+W, y, {align:'right'}); y += 7;
+  doc.setFont('helvetica','normal'); doc.setFontSize(10); doc.text('DP '+n0(x.dp)+'%: '+R(total*n0(x.dp)/100)+'   ·   Sisa pelunasan: '+R(total*(1-n0(x.dp)/100)), L, y); y += 9;
+  if(x.catatan){ line('Catatan:', {b:1}); y += 5; doc.splitTextToSize(String(x.catatan), W).forEach(t=>{ doc.text(t, L, y); y += 5; }); y += 3; }
+  doc.setFontSize(9); doc.setTextColor(90); doc.text('Produksi dijadwalkan setelah DP diterima dan desain disetujui. Penawaran ini berlaku 14 hari sejak tanggal terbit.', L, y); 
+  doc.save(q.no+'.pdf');
+}
+
+/* ===================== DASHBOARD ===================== */
+const thisMonth = () => { const d = new Date(); return d.getFullYear()+'-'+pad(d.getMonth()+1); };
+function investBerjalan(){
+  const mo = thisMonth(); let t = 0;
+  S.quotes.forEach(q=>{ const ev = evById(q.eventId); if(!ev || ev.status==='Tolak') return; if(['disetujui','terkirim','diterima'].indexOf(q.status)<0) return; if(monthKey(new Date(q.createdAt).toISOString())!==mo) return; t += n0(q.hasil && q.hasil.invest); });
+  return t;
+}
+function queueRows(){
+  const own = isOwner();
+  const L = S.quotes.filter(q=>q.status==='menunggu_owner').sort((a,b)=>(a.createdAt||0)-(b.createdAt||0));
+  if(!L.length) return '<div class="ev-guide">Tidak ada pengajuan yang menunggu persetujuan.</div>';
+  return '<div class="ev-scroll"><table class="ev-tbl"><thead><tr><th>Penawaran</th><th>Event</th><th>Diajukan</th><th>Yang perlu owner</th><th></th></tr></thead><tbody>'+L.map(q=>{ const ev = evById(q.eventId) || {}; return '<tr><td><b>'+E(q.no)+'</b><div class="ev-guide">margin '+q.hasil.margin.toFixed(1)+'% · '+R(q.hasil.invest)+' investasi</div></td><td><a href="#" onclick="evOpen('+J(q.eventId)+',\'kalk\');return false">'+E(getP(ev,'intake.B.nama')||q.eventKode)+'</a></td><td>'+E(q.createdBy)+'<div class="ev-guide">'+fmtDT(q.createdAt)+'</div></td><td class="ev-guide">'+(q.hasil.items.filter(i=>!i.ok).map(i=>'<b>'+E(i.jenis)+'</b>: '+E(i.why)).join('<br>'))+(q.alasan?'<br><i>Alasan: '+E(q.alasan)+'</i>':'')+'</td><td style="white-space:nowrap">'+(own?'<button class="ev-btn green sm" onclick="evApprove('+J(q.id)+',true)">Setujui</button> <button class="ev-btn rust sm" onclick="evApprove('+J(q.id)+',false)">Tolak</button>':'<span class="ev-chip own">Menunggu owner</span>')+'</td></tr>'; }).join('')+'</tbody></table></div>';
+}
+function tabDashboard(){
+  const c = cfg(), own = isOwner(), cnt = s => S.events.filter(e=>e.status===s).length, pend = S.quotes.filter(q=>q.status==='menunggu_owner').length;
+  const inv = investBerjalan(), bat = n0(c.batasInvestasiBulanan), pct = bat>0 ? Math.min(100, Math.round(inv/bat*100)) : 0, cap = capacityUsed(c, thisMonth());
+  const top = S.events.filter(e=>e.skor && e.skor.final && e.status!=='Tolak').sort((a,b)=>b.skor.final.total-a.skor.final.total).slice(0,5);
+  return '<div class="ev-grid">'+STATUSES.map(s=>'<div class="ev-stat click" onclick="S_f('+J(s)+')"><b>'+cnt(s)+'</b><span>'+s+'</span></div>').join('')+'</div>'+
+    '<div class="ev-two"><div class="ev-card"><h3 style="margin-top:0">Antrean menunggu persetujuan <span class="ev-n">'+pend+'</span></h3>'+queueRows()+'</div>'+
+    '<div><div class="ev-card"><h3 style="margin-top:0">Investasi berjalan bulan ini</h3><div class="ev-big">'+R(inv)+'</div><div class="ev-bar"><i class="'+(pct>=100?'r':pct>75?'w':'')+'" style="width:'+pct+'%"></i></div><div class="ev-guide">'+(bat>0?'Batas bulanan '+R(bat)+' ('+pct+'% terpakai)':'Batas bulanan belum diatur (Pengaturan → Aturan & batas).')+'</div></div>'+
+    '<div class="ev-card"><h3 style="margin-top:0">Kapasitas produksi bulan ini</h3><div class="ev-big">'+cap.pct+'%</div><div class="ev-bar"><i class="'+(cap.pct>=90?'r':cap.pct>=75?'w':'')+'" style="width:'+Math.min(100,cap.pct)+'%"></i></div><div class="ev-guide">'+cap.used+' dari '+cap.cap+' pcs (order Alur Kerja berdeadline bulan ini + event Deal/Produksi). Dipakai untuk skor kelayakan produksi.</div></div></div></div>'+
+    '<div class="ev-card"><h3 style="margin-top:0">Event berskor tinggi</h3>'+(top.length?'<div class="ev-list">'+top.map(evCard).join('')+'</div>':'<div class="ev-guide">Belum ada event yang diskor.</div>')+'</div>';
+}
+window.S_f = s => { S.filter = s; S.tab = 'event'; S.evId = ''; render(); };
+
+/* ===================== KALKULATOR (pilih event) & PENAWARAN ===================== */
+function tabKalkPick(){
+  const L = S.events.filter(e=>['Selesai','Tolak'].indexOf(e.status)<0).sort((a,b)=>(b.updatedAt||0)-(a.updatedAt||0));
+  return '<div class="ev-sub">Kalkulator bekerja di dalam sebuah event supaya harga, skor, dan penawaran tersimpan satu tempat. Pilih event, atau buat yang baru.</div><div class="ev-row"><button class="ev-btn" onclick="evNew().then(()=>evSubTab(\'kalk\'))">+ Event baru</button></div>'+(L.length?'<div class="ev-list">'+L.map(e=>evCard(e).replace('evOpen('+J(e.id)+')','evOpen('+J(e.id)+',\'kalk\')')).join('')+'</div>':'<div class="ev-note">Belum ada event aktif.</div>');
+}
+function tabQuotes(){
+  const L = S.quotes.slice().sort((a,b)=>(b.createdAt||0)-(a.createdAt||0));
+  const lbl = { disetujui:'Disetujui', menunggu_owner:'Menunggu Owner', ditolak_owner:'Ditolak owner', terkirim:'Terkirim', diterima:'Deal' };
+  return '<div class="ev-card ev-scroll"><table class="ev-tbl"><thead><tr><th>No.</th><th>Event</th><th class="n">Qty</th><th class="n">Harga/pcs</th><th class="n">Margin</th><th class="n">Investasi</th><th>Status</th><th>Dibuat</th></tr></thead><tbody>'+(L.map(q=>{ const ev = evById(q.eventId)||{}; return '<tr style="cursor:pointer" onclick="evOpen('+J(q.eventId)+',\'kalk\')"><td><b>'+E(q.no)+'</b></td><td>'+E(getP(ev,'intake.B.nama')||q.eventKode)+'</td><td class="n">'+q.hasil.qty+'</td><td class="n">'+R(q.hasil.eff)+'</td><td class="n">'+q.hasil.margin.toFixed(1)+'%</td><td class="n">'+R(q.hasil.invest)+'</td><td>'+(lbl[q.status]||q.status)+'</td><td>'+fmtD(q.createdAt)+'</td></tr>'; }).join('')||'<tr><td colspan="8" class="ev-guide">Belum ada penawaran.</td></tr>')+'</tbody></table></div>';
+}
+
+/* ===================== LAPORAN ===================== */
+function reportRows(){
+  return S.events.slice().sort((a,b)=>(b.createdAt||0)-(a.createdAt||0)).map(e=>{ const q = S.quotes.filter(x=>x.eventId===e.id && ['terkirim','diterima'].indexOf(x.status)>=0).sort((a,b)=>(b.createdAt||0)-(a.createdAt||0))[0] || latestQuote(e.id); const f = e.skor && e.skor.final;
+    return { Kode:e.kode, Event:getP(e,'intake.B.nama')||'', PIC:getP(e,'intake.A.namaPIC')||'', Status:e.status, Skor:f?f.total:'', Kelas:f?f.kelas:'', Keputusan:e.keputusan?e.keputusan.aksi:'', 'Qty (pcs)':q?q.hasil.qty:n0(getP(e,'intake.C.totalQty')), 'Harga/pcs':q?Math.round(q.hasil.eff):'', 'HPP/pcs':q?Math.round(q.hasil.hpp):'', 'Margin aktual (%)':q?Math.round(q.hasil.margin*10)/10:'', 'Investasi':q?Math.round(q.hasil.invest):'', 'Omzet bersih':q?Math.round(q.hasil.rev):'', 'Pembeli baru':getP(e,'hasil.pembeli')||'', 'Followers baru':getP(e,'hasil.followers')||'', 'Benefit terpenuhi':getP(e,'hasil.benefit')||'', 'Tgl event':getP(e,'intake.B.tanggal')||'' }; });
+}
+function tabLaporan(){
+  const rows = reportRows(), cols = ['Kode','Event','Status','Skor','Kelas','Qty (pcs)','Harga/pcs','Margin aktual (%)','Investasi','Pembeli baru','Followers baru'];
+  return '<div class="ev-row"><button class="ev-btn" onclick="evXlsx()">Ekspor Excel</button><button class="ev-btn ghost" onclick="evReportPdf()">Ekspor PDF</button></div><div class="ev-card ev-scroll"><table class="ev-tbl"><thead><tr>'+cols.map(c=>'<th>'+c+'</th>').join('')+'</tr></thead><tbody>'+(rows.map((r,i)=>'<tr>'+cols.map(c=>'<td>'+E(r[c])+'</td>').join('')+'</tr>').join('')||'<tr><td colspan="'+cols.length+'" class="ev-guide">Belum ada data.</td></tr>')+'</tbody></table></div>';
+}
+window.evXlsx = function(){ if(typeof XLSX==='undefined') return alert('Library Excel belum termuat.'); const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(reportRows()), 'Event'); XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(S.quotes.map(q=>({ No:q.no, Event:q.eventKode, Status:q.status, Qty:q.hasil.qty, 'HPP/pcs':Math.round(q.hasil.hpp), 'Harga/pcs':Math.round(q.hasil.eff), 'Margin (%)':Math.round(q.hasil.margin*10)/10, Investasi:Math.round(q.hasil.invest), Dibuat:fmtDT(q.createdAt), Oleh:q.createdBy }))), 'Penawaran'); XLSX.writeFile(wb, 'laporan_event_tenx_'+ymd(new Date())+'.xlsx'); };
+window.evReportPdf = function(){
+  if(!window.jspdf) return alert('Library PDF belum termuat.'); const doc = new window.jspdf.jsPDF({ unit:'mm', format:'a4', orientation:'landscape' }); let y = 14; doc.setFontSize(14); doc.setFont('helvetica','bold'); doc.text('Laporan Event TENX APPAREL — '+fmtD(Date.now()), 10, y); y += 8; doc.setFontSize(8);
+  const cols = [['Kode',20],['Event',60],['Status',22],['Skor',14],['Kelas',12],['Qty (pcs)',18],['Harga/pcs',26],['Margin aktual (%)',24],['Investasi',30],['Pembeli baru',22]]; let x = 10; doc.setFont('helvetica','bold'); cols.forEach(c=>{ doc.text(c[0], x, y); x += c[1]; }); y += 5; doc.setFont('helvetica','normal');
+  reportRows().forEach(r=>{ if(y>195){ doc.addPage(); y = 14; } x = 10; cols.forEach(c=>{ doc.text(String(r[c[0]]==null?'':r[c[0]]).slice(0, c[1]>40?34:14), x, y); x += c[1]; }); y += 5; });
+  doc.save('laporan_event_tenx.pdf');
+};
+
+/* ===================== PENGATURAN (OWNER) ===================== */
+function ensureDraft(){ if(!S.draft) S.draft = clone(cfg()); return S.draft; }
+const dInp = (path, v, o) => { o = o||{}; return '<input '+(o.t?'':'type="number" step="any" ')+'data-cfg="'+path+'" '+(o.t?'data-type="text" ':'')+'value="'+EA(v==null?'':v)+'"'+(o.ph?' placeholder="'+EA(o.ph)+'"':'')+'>'; };
+function tabSetting(){
+  if(!isOwner()) return '<div class="ev-note">Pengaturan hanya dapat diubah oleh Owner.</div>';
+  const d = ensureDraft(), ST = [['tier','Tier & MOQ'],['produk','Master biaya produk'],['teknik','Biaya cetak'],['aturan','Aturan & batas'],['riwayat','Riwayat perubahan']];
+  let b = '';
+  if(S.setTab==='tier'){
+    b = '<div class="ev-sub">Tier default bisa diubah, ditambah, atau dikurangi. MOQ = batas bawah tier pertama ('+moqOf(d)+' pcs). Order di bawah MOQ memunculkan peringatan dan butuh persetujuan owner.</div><div class="ev-scroll"><table class="ev-tbl"><thead><tr><th>Tier</th><th>Dari (pcs)</th><th>Sampai (pcs, kosong = tak terbatas)</th><th></th></tr></thead><tbody>'+d.tiers.map((t,i)=>'<tr><td><b>'+E(t.id)+'</b></td><td>'+dInp('tiers.'+i+'.min',t.min)+'</td><td>'+dInp('tiers.'+i+'.max',t.max)+'</td><td><button class="ev-btn ghost sm" onclick="evDraftDel(\'tiers\','+i+')">Hapus</button></td></tr>').join('')+'</tbody></table></div><div class="ev-row" style="margin-top:8px"><button class="ev-btn ghost sm" onclick="evDraftAddTier()">+ Tambah tier</button></div>';
+  } else if(S.setTab==='produk'){
+    if(!S.setProd || !d.products.some(p=>p.id===S.setProd)) S.setProd = (d.products[0]||{}).id || '';
+    const pi = d.products.findIndex(p=>p.id===S.setProd), p = d.products[pi];
+    b = '<div class="ev-row"><select style="max-width:240px" onchange="evSetProd(this.value)">'+d.products.map(x=>'<option value="'+EA(x.id)+'" '+(x.id===S.setProd?'selected':'')+'>'+E(x.nama)+'</option>').join('')+'</select><button class="ev-btn ghost sm" onclick="evDraftAddItem(\'products\')">+ Produk</button>'+(p?'<button class="ev-btn ghost sm" onclick="evDraftDel(\'products\','+pi+')">Hapus produk ini</button>':'')+'</div>';
+    if(p) b += '<div class="ev-two" style="margin-bottom:8px"><div><label>Nama produk</label>'+dInp('products.'+pi+'.nama',p.nama,{t:1})+'</div><div><label>Lead time produk (hari, kosong = standar '+d.leadTimeStd+')</label>'+dInp('products.'+pi+'.leadTime',p.leadTime)+'</div></div><div class="ev-sub">Biaya per pcs (Rp), reject dalam %, per tier jumlah order. Bahan mengikuti jenis &amp; ukuran produk.</div><div class="ev-scroll"><table class="ev-tbl"><thead><tr><th>Tier</th>'+COST_P.map(c=>'<th>'+c[1]+'</th>').join('')+'</tr></thead><tbody>'+d.tiers.map(t=>'<tr><td><b>'+t.id+'</b><div class="ev-guide">'+t.min+(t.max?'–'+t.max:'+')+'</div></td>'+COST_P.map(c=>'<td>'+dInp('products.'+pi+'.cost.'+t.id+'.'+c[0], getP(p,'cost.'+t.id+'.'+c[0]))+'</td>').join('')+'</tr>').join('')+'</tbody></table></div><div class="ev-row" style="margin-top:8px"><button class="ev-btn ghost sm" onclick="evCopyT1(\'products\','+pi+')">Salin biaya T1 ke tier yang masih kosong</button></div>';
+  } else if(S.setTab==='teknik'){
+    if(!S.setTech || !d.techs.some(p=>p.id===S.setTech)) S.setTech = (d.techs[0]||{}).id || '';
+    const ti = d.techs.findIndex(p=>p.id===S.setTech), p = d.techs[ti];
+    b = '<div class="ev-row"><select style="max-width:240px" onchange="evSetTech(this.value)">'+d.techs.map(x=>'<option value="'+EA(x.id)+'" '+(x.id===S.setTech?'selected':'')+'>'+E(x.nama)+'</option>').join('')+'</select><button class="ev-btn ghost sm" onclick="evDraftAddItem(\'techs\')">+ Teknik</button>'+(p?'<button class="ev-btn ghost sm" onclick="evDraftDel(\'techs\','+ti+')">Hapus teknik ini</button>':'')+'</div>';
+    if(p) b += '<div class="ev-two" style="margin-bottom:8px"><div><label>Nama teknik</label>'+dInp('techs.'+ti+'.nama',p.nama,{t:1})+'</div></div><div class="ev-sub">Cetak/pcs = dasar + tambahan per warna ekstra + tambahan per titik ekstra. Setup tetap (screen, desain, mockup) dibagi jumlah pcs order.</div><div class="ev-scroll"><table class="ev-tbl"><thead><tr><th>Tier</th>'+COST_T.map(c=>'<th>'+c[1]+'</th>').join('')+'</tr></thead><tbody>'+d.tiers.map(t=>'<tr><td><b>'+t.id+'</b><div class="ev-guide">'+t.min+(t.max?'–'+t.max:'+')+'</div></td>'+COST_T.map(c=>'<td>'+dInp('techs.'+ti+'.cost.'+t.id+'.'+c[0], getP(p,'cost.'+t.id+'.'+c[0]))+'</td>').join('')+'</tr>').join('')+'</tbody></table></div><div class="ev-row" style="margin-top:8px"><button class="ev-btn ghost sm" onclick="evCopyT1(\'techs\','+ti+')">Salin biaya T1 ke tier yang masih kosong</button></div>';
+  } else if(S.setTab==='aturan'){
+    const K = ['reguler','A','B','C','D'], KL = { reguler:'Order end user / reguler', A:'Kelas A (event besar)', B:'Kelas B', C:'Kelas C', D:'Kelas D' };
+    b = '<div class="ev-card"><h3 style="margin-top:0">Margin &amp; batas per jenis</h3><div class="ev-scroll"><table class="ev-tbl"><thead><tr><th>Jenis kerja sama</th><th>Margin minimum %</th><th>Margin target %</th><th>Batas diskon %</th><th>Sample gratis maks (pcs)</th></tr></thead><tbody>'+K.map(k=>'<tr><td>'+KL[k]+'</td><td>'+dInp('margin.'+k+'.min',d.margin[k].min)+'</td><td>'+dInp('margin.'+k+'.target',d.margin[k].target)+'</td><td>'+dInp('diskonMax.'+k,d.diskonMax[k])+'</td><td>'+dInp('sampleMax.'+k,d.sampleMax[k])+'</td></tr>').join('')+'</tbody></table></div></div>'+
+    '<div class="ev-card"><h3 style="margin-top:0">DP, rush, kapasitas &amp; investasi</h3><div class="ev-two"><div><label>DP minimum order reguler / kelas C-D (%)</label>'+dInp('dp.normal',d.dp.normal)+'</div><div><label>DP minimum kelas A &amp; B (%)</label>'+dInp('dp.ab',d.dp.ab)+'</div><div><label>DP di bawah ini selalu ke owner (%)</label>'+dInp('dp.floor',d.dp.floor)+'</div><div><label>Biaya percepatan / rush (%)</label>'+dInp('rushPct',d.rushPct)+'</div><div><label>Lead time standar (hari)</label>'+dInp('leadTimeStd',d.leadTimeStd)+'</div><div><label>Kapasitas produksi bulanan (pcs)</label>'+dInp('kapasitasBulanan',d.kapasitasBulanan)+'</div><div><label>Batas investasi bulanan (Rp)</label>'+dInp('batasInvestasiBulanan',d.batasInvestasiBulanan)+'</div><div><label>Konversi default (%)</label>'+dInp('konversi',d.konversi)+'</div><div><label>Profit per pembeli default (Rp)</label>'+dInp('profitPerBuyer',d.profitPerBuyer)+'</div><div><label>Faktor repeat default</label><select data-cfg="faktorRepeat"><option value="1" '+(d.faktorRepeat==1?'selected':'')+'>1,0</option><option value="1.5" '+(d.faktorRepeat==1.5?'selected':'')+'>1,5</option></select></div></div></div>'+
+    '<div class="ev-card"><h3 style="margin-top:0">Ambang kelas event</h3><div class="ev-three"><div><label>Kelas A mulai skor</label>'+dInp('kelas.A',d.kelas.A)+'</div><div><label>Kelas B mulai skor</label>'+dInp('kelas.B',d.kelas.B)+'</div><div><label>Kelas C mulai skor</label>'+dInp('kelas.C',d.kelas.C)+'</div></div><div class="ev-guide">Di bawah ambang C = kelas D.</div></div>'+
+    '<div class="ev-card"><h3 style="margin-top:0">Hak karyawan</h3><div class="ev-sub">Matikan untuk memperketat: jenis persetujuan itu akan selalu masuk ke owner.</div>'+Object.keys(HAK_LABEL).map(k=>'<div class="ev-chk"><input type="checkbox" id="hk_'+k+'" data-cfg="hak.'+k+'" '+(d.hak[k]!==false?'checked':'')+'><label for="hk_'+k+'">Karyawan boleh '+HAK_LABEL[k].toLowerCase()+' dalam batas</label></div>').join('')+'</div>'+
+    '<div class="ev-card"><h3 style="margin-top:0">Checklist screening awal (satu per baris)</h3><textarea rows="9" data-cfglines="screening">'+E(d.screening.join('\n'))+'</textarea></div>';
+  } else {
+    b = '<div class="ev-card ev-scroll"><table class="ev-tbl"><thead><tr><th>Waktu</th><th>Oleh</th><th>Versi</th><th>Berlaku</th><th>Perubahan</th><th>Alasan</th></tr></thead><tbody>'+(S.cfgLog.map(l=>'<tr><td>'+fmtDT(l.at)+'</td><td>'+E(l.by)+'</td><td>'+l.version+'</td><td>'+fmtD(l.berlaku)+'</td><td class="ev-guide">'+E((l.changed||[]).join(', '))+'</td><td>'+E(l.alasan||'')+'</td></tr>').join('')||'<tr><td colspan="6" class="ev-guide">Belum ada perubahan tercatat.</td></tr>')+'</tbody></table></div><div class="ev-guide">Penawaran lama tidak berubah karena menyimpan salinan HPP saat dibuat (snapshot).</div>';
+  }
+  const dirty = JSON.stringify(d)!==JSON.stringify(cfg());
+  return '<div class="ev-tabs">'+ST.map(s=>'<button class="'+(S.setTab===s[0]?'on':'')+'" onclick="evSetTabS('+J(s[0])+')">'+s[1]+'</button>').join('')+'</div>'+b+
+    (S.setTab!=='riwayat'?'<div class="ev-card" style="margin-top:14px"><div class="ev-two"><div><label>Berlaku mulai</label><input type="date" id="evBerlaku" value="'+EA(d.berlaku||ymd(new Date()))+'"></div><div><label>Alasan perubahan</label><input id="evAlasanCfg" placeholder="mis. harga bahan naik"></div></div><div class="ev-row" style="margin-top:10px"><button class="ev-btn green" onclick="evSaveCfg()">Simpan semua perubahan</button><button class="ev-btn ghost" onclick="evCfgReset()">Batalkan perubahan</button></div><div class="ev-guide">Perubahan dicatat (siapa, kapan, apa) dan hanya berlaku untuk penawaran berikutnya.</div></div>':'');
+}
+window.evSetTabS = t => { S.setTab = t; render(); };
+window.evSetProd = v => { S.setProd = v; render(); }; window.evSetTech = v => { S.setTech = v; render(); };
+window.evDraftDel = function(col, i){ const d = ensureDraft(); const it = d[col][i]; if(!it || !confirm('Hapus '+(it.nama||it.id)+'?')) return; d[col].splice(i,1); render(); };
+window.evDraftAddTier = function(){ const d = ensureDraft(), last = d.tiers[d.tiers.length-1]; if(last && (last.max==null||last.max==='')) last.max = n0(last.min)+999; d.tiers.push({ id:'T'+(d.tiers.reduce((m,t)=>Math.max(m, parseInt(String(t.id).slice(1))||0),0)+1), min:last ? n0(last.max)+1 : 12, max:null }); render(); };
+window.evDraftAddItem = function(col){ const n = prompt('Nama '+(col==='products'?'produk':'teknik cetak')+':'); if(!n||!n.trim()) return; const d = ensureDraft(), id = (col==='products'?'p_':'t_')+Date.now().toString(36); d[col].push({ id, nama:n.trim(), cost:{} }); if(col==='products') S.setProd = id; else S.setTech = id; render(); };
+window.evCopyT1 = function(col, i){ const d = ensureDraft(), it = d[col][i]; if(!it||!d.tiers.length) return; const base = (it.cost||{})[d.tiers[0].id]; if(!base) return alert('Isi biaya tier pertama dulu.'); it.cost = it.cost||{}; d.tiers.slice(1).forEach(t=>{ if(!it.cost[t.id] || !Object.keys(it.cost[t.id]).some(k=>n0(it.cost[t.id][k])>0)) it.cost[t.id] = clone(base); }); render(); toast('Disalin ke tier kosong — sesuaikan angkanya lalu simpan.'); };
+window.evCfgReset = function(){ S.draft = null; render(); };
+window.evSaveCfg = async function(){
+  if(!isOwner()) return; const d = ensureDraft(), old = cfg(); if(!d.tiers.length) return alert('Minimal satu tier.');
+  const changed = []; Object.keys(d).forEach(k=>{ if(k==='version'||k==='berlaku') return; if(k==='products'||k==='techs'){ d[k].forEach(it=>{ const o = old[k].find(x=>x.id===it.id); if(!o) changed.push('+ '+it.nama); else if(JSON.stringify(o)!==JSON.stringify(it)) changed.push(it.nama); }); old[k].forEach(o=>{ if(!d[k].find(x=>x.id===o.id)) changed.push('− '+o.nama); }); } else if(JSON.stringify(d[k])!==JSON.stringify(old[k])) changed.push(k); });
+  if(!changed.length) return toast('Tidak ada perubahan.');
+  d.version = (old.version||1)+1; d.berlaku = ($('evBerlaku')||{}).value || ymd(new Date()); d.updatedAt = Date.now(); d.updatedBy = who();
+  try{ await db.collection('evConfig').doc('main').set(d); await db.collection('evConfigLog').add({ at:Date.now(), by:who(), version:d.version, berlaku:d.berlaku, alasan:($('evAlasanCfg')||{}).value||'', changed, before:JSON.stringify(old).slice(0,900000) }); S.draft = null; toast('Pengaturan tersimpan (v'+d.version+')'); render(); }
+  catch(e){ alert('Gagal menyimpan: '+e.message); }
+};
+
+/* ===================== AUDIT (TAHAP 0) ===================== */
+function tabAudit(){
+  if(!isOwner()) return '<div class="ev-note">Hanya owner.</div>';
+  const row = (a,b,c) => '<tr><td><b>'+a+'</b></td><td>'+b+'</td><td>'+c+'</td></tr>';
+  return '<div class="ev-sub">Hasil audit Tenx Apparel Terpadu (Tahap 0): bagian yang dipakai ulang dan yang dibuat baru.</div><div class="ev-card ev-scroll"><table class="ev-tbl"><thead><tr><th>Bagian</th><th>Status</th><th>Keterangan</th></tr></thead><tbody>'+
+    row('Login & peran','<span class="ev-chip ok">Dipakai ulang</span>','Sesi kode akses (Karyawan/Koordinator) dan login Owner/Admin. Peran Karyawan &amp; Owner dipakai langsung; reseller otomatis tidak melihat modul ini.')+
+    row('Hak akses fitur baru','<span class="ev-chip own">Baru</span>','Hak karyawan per jenis persetujuan (harga, diskon, DP, sample, barter, sponsorship) di Pengaturan → Aturan &amp; batas.')+
+    row('Data produk / harga reseller','<span class="ev-chip own">Terpisah</span>','Price list reseller tidak dipakai sebagai sumber HPP. Master biaya per produk × tier × teknik dibuat baru (evConfig).')+
+    row('Order produksi (Alur Kerja)','<span class="ev-chip ok">Dipakai ulang</span>','Koleksi projects dibaca (tidak diubah): event Deal dihubungkan ke order lewat tab Status &amp; Hasil; deadline order dihitung ke kapasitas bulanan.')+
+    row('Karyawan (Workspace)','<span class="ev-chip ok">Dipakai ulang</span>','Daftar wspEmployees untuk kolom Penerima intake.')+
+    row('Pelanggan (Pusat Bisnis)','<span class="ev-chip ok">Dipakai ulang</span>','bizCustomers dipakai sebagai saran nama PIC.')+
+    row('Kalkulator &amp; penawaran Pusat Bisnis','<span class="ev-chip own">Terpisah</span>','Penawaran lama (bizQuotes) tetap berjalan. Penawaran baru per tier &amp; per event disimpan di evQuotes agar tidak mengubah data lama.')+
+    row('Notifikasi','<span class="ev-chip own">Baru (dalam aplikasi)</span>','Lonceng + badge di menu. Email opsional belum dibuat (butuh layanan email / Cloud Function).')+
+    row('Unggah dokumen','<span class="ev-chip ok">Dipakai ulang</span>','Cloudinary yang sudah dikonfigurasi.')+
+    row('Realtime, audit log, PDF, Excel','<span class="ev-chip ok">Dipakai ulang</span>','Firestore onSnapshot, jsPDF, SheetJS yang sudah termuat.')+
+    '</tbody></table></div><div class="ev-note"><b>Wajib dilakukan admin IT:</b> tambahkan aturan Firestore untuk koleksi <code>evConfig, evConfigLog, evEvents, evQuotes, evNotif, evMeta</code> (baca/tulis sama seperti koleksi biz*). Pembatasan "karyawan tidak boleh ubah master" saat ini ditegakkan di aplikasi; untuk penegakan di server perlu Firebase Auth atau Cloud Function.</div>';
+}
+
+/* ===================== NOTIFIKASI ===================== */
+window.evBell = function(){
+  const r = myRole(), L = S.notifs.filter(n=>n.to===r || n.to==='semua').slice(0,30);
+  modal('<h3 style="margin-top:0">Notifikasi</h3>'+(L.length?'<div class="ev-card" style="max-height:60vh;overflow:auto;padding:6px 12px">'+L.map(n=>'<div style="padding:7px 0;border-bottom:1px solid var(--line,#ddd);font-size:13px;cursor:pointer" onclick="evClose();evOpen('+J(n.evId)+')"><b>'+(n.at>S.seen?'● ':'')+'</b>'+E(n.text)+'<div style="font-size:11px;color:#777">'+E(n.by)+' · '+fmtDT(n.at)+'</div></div>').join('')+'</div>':'<div class="ev-sub">Belum ada notifikasi.</div>'));
+  S.seen = Date.now(); try{ localStorage.setItem('ev_seen_'+r, String(S.seen)); }catch(e){} updateBadge(); setTimeout(()=>{ const b = $('evBellN'); if(b) b.remove(); }, 50);
+};
+
+/* ===================== RENDER UTAMA ===================== */ 
+function render(){
+  const app = $('evApp'); if(!app) return;
+  const own = isOwner(), pend = S.quotes.filter(q=>q.status==='menunggu_owner').length, un = unreadCount();
+  const T = [['dashboard','Dashboard',own?pend:0],['event','Event',0],['kalkulator','Kalkulator',0],['penawaran','Penawaran',0],['laporan','Laporan',0]]; if(own){ T.push(['setting','Pengaturan',0]); T.push(['audit','Audit IT',0]); }
+  if(T.every(t=>t[0]!==S.tab) && S.tab!=='event') S.tab = 'dashboard';
+  let body = '';
+  const errs = Object.keys(S.err);
+  try{
+    if(S.evId) body = detail();
+    else body = ({ dashboard:tabDashboard, event:()=>'<div id="evListHost">'+tabEvents()+'</div>', kalkulator:tabKalkPick, penawaran:tabQuotes, laporan:tabLaporan, setting:tabSetting, audit:tabAudit })[S.tab]();
+  }catch(e){ console.error(e); body = '<div class="ev-note red">Terjadi kesalahan: '+E(e.message)+'</div>'; }
+  app.innerHTML = '<div class="ev-wrap"><div class="ev-head"><div><h2>EVENT &amp; HPP</h2><div class="ev-sub">Kalkulator HPP per tier · persetujuan berbatas · intake PIC event · skoring owner</div></div><button class="ev-btn ghost" onclick="evBell()">🔔 Notifikasi'+(un?' <span class="ev-n" id="evBellN">'+un+'</span>':'')+'</button></div>'+
+    '<div class="ev-tabs">'+T.map(t=>'<button class="'+((S.tab===t[0]||(t[0]==='event'&&S.evId&&S.tab==='event'))&&!(S.evId&&t[0]!=='event')?'on':'')+'" onclick="evTab('+J(t[0])+')">'+t[1]+(t[2]?'<span class="ev-n">'+t[2]+'</span>':'')+'</button>').join('')+'</div>'+
+    (errs.length?'<div class="ev-note red"><b>Akses data ditolak untuk: '+errs.map(E).join(', ')+'.</b> Tambahkan aturan Firestore untuk koleksi ev* (lihat tab Audit IT).</div>':'')+
+    (!S.ready.events?'<div class="ev-note">Memuat data…</div>':'')+body+'</div>';
+}
+window.evRender = render;
+
+/* ===================== PASANG KE APLIKASI ===================== */
+const _show = window.showMode;
+window.showMode = function(mode){
+  const r = _show.apply(this, arguments);
+  try{
+    boot(); const cm = (typeof currentMode!=='undefined') ? currentMode : mode, app = $('evApp');
+    if(app) app.style.display = (cm==='event') ? 'block' : 'none';
+    if(cm==='event') render();
+  }catch(e){ console.error('[ev] showMode', e); }
+  return r;
+};
+try{ if(typeof authSession!=='undefined' && authSession && authSession.role!=='reseller') boot(); }catch(e){}
+console.log('[ev] Modul Event & HPP siap');
 })();
 
 </script>
