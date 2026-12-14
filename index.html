@@ -19560,6 +19560,7 @@ function hjOut(){
   if(qty<=0) return kosong('<div class="ev-guide">Isi jumlah pesanan untuk melihat harganya.</div>');
   if(!h.prod || !h.tech) return kosong('<div class="ev-guide">Pilih produk dan teknik cetak dulu.</div>');
   if(!h.filled) return kosong(hppNotFilled(h));
+  if(S.hjAI && S.hjAI.perlu) return kosong('<div class="ev-note"><b>Periksa dulu sebelum lihat harga:</b> produk, paket/kerah, atasan atau setelan, dewasa/anak, lengan, ukuran, dan jumlah pcs. Koreksi yang salah di form.</div><button class="ev-btn green" onclick="evDesainOk()">Sudah benar, tampilkan harga</button>');
   const hMin = hargaDariMargin(h.hpp, n0(mr.min), c), hTgt = hargaDariMargin(h.hpp, n0(mr.target), c);
   const cm = (x.margin!=='' && x.margin!=null) ? n0(x.margin) : null, saran = (cm!=null && cm>=0 && cm<100) ? hargaDariMargin(h.hpp, cm, c) : hTgt;
   const hg = n0(x.harga), pakai = hg>0 ? hg : saran, laba = pakai-h.hpp;
@@ -19575,6 +19576,38 @@ function hjOut(){
   if(!h.mitra){ const rec = recHtml(recSumber(oo=>hjHpp(Object.assign({}, x, oo), c, qty), c, x), c, qty, n0(x.harga), 'hjPakaiSumber'); if(rec) o += hjFold('sumber','Bandingkan sumber kaos', rec); }
   return o;
 }
+/* foto desain: AI hanya mengisi form, harga tetap dihitung dari master setelah dicek orang */
+function desainBox(){
+  const d = S.hjAI;
+  return '<div class="ev-card"><h3 style="margin-top:0">Punya gambar desain dari pelanggan? (opsional)</h3><input type="file" accept="image/*" onchange="evDesain(this)">'+
+    (d ? '<img src="'+d.url+'" alt="Desain pelanggan" style="display:block;max-width:100%;max-height:260px;margin:10px 0;border-radius:8px"><div class="ev-note">'+E(d.pesan)+'</div><button class="ev-btn ghost sm" onclick="evDesainHapus()">Hapus gambar</button>' : '<div class="ev-guide">Form di bawah terisi otomatis, lalu Anda periksa.</div>')+'</div>';
+}
+window.evDesainHapus = () => { S.hjAI = null; render(); };
+window.evDesainOk = () => { if(S.hjAI) S.hjAI.perlu = false; render(); };
+window.evDesain = async function(el){
+  const f = el.files[0]; if(!f) return;
+  const url = await new Promise((ok,no)=>{ const r = new FileReader(); r.onload = ()=>ok(r.result); r.onerror = no; r.readAsDataURL(f); });
+  const d = S.hjAI = { url, perlu:false, pesan:'' };
+  if(!scanConfig.geminiApiKey){ d.pesan = 'API key Gemini belum diisi, jadi isi form secara manual sambil melihat gambar.'; render(); return; }
+  d.pesan = 'Sedang membaca desain…'; render();
+  const c = cfg(), daftar = c.products.map(p=>({ produk:p.nama, paket:[...new Set(mItems(p).map(mKey))] }));
+  const prompt = 'Ini desain pakaian dari pelanggan konveksi. Pilih HANYA dari data ini: produk dan paket = '+JSON.stringify(daftar)+'; teknik = '+JSON.stringify(c.techs.map(t=>t.nama))+'. Balas JSON saja: {"produk":"","paket":"","teknik":"","lengan":"pendek atau panjang","warna":1,"titik":1,"catatan":"apa yang terlihat dan apa yang masih ragu, bahasa Indonesia, maksimal 2 kalimat"}. warna = jumlah warna cetak, titik = jumlah posisi desain. Kalau tidak yakin, kosongkan.';
+  try{
+    const res = await fetch('https://generativelanguage.googleapis.com/v1beta/models/'+encodeURIComponent(scanConfig.geminiModel)+':generateContent?key='+encodeURIComponent(scanConfig.geminiApiKey), { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({ contents:[{ parts:[{text:prompt},{ inline_data:{ mime_type:f.type, data:url.split(',')[1] } }] }], generationConfig:{ temperature:0, responseMimeType:'application/json' } }) });
+    if(!res.ok) throw new Error('kode '+res.status);
+    const a = JSON.parse((await res.json()).candidates[0].content.parts.map(p=>p.text||'').join(''));
+    if(S.hjAI!==d) return;
+    const x = hjInit(), sama = (u,v) => String(u||'').trim().toLowerCase()===String(v||'').trim().toLowerCase();
+    const p = c.products.find(z=>sama(z.nama,a.produk)), t = c.techs.find(z=>sama(z.nama,a.teknik));
+    Object.keys(x).filter(k=>k.indexOf('addon:')===0).forEach(k=>delete x[k]);
+    x.harga = ''; if(p) x.productId = p.id; if(t) x.techId = t.id;
+    x.itemKey = a.paket||''; x.warna = Math.max(1, parseInt(a.warna)||1); x.titik = Math.max(1, parseInt(a.titik)||1);
+    x.lengan = a.lengan==='panjang' ? 'panjang' : 'pendek';
+    if(x.lengan==='panjang') mAdds(p).filter(m=>/lengan panjang/i.test(m.nama)).forEach(m=>{ x['addon:'+m.id] = m.per==='order' ? true : hjQty(x); });
+    d.perlu = true; d.pesan = 'Isian dari AI, mohon dicek. '+(a.catatan||'')+(p?'':' Produk tidak dikenali, pilih sendiri.');
+  }catch(e){ d.pesan = 'Gambar tidak terbaca otomatis ('+e.message+'). Isi form secara manual.'; }
+  render();
+};
 function hjMore(){
   const c = cfg(), x = hjInit(), qty = hjQty(x), cur = tierFor(qty, c), mr = c.margin.reguler, mn = n0(mr.min), tg = n0(mr.target);
   const prod = c.products.find(p=>p.id===x.productId), tech = c.techs.find(t=>t.id===x.techId);
@@ -19616,10 +19649,10 @@ function tabHargaJual(){
     '<div class="ev-chk"><input type="checkbox" id="evHjRush" data-hj="rush" '+(x.rush?'checked':'')+'><label for="evHjRush">Pesanan buru-buru (biaya +'+c.rushPct+'%)</label></div>'+inp('margin','Target untung sendiri (%)','kosong = ikut aturan');
   return (S.ready.cfg ? '' : '<div class="ev-note">Memuat pengaturan…</div>')+
     '<style>#evApp .hj-step i{display:inline-grid;place-items:center;width:24px;height:24px;border-radius:50%;background:var(--ink);color:var(--white);font:700 13px sans-serif;margin-right:8px}#evApp .hj-step{margin:0 0 6px}#evApp .hj-harga{font-size:34px;font-weight:800;line-height:1.2}#evApp .hj-harga small{font-size:14px;font-weight:500}#evApp .hj-status{font-weight:700;margin:2px 0 10px}#evApp .hj-row{display:flex;justify-content:space-between;gap:12px;padding:7px 0;border-top:1px solid var(--line)}#evApp .hj-row.tot{font-size:16px}#evApp .hj-pilih{display:flex;gap:8px;margin:12px 0 8px}#evApp .hj-pilih button{flex:1}#evApp .hj-fold{margin-bottom:12px}#evApp .hj-fold summary{cursor:pointer;font-weight:600;padding:8px 0}</style>'+
-    '<div class="ev-sub">Isi 3 langkah, harga jual langsung dihitung.</div><div class="ev-two" style="align-items:start"><div>'+
+    '<div class="ev-sub">Isi 3 langkah, harga jual langsung dihitung.</div><div class="ev-two" style="align-items:start"><div>'+desainBox()+
     step(1,'Mau jual apa?', produk)+step(2,'Berapa banyak?', jumlah+hjFold('lanjut','Opsi lainnya', lanjut))+
     step(3,'Mau pakai harga lain? (boleh dikosongkan)', inp('harga','Harga jual per pcs (Rp)','kosong = pakai saran'))+
-    '</div><div id="evHjOut">'+hjOut()+'</div></div>'+hjFold('tier','Lihat harga untuk jumlah pesanan lain','<div class="ev-card ev-scroll" id="evHjMore">'+hjMore()+'</div>');
+    '</div><div id="evHjOut">'+hjOut()+'</div></div>'+(S.hjAI && S.hjAI.perlu ? '' : hjFold('tier','Lihat harga untuk jumlah pesanan lain','<div class="ev-card ev-scroll" id="evHjMore">'+hjMore()+'</div>'));
 }
 
 /* ===================== AUDIT (TAHAP 0) ===================== */
