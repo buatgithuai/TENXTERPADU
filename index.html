@@ -18637,7 +18637,7 @@ const DOCS = [['proposal','Proposal'],['desain','Desain'],['peserta','Data peser
 const DEF_CFG = {
   version:1, berlaku:'', 
   tiers:[{id:'T1',min:12,max:24},{id:'T2',min:25,max:49},{id:'T3',min:50,max:99},{id:'T4',min:100,max:299},{id:'T5',min:300,max:499},{id:'T6',min:500,max:999},{id:'T7',min:1000,max:null}],
-  products:[{id:'p_kaos',nama:'Kaos',leadTime:'',cost:{}},{id:'p_polo',nama:'Polo',leadTime:'',cost:{}},{id:'p_jersey',nama:'Jersey',leadTime:'',cost:{}}],
+  products:[{id:'p_kaos',nama:'Kaos',leadTime:'',cost:{}},{id:'p_polo',nama:'Polo',leadTime:'',cost:{}},{id:'p_jersey',nama:'Jersey',leadTime:'',cost:{}},{id:'p_pdh',nama:'PDH',leadTime:'',cost:{}}],
   techs:[{id:'t_sablon',nama:'Sablon',cost:{}},{id:'t_dtf',nama:'DTF',cost:{}},{id:'t_bordir',nama:'Bordir',cost:{}},{id:'t_sublim',nama:'Sublim',cost:{}}],
   rushPct:15, pembulatan:500, warnaKatalog:['Hitam','Putih','Navy','Abu-abu','Merah','Maroon','Biru','Kuning','Hijau','Coklat'], kaosSup:[{id:'s_default',nama:'Kaos polos supplier',ongkir:0,warna:[],harga:{pendek:{},panjang:{}}}], leadTimeStd:14, kapasitasBulanan:1000, batasInvestasiBulanan:0,
   margin:{reguler:{min:30,target:40},A:{min:15,target:15},B:{min:20,target:25},C:{min:25,target:25},D:{min:30,target:40}},
@@ -18676,7 +18676,56 @@ const clone = o => JSON.parse(JSON.stringify(o));
 const getP = (o, path) => path.split('.').reduce((a,k)=> (a==null ? undefined : a[k]), o);
 function setP(o, path, v){ const ks = path.split('.'); let a = o; for(let i=0;i<ks.length-1;i++){ if(a[ks[i]]==null || typeof a[ks[i]]!=='object') a[ks[i]] = {}; a = a[ks[i]]; } a[ks[ks.length-1]] = v; }
 function mergeDef(d, s){ if(s==null) return clone(d); if(Array.isArray(d) || typeof d!=='object' || d===null) return s; const o = {}; Object.keys(d).forEach(k=>{ o[k] = mergeDef(d[k], s[k]); }); Object.keys(s).forEach(k=>{ if(!(k in o)) o[k] = s[k]; }); return o; }
-const cfg = () => S.cfg || clone(DEF_CFG);
+const seedArla = c => { const j = (c.products||[]).find(p=>/jersey/i.test(p.nama)); if(j && !j.daftar && isMitra(j)){ j.daftar = arlaDaftar(); j.mitraNama = j.mitraNama || "ARLA's Apparel"; } return c; };
+const cfg = () => { const c = S.cfg; if(!c) return seedArla(clone(DEF_CFG)); if(!c.mitraInit){ c.mitraInit = 1; if(c.products && !c.products.some(p=>/pdh/i.test(p.nama))) c.products.push({id:'p_pdh',nama:'PDH',leadTime:'',cost:{}}); } return seedArla(c); };
+/* daftar harga ARLA's Apparel (Semarang) */
+function arlaDaftar(){
+  const G = [['Kerah A: Round Neck, Vneck Basic/Flat/Stack/Basic List/Flat List/Round/Round List/Strip',[100,60,80,50,90,55]],
+    ['Kerah B: Vneck Polo Insert, Vneck Polo, Vneck Flat Insert',[110,70,90,60,100,65]],
+    ['Kerah C: Vneck Polo Laces, Polo Shanghai, Collar Polo',[115,75,95,65,105,70]]];
+  const N = ['Setelan Dewasa','Atasan Dewasa','Setelan Anak','Atasan Anak','Setelan Tanggung','Atasan Tanggung'];
+  const items = []; G.forEach(g=>g[1].forEach((h,i)=>items.push({ kelompok:g[0], nama:N[i], isi:1, min:'', harga:h*1000 })));
+  const tambahan = [{ id:'arla_lp', nama:'Lengan panjang', harga:10000, per:'pcs', untuk:'' }];
+  ['2XL','3XL','4XL','5XL'].forEach((z,i)=>['atasan','setelan'].forEach(u=>tambahan.push({ id:'arla_'+z+u, nama:'Ukuran '+z, harga:(u==='atasan'?5000:10000)*(i+1), per:'pcs', untuk:u })));
+  return { items, tambahan, sumber:"Daftar ARLA's Apparel" };
+}
+const addFor = (a, item) => !a.untuk || String(item && item.nama || '').toLowerCase().indexOf(String(a.untuk).trim().toLowerCase())>=0;
+const isMitra = p => !!p && (p.mode ? p.mode==='mitra' : /jersey|jersi|polo|pdh|pdl/i.test(p.nama||''));
+const isMitraId = id => isMitra(cfg().products.find(p=>p.id===id));
+const mItems = p => (p && p.daftar && p.daftar.items) || [];
+const mAdds = p => (p && p.daftar && p.daftar.tambahan) || [];
+const mKey = i => (i.kelompok||'')+'¦'+(i.nama||'');
+/* baris harga terpilih; kalau ada beberapa minimal order, ambil minimal tertinggi yang terpenuhi */
+function mPick(p, key, qty){
+  const all = mItems(p); if(!all.length) return null;
+  const k = all.some(i=>mKey(i)===key) ? key : mKey(all[0]);
+  const rows = all.filter(i=>mKey(i)===k).sort((a,b)=>n0(a.min)-n0(b.min));
+  return rows.filter(i=>qty>=n0(i.min)).pop() || rows[0];
+}
+const COST_M = [['sample','Sample'],['qc','QC'],['packing','Packing'],['ongkir','Ongkir'],['overhead','Overhead']];
+const grpOpts = (list, cur) => [['Produksi sendiri',false],['Mitra / reseller',true]].map(g=>'<optgroup label="'+g[0]+'">'+list.filter(p=>isMitra(p)===g[1]).map(p=>'<option value="'+EA(p.id)+'" '+(p.id===cur?'selected':'')+'>'+E(p.nama)+'</option>').join('')+'</optgroup>').join('');
+
+/* HPP produk mitra: harga beli dari mitra + tambahan + biaya di sisi Tenx */
+function hppMitra(c, cf, qty, tier, prod){
+  const pc = prod.biaya || {}, extra = !!c.tambahCetak;
+  const tech = extra ? cf.techs.find(t=>t.id===c.techId) : { nama:'Termasuk harga mitra' };
+  const tc = (extra && tech && tier && tech.cost && tech.cost[tier.id]) || {};
+  const warna = Math.max(1, parseInt(c.warna)||1), titik = Math.max(1, parseInt(c.titik)||1);
+  const item = mPick(prod, c.itemKey, qty), isi = Math.max(1, n0(item && item.isi));
+  /* harga per paket: paket yang tidak penuh tetap dibayar utuh */
+  const bahan = !item ? 0 : (qty>0 ? Math.ceil(qty/isi)*n0(item.harga)/qty : n0(item.harga)/isi);
+  let add = 0;
+  mAdds(prod).filter(a=>addFor(a,item)).forEach(a=>{ const v = c['addon:'+a.id]; add += a.per==='order' ? (v ? n0(a.harga) : 0) : n0(a.harga)*Math.min(qty, n0(v)); });
+  const tambahan = qty>0 ? add/qty : 0;
+  const cetak = extra ? n0(tc.dasar) + n0(tc.perWarna)*(warna-1) + n0(tc.perTitik)*(titik-1) : 0;
+  const setupTotal = n0(tc.setup), setupPer = qty>0 ? setupTotal/qty : 0;
+  const sample = n0(pc.sample), qc = n0(pc.qc), packing = n0(pc.packing), ongkir = n0(pc.ongkir), overhead = n0(pc.overhead);
+  const base = bahan+tambahan+cetak+setupPer+sample+qc+packing+ongkir+overhead;
+  const lead = n0(prod.leadTime) || n0(cf.leadTimeStd), dl = daysTo(c.deadline), underLead = dl!=null && dl < lead;
+  const rushOn = !!c.rush || underLead, rush = rushOn ? base*n0(cf.rushPct)/100 : 0, hpp = base+rush;
+  const filled = !!(tier && item && bahan>0 && (!extra || (tech && n0(tc.dasar)>0)));
+  return { mitra:true, item, extra, tambahan, supMode:false, sup:null, supMissing:false, warnaNo:false, lengan:(c.lengan==='panjang'?'panjang':'pendek'), qty, tier, prod, tech, warna, titik, bahan, produksi:0, cetak, setupTotal, setupPer, sample, qc, packing, ongkir, reject:0, overhead, base, rush, rushOn, hpp, total:hpp*qty, lead, dl, underLead, belowMoq: qty>0 && qty<moqOf(cf), filled };
+}
 const evById = id => S.events.find(e=>e.id===id);
 
 /* ---------- modal ---------- */
@@ -18713,6 +18762,7 @@ function supAvg(sup, lengan, sizes){
 function hppCalc(c, cf){
   const qty = sizesQty(c.sizes), tier = tierFor(qty, cf);
   const prod = cf.products.find(p=>p.id===c.productId), tech = cf.techs.find(t=>t.id===c.techId);
+  if(isMitra(prod)) return hppMitra(c, cf, qty, tier, prod);
   const pc = (prod && tier && prod.cost && prod.cost[tier.id]) || {}, tc = (tech && tier && tech.cost && tech.cost[tier.id]) || {};
   const warna = Math.max(1, parseInt(c.warna)||1), titik = Math.max(1, parseInt(c.titik)||1);
   const supMode = c.sumber==='supplier';
@@ -19095,7 +19145,7 @@ function initCalc(ev){
 window.calcSet = function(k, v, sz){
   if(!S.calc) return; if(sz){ S.calc.sizes[sz] = parseInt(v)||0; const t = $('evCalcQty'); if(t) t.textContent = sizesQty(S.calc.sizes); }
   else S.calc[k] = (k==='rush') ? !!v : v;
-  if(k==='sumber'){ render(); return; }
+  if(k==='sumber'||k==='productId'||k==='tambahCetak'||k==='itemKey'){ render(); return; }
   const o = $('evCalcOut'); if(o) o.innerHTML = calcOutInner();
 };
 function calcView(){
@@ -19103,8 +19153,8 @@ function calcView(){
   const num = (k,l,ph,st) => '<div><label>'+l+'</label><input type="number" inputmode="decimal" step="'+(st||'any')+'" min="0" data-calc="'+k+'" value="'+EA(x[k]==null?'':x[k])+'"'+(ph?' placeholder="'+EA(ph)+'"':'')+'></div>';
   const opts = (arr, cur) => '<option value="">— pilih —</option>'+arr.map(a=>'<option value="'+EA(a.id)+'" '+(a.id===cur?'selected':'')+'>'+E(a.nama)+'</option>').join('');
   return '<div class="ev-two" style="align-items:start"><div class="ev-card"><h3 style="margin-top:0">1. Produk &amp; jumlah</h3>'+(S.qEdit?'<div class="ev-note">Mengedit penawaran yang sudah ada. <a href="#" onclick="evCalcReset();return false">Batal / hitung baru</a></div>':'')+
-    '<div class="ev-two"><div><label>Produk</label><select data-calc="productId">'+opts(c.products, x.productId)+'</select></div><div><label>Teknik cetak</label><select data-calc="techId">'+opts(c.techs, x.techId)+'</select></div>'+num('warna','Jumlah warna','1','1')+num('titik','Titik desain','1','1')+'</div>'+
-    supplierFields(x, 'data-calc')+
+    '<div class="ev-two"><div><label>Produk</label><select data-calc="productId"><option value="">— pilih —</option>'+grpOpts(c.products, x.productId)+'</select></div>'+(isMitraId(x.productId)?'</div>'+mitraFields(x,'data-calc'):'<div><label>Teknik cetak</label><select data-calc="techId">'+opts(c.techs, x.techId)+'</select></div>'+num('warna','Jumlah warna','1','1')+num('titik','Titik desain','1','1')+'</div>'+
+    supplierFields(x, 'data-calc'))+
     '<label>Jumlah per ukuran — total <b id="evCalcQty">'+sizesQty(x.sizes)+'</b> pcs</label><div class="ev-three">'+SIZES.map(s=>'<div><label style="margin-top:0">'+s+'</label><input type="number" min="0" inputmode="numeric" data-calc="size" data-sz="'+s+'" value="'+EA(x.sizes[s]||'')+'"></div>').join('')+'</div>'+
     '<div class="ev-two"><div><label>Deadline / tanggal butuh</label><input type="date" data-calc="deadline" value="'+EA(x.deadline)+'"></div><div><label>&nbsp;</label><div class="ev-chk"><input type="checkbox" id="evRush" data-calc="rush" '+(x.rush?'checked':'')+'><label for="evRush">Pakai biaya percepatan (rush) '+c.rushPct+'%</label></div></div></div>'+
     '<h3>2. Penawaran</h3><div class="ev-two"><div><label>Skema</label><select data-calc="skema">'+SKEMA.map(s=>'<option value="'+s[0]+'" '+(x.skema===s[0]?'selected':'')+'>'+s[1]+'</option>').join('')+'</select></div>'+num('harga','Harga penawaran / pcs (Rp)')+num('diskon','Diskon (%)')+num('dp','DP (%)')+'</div>'+
@@ -19148,6 +19198,19 @@ function recHtml(r, c, qty, harga, fn){
 window.evPakaiSumber = function(set){ if(!S.calc) return; Object.assign(S.calc, set); render(); };
 window.hjPakaiSumber = function(set){ Object.assign(hjInit(), set); render(); };
 
+function mitraFields(x, attr, hj){
+  const c = cfg(), p = c.products.find(z=>z.id===x.productId), items = mItems(p);
+  if(!items.length) return '<div class="ev-note">Daftar harga mitra '+E(p?p.nama:'')+' belum ada. Upload atau isi di Pengaturan → HPP mitra / reseller.</div>';
+  const keys = []; items.forEach(i=>{ if(!keys.some(k=>mKey(k)===mKey(i))) keys.push(i); });
+  const cur = keys.some(i=>mKey(i)===x.itemKey) ? x.itemKey : mKey(keys[0]);
+  let o = '<label>Paket / kelompok harga'+(p.mitraNama?' — '+E(p.mitraNama):'')+'</label><select '+attr+'="itemKey">'+keys.map(i=>i.kelompok||'').filter((g,n,a)=>a.indexOf(g)===n).map(g=>'<optgroup label="'+EA(g||'Harga')+'">'+keys.filter(i=>(i.kelompok||'')===g).map(i=>'<option value="'+EA(mKey(i))+'" '+(mKey(i)===cur?'selected':'')+'>'+E(i.nama||g)+(g?' ('+E(g.split(':')[0])+')':'')+'</option>').join('')+'</optgroup>').join('')+'</select>';
+  o += '<div class="ev-two">'+mAdds(p).filter(a=>addFor(a, keys.find(i=>mKey(i)===cur))).map(a=>{ const k = 'addon:'+a.id, l = E(a.nama)+' (+'+R(n0(a.harga))+(a.per==='order'?' per order)':' / pcs)');
+    return a.per==='order' ? '<div class="ev-chk"><input type="checkbox" id="'+(hj?'h':'c')+a.id+'" '+attr+'="'+k+'" '+(x[k]?'checked':'')+'><label for="'+(hj?'h':'c')+a.id+'">'+l+'</label></div>'
+      : '<div><label>'+l+' — berapa pcs</label><input type="number" min="0" '+attr+'="'+k+'" value="'+EA(x[k]||'')+'"></div>'; }).join('')+'</div>'+
+    '<div class="ev-chk"><input type="checkbox" id="evExtra'+(hj?'H':'C')+'" '+attr+'="tambahCetak" '+(x.tambahCetak?'checked':'')+'><label for="evExtra'+(hj?'H':'C')+'">Ada cetak/bordir tambahan di luar harga mitra</label></div>';
+  if(x.tambahCetak) o += '<div class="ev-two"><div><label>Teknik cetak</label><select '+attr+'="techId"><option value="">— pilih —</option>'+c.techs.map(t=>'<option value="'+EA(t.id)+'" '+(t.id===x.techId?'selected':'')+'>'+E(t.nama)+'</option>').join('')+'</select></div>'+num('warna','Jumlah warna')+num('titik','Titik desain')+'</div>';
+  return o;
+}
 function supplierFields(x, attr){
   const c = cfg(), sup = (c.kaosSup||[]).find(z=>z.id===x.supId);
   let o = '<div class="ev-two"><div><label>Sumber kaos / bahan</label><select '+attr+'="sumber"><option value="produksi" '+(x.sumber!=='supplier'?'selected':'')+'>Produksi sendiri (kain + jahit)</option><option value="supplier" '+(x.sumber==='supplier'?'selected':'')+'>Beli kaos polos jadi dari supplier</option></select></div>';
@@ -19166,10 +19229,12 @@ function supplierFields(x, attr){
 }
 function hppRowsHtml(h, c){
   const L = (l,v,b)=>'<tr><td>'+l+'</td><td class="n">'+(b?'<b>':'')+R(v)+(b?'</b>':'')+'</td></tr>';
+  if(h.mitra) return '<table class="ev-tbl ev-hpp"><tbody>'+L('Harga mitra'+(h.item?' — '+E([h.item.kelompok,h.item.nama].filter(Boolean).join(' · '))+(n0(h.item.isi)>1?' (paket isi '+n0(h.item.isi)+')':''):''),h.bahan)+L('Tambahan (rata-rata / pcs)',h.tambahan)+(h.extra?L('Cetak/bordir tambahan',h.cetak)+L('Setup '+R(h.setupTotal)+' ÷ '+h.qty,h.setupPer):'')+L('Sample',h.sample)+L('QC',h.qc)+L('Packing',h.packing)+L('Ongkir',h.ongkir)+L('Overhead',h.overhead)+(h.rushOn?L('Rush '+c.rushPct+'%',h.rush):'')+L('HPP penuh / pcs',h.hpp,1)+L('Total HPP ('+h.qty+' pcs)',h.total,1)+'</tbody></table>';
   const bahanLbl = h.supMode ? 'Kaos polos '+E(h.sup?h.sup.nama:'?')+' ('+(h.lengan==='panjang'?'lengan panjang':'lengan pendek')+')'+(h.sup && n0(h.sup.ongkir)>0?' + ongkir '+R(h.sup.ongkir):'') : 'Bahan';
   return '<table class="ev-tbl ev-hpp"><tbody>'+L(bahanLbl,h.bahan)+(h.supMode?'':L('Produksi / jahit',h.produksi))+L('Cetak ('+h.warna+' warna, '+h.titik+' titik)',h.cetak)+L('Setup '+R(h.setupTotal)+' ÷ '+h.qty,h.setupPer)+L('Sample',h.sample)+L('QC',h.qc)+L('Packing',h.packing)+L('Ongkir',h.ongkir)+L('Cadangan reject',h.reject)+L('Overhead',h.overhead)+(h.rushOn?L('Rush '+c.rushPct+'%',h.rush):'')+L('HPP penuh / pcs',h.hpp,1)+L('Total HPP ('+h.qty+' pcs)',h.total,1)+'</tbody></table>';
 }
 function hppNotFilled(h){
+  if(h.mitra) return '<div class="ev-note red">HPP mitra <b>'+E(h.prod.nama)+'</b> belum lengkap (daftar harga mitra'+(h.extra?' atau biaya cetak':'')+' masih kosong). '+(isOwner()?'Isi di Pengaturan → HPP mitra / reseller.':'Minta owner mengisinya di Pengaturan.')+'</div>';
   if(h.supMode && h.warnaNo) return '<div class="ev-note red">Warna kaos tidak tersedia di <b>'+E(h.sup.nama)+'</b>. Pilih supplier lain, atau ganti sumber kaos ke produksi sendiri (semua warna ready) — lihat rekomendasi di bawah.</div>';
   if(h.supMode && (!h.sup || h.supMissing || !(h.bahan>0))) return '<div class="ev-note red">Harga kaos polos supplier belum lengkap'+(h.sup?' untuk <b>'+E(h.sup.nama)+'</b> ('+(h.lengan==='panjang'?'lengan panjang':'lengan pendek')+') — ada ukuran yang dipakai tapi harganya masih 0':'')+'. '+(isOwner()?'Isi di Pengaturan → Kaos supplier.':'Minta owner mengisinya di Pengaturan.')+'</div>';
   return '<div class="ev-note red">Master biaya untuk <b>'+E(h.prod.nama)+' / '+E(h.tech.nama)+'</b> tier '+h.tier.id+' belum lengkap ('+(h.supMode?'cetak':'bahan, produksi, atau cetak')+' masih 0). '+(isOwner()?'Isi di Pengaturan → Master biaya produk / Biaya cetak.':'Minta owner mengisinya di Pengaturan.')+'</div>';
@@ -19184,7 +19249,7 @@ function calcOutInner(){
     else if(!h.filled) o += hppNotFilled(h);
     o += hppRowsHtml(h, c); }
   o += '</div>';
-  o += recHtml(recSumber(oo=>hppCalc(Object.assign({}, x, oo), c), c, x), c, h.qty, n0(x.harga), 'evPakaiSumber');
+  if(!h.mitra) o += recHtml(recSumber(oo=>hppCalc(Object.assign({}, x, oo), c), c, x), c, h.qty, n0(x.harga), 'evPakaiSumber');
   if(h.filled){
     o += '<div class="ev-card"><h3 style="margin-top:0">Harga acuan</h3><table class="ev-tbl"><tbody><tr><td>Harga end user (margin '+c.margin.reguler.min+'%)</td><td class="n"><b>'+R(r.hargaEU)+'</b> <button class="ev-btn ghost sm" onclick="evPakaiHarga('+r.hargaEU+')">Pakai</button></td></tr><tr><td>End user, margin target '+c.margin.reguler.target+'%</td><td class="n">'+R(r.hargaEUTarget)+' <button class="ev-btn ghost sm" onclick="evPakaiHarga('+r.hargaEUTarget+')">Pakai</button></td></tr>'+(r.kelas?'<tr><td>Minimum sponsorship kelas '+r.kelas+' (margin '+(c.margin[r.kelas]||{}).min+'%)</td><td class="n"><b>'+R(r.hargaSponsor)+'</b></td></tr>':'<tr><td colspan="2" class="ev-guide">Harga minimum sponsorship muncul setelah owner menetapkan skor & kelas event.</td></tr>')+'</tbody></table></div>';
     const cls = r.status==='blok' ? 'red' : r.status==='auto' ? 'green' : '';
@@ -19338,15 +19403,17 @@ function ensureDraft(){ if(!S.draft) S.draft = clone(cfg()); return S.draft; }
 const dInp = (path, v, o) => { o = o||{}; return '<input '+(o.t?'':'type="number" step="any" ')+'data-cfg="'+path+'" '+(o.t?'data-type="text" ':'')+'value="'+EA(v==null?'':v)+'"'+(o.ph?' placeholder="'+EA(o.ph)+'"':'')+'>'; };
 function tabSetting(){
   if(!isOwner()) return '<div class="ev-note">Pengaturan hanya dapat diubah oleh Owner.</div>';
-  const d = ensureDraft(), ST = [['tier','Tier & MOQ'],['produk','Master biaya produk'],['teknik','Biaya cetak'],['supplier','Kaos supplier'],['aturan','Aturan & batas'],['riwayat','Riwayat perubahan']];
+  const d = ensureDraft(), ST = [['tier','Tier & MOQ'],['produk','HPP produksi sendiri'],['mitra','HPP mitra / reseller'],['teknik','Biaya cetak'],['supplier','Kaos supplier'],['aturan','Aturan & batas'],['riwayat','Riwayat perubahan']];
   let b = '';
   if(S.setTab==='tier'){
     b = '<div class="ev-sub">Tier default bisa diubah, ditambah, atau dikurangi. MOQ = batas bawah tier pertama ('+moqOf(d)+' pcs). Order di bawah MOQ memunculkan peringatan dan butuh persetujuan owner.</div><div class="ev-scroll"><table class="ev-tbl"><thead><tr><th>Tier</th><th>Dari (pcs)</th><th>Sampai (pcs, kosong = tak terbatas)</th><th></th></tr></thead><tbody>'+d.tiers.map((t,i)=>'<tr><td><b>'+E(t.id)+'</b></td><td>'+dInp('tiers.'+i+'.min',t.min)+'</td><td>'+dInp('tiers.'+i+'.max',t.max)+'</td><td><button class="ev-btn ghost sm" onclick="evDraftDel(\'tiers\','+i+')">Hapus</button></td></tr>').join('')+'</tbody></table></div><div class="ev-row" style="margin-top:8px"><button class="ev-btn ghost sm" onclick="evDraftAddTier()">+ Tambah tier</button></div>';
-  } else if(S.setTab==='produk'){
-    if(!S.setProd || !d.products.some(p=>p.id===S.setProd)) S.setProd = (d.products[0]||{}).id || '';
+  } else if(S.setTab==='produk'||S.setTab==='mitra'){
+    const M = S.setTab==='mitra', list = d.products.filter(p=>isMitra(p)===M), COLS = M ? COST_M : COST_P;
+    if(!list.some(p=>p.id===S.setProd)) S.setProd = (list[0]||{}).id || '';
     const pi = d.products.findIndex(p=>p.id===S.setProd), p = d.products[pi];
-    b = '<div class="ev-row"><select style="max-width:240px" onchange="evSetProd(this.value)">'+d.products.map(x=>'<option value="'+EA(x.id)+'" '+(x.id===S.setProd?'selected':'')+'>'+E(x.nama)+'</option>').join('')+'</select><button class="ev-btn ghost sm" onclick="evDraftAddItem(\'products\')">+ Produk</button>'+(p?'<button class="ev-btn ghost sm" onclick="evDraftDel(\'products\','+pi+')">Hapus produk ini</button>':'')+'</div>';
-    if(p) b += '<div class="ev-two" style="margin-bottom:8px"><div><label>Nama produk</label>'+dInp('products.'+pi+'.nama',p.nama,{t:1})+'</div><div><label>Lead time produk (hari, kosong = standar '+d.leadTimeStd+')</label>'+dInp('products.'+pi+'.leadTime',p.leadTime)+'</div></div><div class="ev-sub">Biaya per pcs (Rp), reject dalam %, per tier jumlah order. Bahan mengikuti jenis &amp; ukuran produk.</div><div class="ev-scroll"><table class="ev-tbl"><thead><tr><th>Tier</th>'+COST_P.map(c=>'<th>'+c[1]+'</th>').join('')+'</tr></thead><tbody>'+d.tiers.map(t=>'<tr><td><b>'+t.id+'</b><div class="ev-guide">'+t.min+(t.max?'–'+t.max:'+')+'</div></td>'+COST_P.map(c=>'<td>'+dInp('products.'+pi+'.cost.'+t.id+'.'+c[0], getP(p,'cost.'+t.id+'.'+c[0]))+'</td>').join('')+'</tr>').join('')+'</tbody></table></div><div class="ev-row" style="margin-top:8px"><button class="ev-btn ghost sm" onclick="evCopyT1(\'products\','+pi+')">Salin biaya T1 ke tier yang masih kosong</button></div>';
+    b = '<div class="ev-row"><select style="max-width:240px" onchange="evSetProd(this.value)">'+list.map(x=>'<option value="'+EA(x.id)+'" '+(x.id===S.setProd?'selected':'')+'>'+E(x.nama)+'</option>').join('')+'</select><button class="ev-btn ghost sm" onclick="evDraftAddItem(\'products\')">+ Produk</button>'+(p?'<button class="ev-btn ghost sm" onclick="evDraftDel(\'products\','+pi+')">Hapus produk ini</button>':'')+'</div>';
+    if(p) b += '<div class="ev-two" style="margin-bottom:8px"><div><label>Jenis pengadaan</label><select onchange="evSetMode(this.value)"><option value="produksi" '+(M?'':'selected')+'>Produksi sendiri</option><option value="mitra" '+(M?'selected':'')+'>Mitra / reseller</option></select></div>'+(M?'<div><label>Nama mitra / vendor</label>'+dInp('products.'+pi+'.mitraNama',p.mitraNama,{t:1})+'</div>':'')+'<div><label>Nama produk</label>'+dInp('products.'+pi+'.nama',p.nama,{t:1})+'</div><div><label>Lead time produk (hari, kosong = standar '+d.leadTimeStd+')</label>'+dInp('products.'+pi+'.leadTime',p.leadTime)+'</div></div><!--biaya--><div class="ev-sub">'+(M?'Isi harga beli dari mitra per pcs (Rp) per tier, lalu tambahan lengan panjang / ukuran besar dan biaya di sisi Tenx. Tambahan yang tidak ada, biarkan kosong.':'Biaya per pcs (Rp), reject dalam %, per tier jumlah order. Bahan mengikuti jenis &amp; ukuran produk.')+'</div><div class="ev-scroll"><table class="ev-tbl"><thead><tr><th>Tier</th>'+COLS.map(c=>'<th>'+c[1]+'</th>').join('')+'</tr></thead><tbody>'+d.tiers.map(t=>'<tr><td><b>'+t.id+'</b><div class="ev-guide">'+t.min+(t.max?'–'+t.max:'+')+'</div></td>'+COLS.map(c=>'<td>'+dInp('products.'+pi+'.cost.'+t.id+'.'+c[0], getP(p,'cost.'+t.id+'.'+c[0]))+'</td>').join('')+'</tr>').join('')+'</tbody></table></div><div class="ev-row" style="margin-top:8px"><button class="ev-btn ghost sm" onclick="evCopyT1(\'products\','+pi+')">Salin biaya T1 ke tier yang masih kosong</button></div>';
+    if(p && M) b = b.slice(0, b.indexOf('<!--biaya-->')) + mitraSetting(p, pi);
   } else if(S.setTab==='teknik'){
     if(!S.setTech || !d.techs.some(p=>p.id===S.setTech)) S.setTech = (d.techs[0]||{}).id || '';
     const ti = d.techs.findIndex(p=>p.id===S.setTech), p = d.techs[ti];
@@ -19378,10 +19445,78 @@ window.evSetSup = v => { S.setSup = v; render(); };
 window.evDraftAddSup = function(){ const n = prompt('Nama supplier / jenis kaos:'); if(!n||!n.trim()) return; const d = ensureDraft(); d.kaosSup = d.kaosSup||[]; const id = 's_'+Date.now().toString(36); d.kaosSup.push({ id, nama:n.trim(), ongkir:0, harga:{ pendek:{}, panjang:{} } }); S.setSup = id; render(); };
 window.evSupPanjang = function(i){ const d = ensureDraft(), sp = d.kaosSup[i]; if(!sp) return; const v = prompt('Selisih harga lengan panjang dibanding lengan pendek (Rp per pcs):', '5000'); if(v===null) return; const add = n0(v); sp.harga.panjang = sp.harga.panjang||{}; SUP_SIZES.forEach(z=>{ const a = n0((sp.harga.pendek||{})[z]); if(a>0 && !(n0(sp.harga.panjang[z])>0)) sp.harga.panjang[z] = a+add; }); render(); toast('Terisi untuk ukuran yang masih kosong — cek lalu simpan.'); };
 window.evSetTabS = t => { S.setTab = t; render(); };
+function mitraSetting(p, pi){
+  const base = 'products.'+pi+'.', D = p.daftar || {}, items = D.items||[], adds = D.tambahan||[];
+  const tbl = (head, rows) => '<div class="ev-scroll"><table class="ev-tbl"><thead><tr>'+head.map(h=>'<th>'+h+'</th>').join('')+'<th></th></tr></thead><tbody>'+rows+'</tbody></table></div>';
+  const del = (l,i) => '<td><button class="ev-btn ghost sm" onclick="evMitraDel(\''+l+'\','+i+')">Hapus</button></td>';
+  const td = (path, v, t) => '<td>'+dInp(base+path, v, t?{t:1}:{})+'</td>';
+  return '<div class="ev-card"><h3 style="margin-top:0">Daftar harga mitra</h3><div class="ev-sub">Upload Excel, CSV, Word, TXT, PDF, atau foto daftar harga (PDF dan foto dibaca AI, perlu API key Gemini). Hasilnya mengisi tabel di bawah — <b>periksa dulu angkanya</b>, lalu simpan. Bisa juga diisi manual.</div>'+
+    '<input type="file" accept=".xlsx,.xls,.csv,.docx,.txt,.pdf,image/*" onchange="evMitraFile(this)"><div id="evMitraMsg" class="ev-guide"></div>'+
+    '<h3>Paket / kelompok harga</h3>'+tbl(['Kelompok (mis. jenis kerah)','Paket / keterangan','Isi per harga (pcs)','Minimal order','Harga (Rp)'], items.map((it,i)=>'<tr>'+td('daftar.items.'+i+'.kelompok',it.kelompok,1)+td('daftar.items.'+i+'.nama',it.nama,1)+td('daftar.items.'+i+'.isi',it.isi)+td('daftar.items.'+i+'.min',it.min)+td('daftar.items.'+i+'.harga',it.harga)+del('items',i)+'</tr>').join(''))+
+    '<button class="ev-btn ghost sm" onclick="evMitraAdd(\'items\')">+ Baris harga</button>'+
+    '<h3>Biaya tambahan</h3>'+tbl(['Nama (mis. lengan panjang, XXL)','Harga (Rp)','Berlaku untuk (kosong = semua)','Dihitung'], adds.map((a,i)=>'<tr>'+td('daftar.tambahan.'+i+'.nama',a.nama,1)+td('daftar.tambahan.'+i+'.harga',a.harga)+td('daftar.tambahan.'+i+'.untuk',a.untuk,1)+'<td><select data-cfg="'+base+'daftar.tambahan.'+i+'.per" data-type="text"><option value="pcs">per pcs</option><option value="order" '+(a.per==='order'?'selected':'')+'>sekali per order</option></select></td>'+del('tambahan',i)+'</tr>').join(''))+
+    '<button class="ev-btn ghost sm" onclick="evMitraAdd(\'tambahan\')">+ Biaya tambahan</button>'+
+    '<h3>Biaya di sisi Tenx (per pcs, opsional)</h3><div class="ev-three">'+COST_M.map(c=>'<div><label>'+c[1]+'</label>'+dInp(base+'biaya.'+c[0], (p.biaya||{})[c[0]])+'</div>').join('')+'</div></div>';
+}
+const mDraft = () => { const p = ensureDraft().products.find(z=>z.id===S.setProd); p.daftar = p.daftar||{}; p.daftar.items = p.daftar.items||[]; p.daftar.tambahan = p.daftar.tambahan||[]; return p; };
+const mId = () => 'a'+Math.random().toString(36).slice(2,8);
+window.evMitraAdd = l => { mDraft().daftar[l].push(l==='items' ? {kelompok:'',nama:'',isi:1,min:'',harga:''} : {id:mId(),nama:'',harga:'',per:'pcs'}); render(); };
+window.evMitraDel = (l,i) => { mDraft().daftar[l].splice(i,1); render(); };
+const mHarga = v => { const m = String(v).trim().match(/^(?:rp\.?\s*)?\+?\s*(?:rp\.?\s*)?(\d[\d.,]*)\s*(k|rb|ribu)?(?:,-)?(?:\s*\/\s*\w+)?$/i); if(!m) return 0;
+  const n = m[2] ? parseFloat(m[1].replace(',','.'))*1000 : parseInt(m[1].replace(/[.,]00$/,'').replace(/[.,]/g,''),10); return n>=1000 ? n : 0; };
+/* pembaca tanpa AI: baris tanpa harga = judul kelompok, baris berharga = paket / tambahan */
+function mParse(rows){
+  const items = [], tambahan = []; let grup = '';
+  rows.forEach(r=>{ let cells = r.map(c=>String(c).trim()).filter(Boolean);
+    if(cells.length===1){ const m = cells[0].match(/^(.*?)[\s:=]+((?:\+\s*)?(?:rp\.?\s*)?\d[\d.,]*\s*(?:k|rb|ribu)?(?:,-)?(?:\s*\/\s*\w+)?)$/i); if(m) cells = [m[1], m[2]]; }
+    let harga = 0, at = -1; for(let i=cells.length-1;i>=0;i--){ harga = mHarga(cells[i]); if(harga){ at = i; break; } }
+    const nama = cells.filter((c,i)=>i!==at && !/^\d+\.?$/.test(c)).join(' ').replace(/[:=\-\s]+$/,'');
+    if(!harga){ if(cells.length===1 && !/harga|price|daftar/i.test(nama)) grup = nama; return; }
+    if(!nama) return;
+    if(/tambah|\+|lengan panjang|jumbo|^x{2,}l|\b[3-5]xl/i.test(nama)) tambahan.push({nama, harga, per:/order|desain|setup/i.test(nama)?'order':'pcs'});
+    else { const min = nama.match(/min(?:imal|\.)?\s*(?:order\s*)?(\d+)/i); items.push({kelompok:grup, nama, isi:1, min:min?+min[1]:'', harga}); }
+  });
+  return { items, tambahan };
+}
+async function mAI(part){
+  if(!scanConfig.geminiApiKey) throw new Error('PDF/foto perlu API key Gemini. Isi API key dulu, atau upload Excel / isi manual.');
+  const prompt = 'Ini daftar harga dari mitra konveksi (jersey/polo/PDH). Balas JSON saja: {"items":[{"kelompok":"mis. kelompok kerah beserta jenis kerahnya","nama":"paket atau keterangan","isi":1,"min":0,"harga":0}],"tambahan":[{"nama":"","harga":0,"per":"pcs atau order","untuk":"atasan, setelan, atau kosong jika berlaku untuk semua"}]}. isi = jumlah pcs yang dicakup satu harga (1 untuk pcs atau stel). min = minimal order. Harga beda menurut jumlah order = baris terpisah dengan kelompok dan nama sama. Jangan menebak angka; lewati yang tidak terbaca.';
+  const res = await fetch('https://generativelanguage.googleapis.com/v1beta/models/'+encodeURIComponent(scanConfig.geminiModel)+':generateContent?key='+encodeURIComponent(scanConfig.geminiApiKey), { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({ contents:[{ parts:[{text:prompt}, part] }], generationConfig:{ temperature:0, responseMimeType:'application/json' } }) });
+  if(!res.ok) throw new Error('AI gagal membaca ('+res.status+')');
+  const j = await res.json(); return JSON.parse(j.candidates[0].content.parts.map(x=>x.text||'').join(''));
+}
+async function mRead(f){
+  const ext = f.name.split('.').pop().toLowerCase(), ai = !!scanConfig.geminiApiKey;
+  if(ext==='pdf' || /^image\//.test(f.type)){
+    const data = await new Promise((ok,no)=>{ const r = new FileReader(); r.onload = ()=>ok(r.result.split(',')[1]); r.onerror = no; r.readAsDataURL(f); });
+    return mAI({ inline_data:{ mime_type: ext==='pdf'?'application/pdf':f.type, data } });
+  }
+  let rows;
+  if(ext==='docx'){
+    if(!window.mammoth) await new Promise((ok,no)=>{ const sc = document.createElement('script'); sc.src = 'https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.8.0/mammoth.browser.min.js'; sc.onload = ok; sc.onerror = ()=>no(new Error('Pembaca Word gagal dimuat')); document.head.appendChild(sc); });
+    const html = (await mammoth.convertToHtml({ arrayBuffer:await f.arrayBuffer() })).value, d = new DOMParser().parseFromString(html,'text/html');
+    rows = [...d.querySelectorAll('tr, p, li, h1, h2, h3')].filter(e=>e.tagName==='TR' || !e.closest('table')).map(e=>e.tagName==='TR' ? [...e.cells].map(c=>c.textContent) : [e.textContent]);
+  } else if(ext==='txt') rows = (await f.text()).split(/\r?\n/).map(l=>l.split('\t'));
+  else { const wb = XLSX.read(await f.arrayBuffer(), {type:'array'}); rows = wb.SheetNames.reduce((a,n)=>a.concat([[n==='Sheet1'?'':n]], XLSX.utils.sheet_to_json(wb.Sheets[n], {header:1, raw:false, defval:''})), []); }
+  return ai ? mAI({ text:rows.map(r=>r.join(' | ')).join('\n') }) : mParse(rows);
+}
+window.evMitraFile = async function(inp){
+  const f = inp.files[0]; if(!f) return; const msg = $('evMitraMsg'); msg.textContent = 'Membaca '+f.name+'…';
+  try{
+    const r = await mRead(f), items = r.items||[], adds = r.tambahan||[];
+    if(!items.length) throw new Error('Tidak ada baris harga yang terbaca. Isi manual atau pakai file lain.');
+    const p = mDraft();
+    if(p.daftar.items.length && !confirm('Ganti daftar harga '+p.nama+' dengan isi file ini?')){ msg.textContent = ''; return; }
+    p.daftar = { items, tambahan:adds.map(a=>Object.assign(a,{id:mId()})), sumber:f.name };
+    render(); toast(items.length+' harga dan '+adds.length+' tambahan terbaca. Periksa lalu simpan.');
+  }catch(e){ msg.textContent = 'Gagal: '+e.message; }
+  inp.value = '';
+};
+window.evSetMode = v => { const p = ensureDraft().products.find(z=>z.id===S.setProd); if(!p) return; p.mode = v; S.setTab = v==='mitra'?'mitra':'produk'; render(); };
 window.evSetProd = v => { S.setProd = v; render(); }; window.evSetTech = v => { S.setTech = v; render(); };
 window.evDraftDel = function(col, i){ const d = ensureDraft(); const it = d[col][i]; if(!it || !confirm('Hapus '+(it.nama||it.id)+'?')) return; d[col].splice(i,1); render(); };
 window.evDraftAddTier = function(){ const d = ensureDraft(), last = d.tiers[d.tiers.length-1]; if(last && (last.max==null||last.max==='')) last.max = n0(last.min)+999; d.tiers.push({ id:'T'+(d.tiers.reduce((m,t)=>Math.max(m, parseInt(String(t.id).slice(1))||0),0)+1), min:last ? n0(last.max)+1 : 12, max:null }); render(); };
-window.evDraftAddItem = function(col){ const n = prompt('Nama '+(col==='products'?'produk':'teknik cetak')+':'); if(!n||!n.trim()) return; const d = ensureDraft(), id = (col==='products'?'p_':'t_')+Date.now().toString(36); d[col].push({ id, nama:n.trim(), cost:{} }); if(col==='products') S.setProd = id; else S.setTech = id; render(); };
+window.evDraftAddItem = function(col){ const n = prompt('Nama '+(col==='products'?'produk':'teknik cetak')+':'); if(!n||!n.trim()) return; const d = ensureDraft(), id = (col==='products'?'p_':'t_')+Date.now().toString(36); d[col].push(col==='products' ? { id, nama:n.trim(), mode:(S.setTab==='mitra'?'mitra':'produksi'), cost:{} } : { id, nama:n.trim(), cost:{} }); if(col==='products') S.setProd = id; else S.setTech = id; render(); };
 window.evCopyT1 = function(col, i){ const d = ensureDraft(), it = d[col][i]; if(!it||!d.tiers.length) return; const base = (it.cost||{})[d.tiers[0].id]; if(!base) return alert('Isi biaya tier pertama dulu.'); it.cost = it.cost||{}; d.tiers.slice(1).forEach(t=>{ if(!it.cost[t.id] || !Object.keys(it.cost[t.id]).some(k=>n0(it.cost[t.id][k])>0)) it.cost[t.id] = clone(base); }); render(); toast('Disalin ke tier kosong — sesuaikan angkanya lalu simpan.'); };
 window.evCfgReset = function(){ S.draft = null; render(); };
 window.evSaveCfg = async function(){
@@ -19404,9 +19539,10 @@ function hjInit(){
   return S.hj;
 }
 const hjSizeSum = x => SUP_SIZES.reduce((a,z)=>a+(parseInt(x.sizes && x.sizes[z])||0),0);
-const hjQty = x => (x.sumber==='supplier' && hjSizeSum(x)>0) ? hjSizeSum(x) : (parseInt(x.qty)||0);
+const hjQty = x => (!isMitraId(x.productId) && x.sumber==='supplier' && hjSizeSum(x)>0) ? hjSizeSum(x) : (parseInt(x.qty)||0);
 function hjHpp(x, c, qty, onlySize){
-  const o = { productId:x.productId, techId:x.techId, warna:x.warna, titik:x.titik, sizes:{ Lain:qty }, deadline:'', rush:!!x.rush, sumber:x.sumber, supId:x.supId, lengan:x.lengan, kaosWarna:x.kaosWarna };
+  const o = { productId:x.productId, techId:x.techId, warna:x.warna, titik:x.titik, sizes:{ Lain:qty }, deadline:'', rush:!!x.rush, sumber:x.sumber, supId:x.supId, lengan:x.lengan, kaosWarna:x.kaosWarna, tambahCetak:x.tambahCetak, itemKey:x.itemKey };
+  Object.keys(x).filter(k=>k.indexOf('addon:')===0).forEach(k=>{ o[k] = x[k]; });
   if(x.sumber==='supplier'){
     const sup = (c.kaosSup||[]).find(z=>z.id===x.supId);
     if(onlySize){ o.sizes = { [onlySize]:qty }; }
@@ -19415,38 +19551,29 @@ function hjHpp(x, c, qty, onlySize){
   return o.sumber==='supplier' || true ? hppCalc(o, c) : null;
 }
 const pctOf = (laba, harga) => harga>0 ? laba/harga*100 : 0;
+const hjFold = (id, judul, isi) => '<details class="hj-fold" '+(S['open_'+id]?'open':'')+' ontoggle="evHjFold(\''+id+'\',this.open)"><summary>'+judul+'</summary>'+isi+'</details>';
+window.evHjFold = (id, v) => { S['open_'+id] = v; };
 function hjOut(){
   const c = cfg(), x = hjInit(), qty = hjQty(x), h = hjHpp(x, c, qty), mr = c.margin.reguler, dmax = n0(c.diskonMax.reguler);
-  let o = '<div class="ev-card"><h3 style="margin-top:0">HPP per pcs</h3>';
-  if(!h.tier) o += '<div class="ev-note red">Tier belum diatur. Owner perlu mengisi tier di Pengaturan.</div>';
-  else {
-    o += '<div class="ev-row" style="margin-bottom:4px"><span class="ev-chip">Tier '+h.tier.id+' · '+h.tier.min+(h.tier.max?'–'+h.tier.max:'+')+' pcs</span><span class="ev-guide">'+qty+' pcs</span></div>';
-    if(qty<=0) o += '<div class="ev-note">Isi jumlah order (pcs) untuk menghitung HPP.</div>';
-    else if(!h.prod || !h.tech) o += '<div class="ev-note">Pilih produk dan teknik cetak.</div>';
-    else if(!h.filled) o += hppNotFilled(h);
-    if(h.belowMoq) o += '<div class="ev-note">Jumlah di bawah MOQ ('+moqOf(c)+' pcs). Order seperti ini perlu persetujuan owner.</div>';
-    if(h.prod && h.tech && qty>0){
-      o += hppRowsHtml(h, c);
-    }
-  }
-  o += '</div>';
-  o += recHtml(recSumber(oo=>hjHpp(Object.assign({}, x, oo), c, qty), c, x), c, qty, n0(x.harga), 'hjPakaiSumber');
-  if(!h.filled) return o;
+  const kosong = t => '<div class="ev-card hj-hasil"><h3>Rekomendasi harga jual</h3>'+t+'</div>';
+  if(!h.tier) return kosong('<div class="ev-note red">Tier belum diatur. Owner perlu mengisinya di Pengaturan.</div>');
+  if(qty<=0) return kosong('<div class="ev-guide">Isi jumlah pesanan untuk melihat harganya.</div>');
+  if(!h.prod || !h.tech) return kosong('<div class="ev-guide">Pilih produk dan teknik cetak dulu.</div>');
+  if(!h.filled) return kosong(hppNotFilled(h));
   const hMin = hargaDariMargin(h.hpp, n0(mr.min), c), hTgt = hargaDariMargin(h.hpp, n0(mr.target), c);
-  const cm = (x.margin!=='' && x.margin!=null) ? n0(x.margin) : null, hCus = cm!=null ? hargaDariMargin(h.hpp, cm, c) : 0;
-  const row = (label, harga) => '<tr><td>'+label+'</td><td class="n"><b>'+R(harga)+'</b></td><td class="n">'+R(harga-h.hpp)+'</td><td class="n">'+pctOf(harga-h.hpp, harga).toFixed(1)+'%</td><td><button class="ev-btn ghost sm" onclick="evHjPakai('+harga+')">Pakai</button></td></tr>';
-  o += '<div class="ev-card"><h3 style="margin-top:0">Harga jual end user (acuan)</h3><div class="ev-guide" style="margin-bottom:6px">Harga = HPP ÷ (1 − margin), dibulatkan ke atas'+(n0(c.pembulatan)>0?' ke '+R(c.pembulatan):'')+'. Margin minimum &amp; target diatur owner di Pengaturan → Aturan &amp; batas.</div><div class="ev-scroll"><table class="ev-tbl"><thead><tr><th>Acuan</th><th class="n">Harga / pcs</th><th class="n">Laba / pcs</th><th class="n">Margin</th><th></th></tr></thead><tbody>'+
-    row('Margin minimum '+mr.min+'% <span class="ev-guide">(batas bawah)</span>', hMin)+row('Margin target '+mr.target+'% <span class="ev-guide">(disarankan)</span>', hTgt)+(cm!=null && cm>=0 && cm<100 ? row('Margin kustom '+cm+'%', hCus) : '')+'</tbody></table></div>';
-  if(dmax>0 && hMin>0){ const lst = roundHarga(hMin/(1-dmax/100), c), aft = lst*(1-dmax/100); o += '<div class="ev-note" style="margin:8px 0 0"><b>Kalau mau beri diskon sampai '+dmax+'%:</b> pasang harga normal minimal <b>'+R(lst)+'</b> / pcs. Setelah diskon '+dmax+'% jadi '+R(aft)+' (margin '+pctOf(aft-h.hpp, aft).toFixed(1)+'%), masih di atas margin minimum.</div>'; }
-  o += '</div>';
-  const hg = n0(x.harga);
-  o += '<div class="ev-card"><h3 style="margin-top:0">Cek harga yang Anda tetapkan</h3>';
-  if(hg<=0) o += '<div class="ev-guide">Isi “Harga jual yang ditetapkan” di kolom input, atau klik <b>Pakai</b> pada salah satu acuan di atas.</div>';
-  else {
-    const laba = hg-h.hpp, mg = pctOf(laba, hg), st = hg < h.hpp-0.5 ? ['bad','RUGI — di bawah HPP'] : mg < n0(mr.min)-0.001 ? ['own','Di bawah margin minimum'] : mg < n0(mr.target)-0.001 ? ['ok','Aman (di atas minimum)'] : ['ok','Mencapai target margin'];
-    o += '<table class="ev-tbl"><tbody><tr><td>Harga jual / pcs</td><td class="n"><b>'+R(hg)+'</b></td></tr><tr><td>Laba / pcs</td><td class="n"><b style="color:'+(laba<0?'var(--rust)':'var(--green)')+'">'+R(laba)+'</b></td></tr><tr><td>Margin</td><td class="n"><b>'+mg.toFixed(1)+'%</b> <span class="ev-guide">min '+mr.min+'% · target '+mr.target+'%</span></td></tr><tr><td>Omzet ('+qty+' pcs)</td><td class="n">'+R(hg*qty)+'</td></tr><tr><td>Total laba kotor</td><td class="n"><b>'+R(laba*qty)+'</b></td></tr></tbody></table><div style="margin-top:8px"><span class="ev-chip '+st[0]+'">'+st[1]+'</span></div>';
-  }
-  return o + '</div>';
+  const cm = (x.margin!=='' && x.margin!=null) ? n0(x.margin) : null, saran = (cm!=null && cm>=0 && cm<100) ? hargaDariMargin(h.hpp, cm, c) : hTgt;
+  const hg = n0(x.harga), pakai = hg>0 ? hg : saran, laba = pakai-h.hpp;
+  const st = pakai < h.hpp-0.5 ? ['rust','Rugi, harga di bawah modal'] : pakai < hMin-0.5 ? ['rust','Untung terlalu tipis, perlu persetujuan owner'] : pakai < hTgt-0.5 ? ['green','Aman, masih di atas batas minimum'] : ['green','Bagus, sesuai target untung'];
+  const baris = (l,v,b) => '<div class="hj-row'+(b?' tot':'')+'"><span>'+l+'</span><b>'+v+'</b></div>';
+  let o = '<div class="ev-card hj-hasil"><h3>'+(hg>0?'Harga pilihan Anda':'Harga jual disarankan')+'</h3><div class="hj-harga">'+R(pakai)+'<small> / pcs</small></div>'+
+    '<div class="hj-status" style="color:var(--'+st[0]+')">'+st[1]+'</div>'+
+    baris('Modal (HPP) per pcs', R(h.hpp))+baris('Untung per pcs', R(laba))+baris('Total dibayar pembeli ('+qty+' pcs)', R(pakai*qty), 1)+baris('Total untung', R(laba*qty))+
+    '<div class="hj-pilih">'+[['Paling murah',hMin],['Disarankan',hTgt]].map(p=>'<button class="ev-btn '+(pakai===p[1]?'green':'ghost')+'" onclick="evHjPakai('+p[1]+')">'+p[0]+'<br><b>'+R(p[1])+'</b></button>').join('')+'</div>';
+  if(h.belowMoq) o += '<div class="ev-note">Pesanan di bawah minimal '+moqOf(c)+' pcs, perlu persetujuan owner.</div>';
+  if(dmax>0 && hMin>0) o += '<div class="ev-guide">Mau kasih diskon '+dmax+'%? Tawarkan dulu minimal '+R(roundHarga(hMin/(1-dmax/100), c))+' / pcs.</div>';
+  o += '</div>'+hjFold('rinci','Rincian modal', hppRowsHtml(h, c));
+  if(!h.mitra){ const rec = recHtml(recSumber(oo=>hjHpp(Object.assign({}, x, oo), c, qty), c, x), c, qty, n0(x.harga), 'hjPakaiSumber'); if(rec) o += hjFold('sumber','Bandingkan sumber kaos', rec); }
+  return o;
 }
 function hjMore(){
   const c = cfg(), x = hjInit(), qty = hjQty(x), cur = tierFor(qty, c), mr = c.margin.reguler, mn = n0(mr.min), tg = n0(mr.target);
@@ -19455,7 +19582,7 @@ function hjMore(){
   o += '<table class="ev-tbl"><thead><tr><th>Tier</th><th>Jumlah</th><th class="n">HPP / pcs</th><th class="n">Harga min ('+mn+'%)</th><th class="n">Harga target ('+tg+'%)</th><th class="n">Laba / pcs @min</th></tr></thead><tbody>'+
     c.tiers.map(t=>{ const q = n0(t.min), h = hjHpp(x, c, q), on = cur && cur.id===t.id; const hm = hargaDariMargin(h.hpp, mn, c), ht = hargaDariMargin(h.hpp, tg, c);
       return '<tr'+(on?' style="background:var(--canvas-2)"':'')+'><td><b>'+E(t.id)+'</b>'+(on?' <span class="ev-chip ok">dipilih</span>':'')+'</td><td>'+t.min+(t.max?'–'+t.max:'+')+' pcs</td>'+(h.filled ? '<td class="n">'+R(h.hpp)+'</td><td class="n"><b>'+R(hm)+'</b></td><td class="n">'+R(ht)+'</td><td class="n">'+R(hm-h.hpp)+'</td>' : '<td colspan="4" class="ev-guide">master biaya tier ini belum lengkap</td>')+'</tr>'; }).join('')+'</tbody></table>';
-  if(x.sumber==='supplier' && qty>0){
+  if(!isMitra(prod) && x.sumber==='supplier' && qty>0){
     const sup = (c.kaosSup||[]).find(z=>z.id===x.supId);
     o += '<h3>Harga per ukuran — kaos '+E(sup?sup.nama:'?')+' ('+(x.lengan==='panjang'?'lengan panjang':'lengan pendek')+') pada '+qty+' pcs</h3><div class="ev-guide" style="margin-bottom:6px">Harga jual per ukuran supaya margin tiap ukuran tetap terjaga (ukuran besar harga kaosnya lebih mahal).</div><table class="ev-tbl"><thead><tr><th>Ukuran</th><th class="n">Harga kaos polos</th><th class="n">HPP / pcs</th><th class="n">Harga min ('+mn+'%)</th><th class="n">Harga target ('+tg+'%)</th></tr></thead><tbody>'+
       SUP_SIZES.map(z=>{ const pr = supPrice(sup, x.lengan, z); if(!(pr>0)) return '<tr><td><b>'+z+'</b></td><td colspan="4" class="ev-guide">harga belum diisi</td></tr>'; const h = hjHpp(x, c, qty, z);
@@ -19463,28 +19590,36 @@ function hjMore(){
   }
   if(qty>0){
     o += '<h3>Semua produk × teknik pada '+qty+' pcs'+(cur?' (Tier '+cur.id+')':'')+'</h3><table class="ev-tbl"><thead><tr><th>Produk</th><th>Teknik</th><th class="n">HPP / pcs</th><th class="n">Harga min ('+mn+'%)</th><th class="n">Harga target ('+tg+'%)</th></tr></thead><tbody>';
-    c.products.forEach(p=>{ c.techs.forEach(t=>{ const h = hjHpp(Object.assign({}, x, { productId:p.id, techId:t.id }), c, qty);
+    c.products.forEach(p=>{ (isMitra(p)?[{id:x.techId,nama:x.tambahCetak?'Cetak tambahan':'Harga mitra'}]:c.techs).forEach(t=>{ const h = hjHpp(Object.assign({}, x, { productId:p.id, techId:t.id }), c, qty);
       o += '<tr><td>'+E(p.nama)+'</td><td>'+E(t.nama)+'</td>'+(h.filled ? '<td class="n">'+R(h.hpp)+'</td><td class="n"><b>'+R(hargaDariMargin(h.hpp, mn, c))+'</b></td><td class="n">'+R(hargaDariMargin(h.hpp, tg, c))+'</td>' : '<td colspan="3" class="ev-guide">master biaya belum lengkap</td>')+'</tr>'; }); });
     o += '</tbody></table>';
   }
   return o;
 }
 function hjRefresh(){ const a = $('evHjOut'), b = $('evHjMore'); if(a) a.innerHTML = hjOut(); if(b) b.innerHTML = hjMore(); }
-function hjSet(k, v){ const x = hjInit(); if(k.indexOf('size:')===0){ x.sizes[k.slice(5)] = parseInt(v)||0; hjRefresh(); return; } x[k] = (k==='rush') ? !!v : v; if(k==='sumber'){ render(); return; } if(k==='warna'||k==='titik') x[k] = Math.max(1, parseInt(v)||1); hjRefresh(); }
+function hjSet(k, v){ const x = hjInit(); if(k.indexOf('size:')===0){ x.sizes[k.slice(5)] = parseInt(v)||0; hjRefresh(); return; } x[k] = (k==='rush') ? !!v : v; if(k==='sumber'||k==='productId'||k==='tambahCetak'||k==='itemKey'){ render(); return; } if(k==='warna'||k==='titik') x[k] = Math.max(1, parseInt(v)||1); hjRefresh(); }
 window.evHjPakai = function(v){ const x = hjInit(); x.harga = Math.round(v); render(); };
 window.evPakaiHarga = function(v){ if(!S.calc) return; S.calc.harga = Math.round(v); render(); toast('Harga penawaran diisi '+R(v)+' / pcs'); };
 function tabHargaJual(){
   const c = cfg(), x = hjInit();
   if(!c.products.some(p=>p.id===x.productId)) x.productId = (c.products[0]||{}).id || '';
   if(!c.techs.some(t=>t.id===x.techId)) x.techId = (c.techs[0]||{}).id || '';
+  const mitra = isMitraId(x.productId), sup = !mitra && x.sumber==='supplier';
   const opts = (arr, cur) => arr.map(a=>'<option value="'+EA(a.id)+'" '+(a.id===cur?'selected':'')+'>'+E(a.nama)+'</option>').join('');
-  const inp = (k,l,st,ph) => '<div><label>'+l+'</label><input type="number" inputmode="decimal" min="0" step="'+(st||'any')+'" data-hj="'+k+'" value="'+EA(x[k]==null?'':x[k])+'"'+(ph?' placeholder="'+EA(ph)+'"':'')+'></div>';
+  const inp = (k,l,ph) => '<div><label>'+l+'</label><input type="number" inputmode="numeric" min="0" data-hj="'+k+'" value="'+EA(x[k]==null?'':x[k])+'"'+(ph?' placeholder="'+EA(ph)+'"':'')+'></div>';
+  const step = (n, judul, isi) => '<div class="ev-card"><h3 class="hj-step"><i>'+n+'</i>'+judul+'</h3>'+isi+'</div>';
+  const produk = '<label>Produk</label><select data-hj="productId">'+grpOpts(c.products, x.productId)+'</select>'+
+    (mitra ? mitraFields(x,'data-hj',true) : '<label>Teknik cetak</label><select data-hj="techId">'+opts(c.techs, x.techId)+'</select>'+supplierFields(x,'data-hj'));
+  const jumlah = sup && hjSizeSum(x)>0 ? '<div class="ev-guide">'+hjSizeSum(x)+' pcs (dari rincian ukuran)</div>' : inp('qty','Berapa pcs?','mis. 24');
+  const lanjut = (mitra?'':'<div class="ev-two">'+inp('warna','Jumlah warna')+inp('titik','Titik desain')+'</div>')+
+    (sup ? '<label>Rincian ukuran</label><div class="ev-three">'+SUP_SIZES.map(z=>'<div><label style="margin-top:0">'+z+'</label><input type="number" min="0" data-hj="size:'+z+'" value="'+EA(x.sizes[z]||'')+'"></div>').join('')+'</div>' : '')+
+    '<div class="ev-chk"><input type="checkbox" id="evHjRush" data-hj="rush" '+(x.rush?'checked':'')+'><label for="evHjRush">Pesanan buru-buru (biaya +'+c.rushPct+'%)</label></div>'+inp('margin','Target untung sendiri (%)','kosong = ikut aturan');
   return (S.ready.cfg ? '' : '<div class="ev-note">Memuat pengaturan…</div>')+
-    '<div class="ev-sub">Acuan admin untuk menetapkan harga jual end user dari HPP. Biaya diambil langsung dari master Pengaturan (versi '+c.version+(c.berlaku?', berlaku '+fmtD(c.berlaku):'')+') — sama persis dengan Kalkulator di dalam event, jadi saat owner mengubah biaya, angka di sini dan di event ikut berubah.</div>'+
-    '<div class="ev-two" style="align-items:start"><div class="ev-card"><h3 style="margin-top:0">Input</h3><div class="ev-two"><div><label>Produk</label><select data-hj="productId">'+opts(c.products, x.productId)+'</select></div><div><label>Teknik cetak</label><select data-hj="techId">'+opts(c.techs, x.techId)+'</select></div>'+
-    (x.sumber==='supplier' && hjSizeSum(x)>0 ? '<div><label>Jumlah order (pcs)</label><input value="'+hjSizeSum(x)+' (dari sebaran ukuran)" disabled></div>' : inp('qty','Jumlah order (pcs)','1'))+inp('warna','Jumlah warna','1')+inp('titik','Titik desain','1')+'<div><label>&nbsp;</label><div class="ev-chk"><input type="checkbox" id="evHjRush" data-hj="rush" '+(x.rush?'checked':'')+'><label for="evHjRush">Biaya percepatan (rush) '+c.rushPct+'%</label></div></div></div>'+
-    '</div>'+supplierFields(x, 'data-hj')+(x.sumber==='supplier' ? '<label>Sebaran ukuran (opsional) — kosong = harga kaos dirata-rata semua ukuran</label><div class="ev-three">'+SUP_SIZES.map(z=>'<div><label style="margin-top:0">'+z+'</label><input type="number" min="0" inputmode="numeric" data-hj="size:'+z+'" value="'+EA(x.sizes[z]||'')+'"></div>').join('')+'</div>' : '')+'<div><h3>Penetapan harga</h3><div class="ev-two">'+inp('margin','Margin kustom (%) — opsional','any','mis. 35')+inp('harga','Harga jual yang ditetapkan / pcs (Rp)','any','atau klik “Pakai”')+'</div></div></div><div id="evHjOut">'+hjOut()+'</div></div>'+
-    '<div class="ev-card ev-scroll" id="evHjMore">'+hjMore()+'</div>';
+    '<style>#evApp .hj-step i{display:inline-grid;place-items:center;width:24px;height:24px;border-radius:50%;background:var(--ink);color:var(--white);font:700 13px sans-serif;margin-right:8px}#evApp .hj-step{margin:0 0 6px}#evApp .hj-harga{font-size:34px;font-weight:800;line-height:1.2}#evApp .hj-harga small{font-size:14px;font-weight:500}#evApp .hj-status{font-weight:700;margin:2px 0 10px}#evApp .hj-row{display:flex;justify-content:space-between;gap:12px;padding:7px 0;border-top:1px solid var(--line)}#evApp .hj-row.tot{font-size:16px}#evApp .hj-pilih{display:flex;gap:8px;margin:12px 0 8px}#evApp .hj-pilih button{flex:1}#evApp .hj-fold{margin-bottom:12px}#evApp .hj-fold summary{cursor:pointer;font-weight:600;padding:8px 0}</style>'+
+    '<div class="ev-sub">Isi 3 langkah, harga jual langsung dihitung.</div><div class="ev-two" style="align-items:start"><div>'+
+    step(1,'Mau jual apa?', produk)+step(2,'Berapa banyak?', jumlah+hjFold('lanjut','Opsi lainnya', lanjut))+
+    step(3,'Mau pakai harga lain? (boleh dikosongkan)', inp('harga','Harga jual per pcs (Rp)','kosong = pakai saran'))+
+    '</div><div id="evHjOut">'+hjOut()+'</div></div>'+hjFold('tier','Lihat harga untuk jumlah pesanan lain','<div class="ev-card ev-scroll" id="evHjMore">'+hjMore()+'</div>');
 }
 
 /* ===================== AUDIT (TAHAP 0) ===================== */
