@@ -2499,7 +2499,8 @@ body.tx-track #trackApp{display:block !important;}
     <div class="role-switch" id="roleSwitch"></div>
   </header>
 
-  <main id="app"><div class="loading">Memuat data…</div></main>
+  <div id="wfKalender" style="max-width:1200px;margin:12px auto;padding:0 12px"></div>
+<main id="app"><div class="loading">Memuat data…</div></main>
   <div id="modalRoot"></div>
   <div id="lightboxRoot"></div>
 
@@ -11403,6 +11404,7 @@ function renderOwnerView(){
       <button class="btn ghost small" onclick="wspOwnerLogout()">Keluar</button>
     </div>
     <div class="ab-subnav">
+      <button class="${wspState.ownerTab==='jadwal'?'active':''}" onclick="wspSetOwnerTab('jadwal')">Jadwal Saya</button>
       <button class="${wspState.ownerTab==='rekap'?'active':''}" onclick="wspSetOwnerTab('rekap')">Rekap Absensi</button>
       <button class="${wspState.ownerTab==='karyawan'?'active':''}" onclick="wspSetOwnerTab('karyawan')">Kelola Karyawan</button>
       <button class="${wspState.ownerTab==='marketing'?'active':''}" onclick="wspSetOwnerTab('marketing')">Kinerja Marketing</button>
@@ -11414,6 +11416,7 @@ function renderOwnerView(){
       <button onclick="wspSetRole('laporan')">Laporan Produksi</button>
       <button onclick="showMode('sop')">SOP</button>
     </div>
+    ${wspState.ownerTab==='jadwal' ? ownerJadwalHtml() : ''}
     ${wspState.ownerTab==='rekap' ? renderOwnerRekap() : ''}
     ${wspState.ownerTab==='karyawan' ? renderOwnerKaryawan() : ''}
     ${wspState.ownerTab==='marketing' ? renderOwnerMarketing() : ''}
@@ -19924,6 +19927,406 @@ document.head.appendChild(css);
 listen(); window.addEventListener('load',listen);
 })();
 </script>
+<script id="jadwal-owner">
+(function(){
+  const HARI = ['Senin','Selasa','Rabu','Kamis','Jumat','Sabtu','Minggu'];
+  const KAT = ['Desain','Owner','Produksi','Marketing','Istirahat','Pribadi'];
+  const KEY = 'tenx_jadwal_owner';
+  const E = v => String(v==null?'':v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;');
+  function awal(){
+    const t = []; let n = 0;
+    const add = (hari,jam,teks,kat) => t.push({ id:'j'+(n++), hari, jam, teks, kat });
+    for(let h=0;h<6;h++){
+      add(h,'08:00','Cek order, chat, dan deadline hari ini','Owner');
+      add(h,'09:00','Garap desain prioritas (deadline terdekat)','Desain');
+      add(h,'12:00','Istirahat & makan','Istirahat');
+      add(h,'13:00','Revisi desain & kirim ke customer','Desain');
+      add(h,'15:30','Cek produksi dan progres mitra','Produksi');
+      add(h,'17:00','Rekap hari ini & susun prioritas besok','Owner');
+    }
+    add(0,'10:30','Rapat mingguan: target & pembagian tugas','Owner');
+    add(2,'14:30','Cek konten & kinerja marketing','Marketing');
+    add(5,'14:30','Cek keuangan minggu ini','Owner');
+    return { tugas:t, selesai:{} };
+  }
+  let data = null, dimuat = false, lokal = false, mode = 'hari';
+  const form = { hari:'', jam:'09:00', teks:'', kat:'Desain' };
+  const bacaLokal = () => { try{ return JSON.parse(localStorage.getItem(KEY)); }catch(e){ return null; } };
+  const gambar = () => { if(wspState.ownerTab==='jadwal') renderAbsensi(); };
+  async function muat(){
+    dimuat = true;
+    try{ const d = await db.collection('ownerSchedule').doc('main').get(); data = d.exists ? d.data() : (bacaLokal() || awal()); }
+    catch(e){ lokal = true; data = bacaLokal() || awal(); }
+    gambar();
+  }
+  async function simpan(){
+    try{ localStorage.setItem(KEY, JSON.stringify(data)); }catch(e){}
+    gambar();
+    try{ await db.collection('ownerSchedule').doc('main').set(data); lokal = false; }
+    catch(e){ if(!lokal){ lokal = true; gambar(); } }
+  }
+  const ymd = d => d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+  const idxHari = d => (d.getDay()+6)%7;
+  const tglMinggu = i => { const d = new Date(); d.setDate(d.getDate()-idxHari(d)+i); return d; };
+  const urut = h => data.tugas.filter(t=>t.hari===h).sort((a,b)=>a.jam.localeCompare(b.jam));
+  function baris(t, tgl){
+    const ok = !!data.selesai[tgl+'|'+t.id];
+    return '<div style="display:flex;gap:8px;align-items:flex-start;padding:7px 0;border-top:1px solid rgba(128,128,128,.25)"><input type="checkbox" style="width:auto;margin-top:3px" aria-label="Selesai" '+(ok?'checked':'')+' onchange="jdwCek(\''+tgl+'\',\''+t.id+'\',this.checked)"><b style="min-width:44px">'+E(t.jam)+'</b><span style="flex:1;'+(ok?'text-decoration:line-through;opacity:.55':'')+'">'+E(t.teks)+' <small style="opacity:.7">('+E(t.kat)+')</small></span><button class="btn ghost small" aria-label="Hapus" onclick="jdwHapus(\''+t.id+'\')">×</button></div>';
+  }
+  function antrian(){
+    const list = (typeof projectsCache!=='undefined' ? projectsCache : []).filter(p=>/anafi/i.test(p.namaDesainer||'') && (p.status==='baru'||p.status==='diproses_desainer')).sort((a,b)=>String(a.deadline||'9999').localeCompare(String(b.deadline||'9999')));
+    return '<div class="ab-card"><h3 style="margin-top:0">Antrian desain saya ('+list.length+')</h3>'+(list.length ? list.map(p=>'<div style="display:flex;justify-content:space-between;gap:10px;padding:6px 0;border-top:1px solid rgba(128,128,128,.25)"><span><b>'+E(p.namaKlien)+'</b> · '+(p.status==='baru'?'belum dikerjakan':'sedang dikerjakan')+'</span><span'+(p.deadline && p.deadline<=ymd(new Date())?' style="color:#b3441f;font-weight:700"':'')+'>'+E(p.deadline||'tanpa deadline')+'</span></div>').join('') : '<div>Belum ada project dengan desainer “Anafi” yang menunggu.</div>')+'</div>';
+  }
+  window.ownerJadwalHtml = function(){
+    if(!data){ if(!dimuat) muat(); return '<div class="ab-card">Memuat jadwal…</div>'; }
+    const now = new Date(), h = idxHari(now), tgl = ymd(now);
+    let o = '<div class="ab-card"><h2 style="margin:0">Jadwal Anafi Agustian</h2><div>Owner &amp; Desainer</div><div style="display:flex;gap:8px;margin-top:10px">'+[['hari','Harian'],['minggu','Mingguan'],['bulan','Bulanan']].map(m=>'<button class="btn small '+(mode===m[0]?'':'ghost')+'" onclick="jdwMode(\''+m[0]+'\')">'+m[1]+'</button>').join('')+'</div>'+(lokal?'<div style="margin-top:8px;color:#b3441f">Tidak tersambung ke database, jadwal tersimpan di perangkat ini saja.</div>':'')+'</div>';
+    if(mode==='hari'){
+      const list = urut(h), beres = list.filter(t=>data.selesai[tgl+'|'+t.id]).length;
+      o += '<div class="ab-card"><h3 style="margin-top:0">'+HARI[h]+', '+now.toLocaleDateString('id-ID',{day:'numeric',month:'long'})+' — '+beres+'/'+list.length+' selesai</h3>'+(list.map(t=>baris(t,tgl)).join('')||'<div>Tidak ada jadwal hari ini.</div>')+'</div>'+antrian();
+    } else if(mode==='bulan'){
+      return o + bulanHtml();
+    } else {
+      o += '<div style="display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(260px,1fr))">'+HARI.map((n,i)=>{ const d = tglMinggu(i); return '<div class="ab-card" style="margin:0'+(i===h?';border:2px solid currentColor':'')+'"><h3 style="margin-top:0">'+n+' '+d.getDate()+'/'+(d.getMonth()+1)+'</h3>'+(urut(i).map(t=>baris(t,ymd(d))).join('')||'<div>Libur / kosong</div>')+'</div>'; }).join('')+'</div>';
+    }
+    const sel = (k,arr,cur) => '<select onchange="jdwForm(\''+k+'\',this.value)">'+arr.map(a=>'<option value="'+a[0]+'" '+(String(a[0])===String(cur)?'selected':'')+'>'+a[1]+'</option>').join('')+'</select>';
+    return o+'<div class="ab-card" style="margin-top:10px"><h3 style="margin-top:0">Tambah jadwal</h3><div style="display:grid;gap:8px;grid-template-columns:repeat(auto-fit,minmax(160px,1fr))">'+
+      sel('hari', HARI.map((n,i)=>[i,n]).concat([['kerja','Senin–Sabtu']]), form.hari===''?h:form.hari)+
+      '<input type="time" value="'+E(form.jam)+'" oninput="jdwForm(\'jam\',this.value)"><input type="text" placeholder="Kegiatan" value="'+E(form.teks)+'" oninput="jdwForm(\'teks\',this.value)">'+sel('kat', KAT.map(k=>[k,k]), form.kat)+'<button class="btn" onclick="jdwTambah()">Tambah jadwal</button></div></div>';
+  };
+  let geser = 0, pilih = ymd(new Date()), agendaBaru = '';
+  function bulanHtml(){
+    const now = new Date(), awalBln = new Date(now.getFullYear(), now.getMonth()+geser, 1);
+    const y = awalBln.getFullYear(), m = awalBln.getMonth(), jml = new Date(y,m+1,0).getDate();
+    const agenda = data.agenda || [];
+    const dl = (typeof projectsCache!=='undefined' ? projectsCache : []).filter(p=>/anafi/i.test(p.namaDesainer||'') && p.deadline && p.status!=='selesai');
+    const isi = t => agenda.filter(a=>a.tgl===t).map(a=>({ teks:a.teks, id:a.id })).concat(dl.filter(p=>p.deadline===t).map(p=>({ teks:'Deadline: '+p.namaKlien })));
+    let sel = ''; for(let i=0;i<idxHari(awalBln);i++) sel += '<div></div>';
+    for(let d=1;d<=jml;d++){
+      const t = ymd(new Date(y,m,d)), n = isi(t);
+      sel += '<button onclick="jdwPilih(\''+t+'\')" aria-label="'+d+', '+n.length+' agenda" style="min-height:54px;min-width:0;padding:4px 2px;border-radius:8px;cursor:pointer;color:inherit;background:transparent;border:'+(t===pilih?'2px solid currentColor':'1px solid rgba(128,128,128,.35)')+'"><div style="font-weight:'+(t===ymd(now)?'800;text-decoration:underline':'500')+'">'+d+'</div>'+(n.length?'<div style="font-size:11px;font-weight:700;color:#b3441f">● '+n.length+'</div>':'')+'</button>';
+    }
+    const list = isi(pilih), tglPilih = new Date(pilih+'T00:00:00');
+    return '<div class="ab-card"><div style="display:flex;justify-content:space-between;align-items:center"><button class="btn ghost small" aria-label="Bulan sebelumnya" onclick="jdwBulan(-1)">‹</button><h3 style="margin:0">'+awalBln.toLocaleDateString('id-ID',{month:'long',year:'numeric'})+'</h3><button class="btn ghost small" aria-label="Bulan berikutnya" onclick="jdwBulan(1)">›</button></div>'+
+      '<div style="display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;margin-top:10px;text-align:center">'+HARI.map(h=>'<small>'+h.slice(0,3)+'</small>').join('')+sel+'</div></div>'+
+      '<div class="ab-card"><h3 style="margin-top:0">'+tglPilih.toLocaleDateString('id-ID',{weekday:'long',day:'numeric',month:'long'})+'</h3>'+
+      (list.map(a=>'<div style="display:flex;justify-content:space-between;gap:8px;padding:6px 0;border-top:1px solid rgba(128,128,128,.25)"><span>'+E(a.teks)+'</span>'+(a.id?'<button class="btn ghost small" aria-label="Hapus agenda" onclick="jdwAgendaHapus(\''+a.id+'\')">×</button>':'')+'</div>').join('')||'<div>Belum ada agenda khusus.</div>')+
+      '<div style="margin-top:8px"><small>Rutinitas hari ini: '+urut(idxHari(tglPilih)).length+' kegiatan (lihat tab Mingguan)</small></div>'+
+      '<div style="display:flex;gap:8px;margin-top:8px"><input type="text" placeholder="Agenda, mis. meeting klien" value="'+E(agendaBaru)+'" oninput="jdwAgendaKetik(this.value)" style="flex:1"><button class="btn" onclick="jdwAgendaTambah()">Tambah agenda</button></div></div>';
+  }
+  window.jdwBulan = n => { geser += n; const d = new Date(); pilih = ymd(geser ? new Date(d.getFullYear(), d.getMonth()+geser, 1) : d); gambar(); };
+  window.jdwPilih = t => { pilih = t; gambar(); };
+  window.jdwAgendaKetik = v => { agendaBaru = v; };
+  window.jdwAgendaTambah = () => { if(!agendaBaru.trim()) return alert('Isi agendanya dulu.'); data.agenda = data.agenda || []; data.agenda.push({ id:'a'+Date.now().toString(36), tgl:pilih, teks:agendaBaru.trim() }); agendaBaru = ''; simpan(); };
+  window.jdwAgendaHapus = id => { if(!confirm('Hapus agenda ini?')) return; data.agenda = (data.agenda||[]).filter(a=>a.id!==id); simpan(); };
+  window.jdwMode = m => { mode = m; gambar(); };
+  window.jdwForm = (k,v) => { form[k] = v; };
+  window.jdwCek = (tgl,id,v) => { if(v) data.selesai[tgl+'|'+id] = 1; else delete data.selesai[tgl+'|'+id]; simpan(); };
+  window.jdwHapus = id => { const t = data.tugas.find(x=>x.id===id); if(!t || !confirm('Hapus "'+t.teks+'" dari jadwal '+HARI[t.hari]+'?')) return; data.tugas = data.tugas.filter(x=>x.id!==id); simpan(); };
+  window.jdwTambah = () => { if(!form.teks.trim()) return alert('Isi nama kegiatannya dulu.');
+    const hr = form.hari==='kerja' ? [0,1,2,3,4,5] : [form.hari===''?idxHari(new Date()):Number(form.hari)];
+    hr.forEach(h=>data.tugas.push({ id:'j'+Date.now().toString(36)+h, hari:h, jam:form.jam||'09:00', teks:form.teks.trim(), kat:form.kat }));
+    form.teks = ''; simpan(); };
+})();
+</script>
+<style id="kalender-style">
+/* ===================== KALENDER PRODUKSI — tampilan tegas & simpel ===================== */
+#wfKalender{max-width:1200px;margin:12px auto;padding:0 12px;}
+#wfKalender *{box-sizing:border-box;}
+#wfKalender .kp-box{background:var(--white,#fff);color:var(--ink,#211D1A);border:2px solid var(--ink,#211D1A);border-radius:14px;overflow:hidden;font-family:'Work Sans',sans-serif;}
+#wfKalender .kp-box>summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:10px;flex-wrap:wrap;min-height:54px;padding:10px 16px;background:var(--ink,#211D1A);color:var(--canvas,#F6F3EC);font-family:'Bebas Neue',sans-serif;font-size:24px;letter-spacing:.05em;}
+#wfKalender .kp-box>summary::-webkit-details-marker{display:none;}
+#wfKalender .kp-box>summary::after{content:'▾';margin-left:auto;font-size:20px;transition:transform .15s;}
+#wfKalender .kp-box[open]>summary::after{transform:rotate(180deg);}
+#wfKalender .kp-warn{background:var(--rust,#B15A3D);color:#fff;font:700 13px 'Work Sans',sans-serif;letter-spacing:0;border-radius:999px;padding:4px 11px;}
+#wfKalender .kp-body{padding:14px;}
+#wfKalender .kp-nav{display:flex;gap:8px;align-items:center;margin-bottom:12px;}
+#wfKalender .kp-nav button{flex:none;min-width:46px;height:46px;border-radius:10px;border:2px solid var(--ink,#211D1A);background:#fff;color:var(--ink,#211D1A);font-size:22px;font-weight:700;cursor:pointer;line-height:1;padding:0 12px;font-family:inherit;}
+#wfKalender .kp-nav button.kp-today{font-size:14px;background:var(--denim,#33507A);border-color:var(--denim,#33507A);color:#fff;}
+#wfKalender .kp-nav input[type=month]{flex:1;min-width:0;width:100%;height:46px;text-align:center;font:700 17px 'Work Sans',sans-serif;border:2px solid var(--line,#DAD3C3);border-radius:10px;background:#fff;color:var(--ink,#211D1A);padding:0 8px;}
+#wfKalender .kp-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:10px;}
+#wfKalender .kp-stat{border-radius:10px;padding:9px 6px;text-align:center;}
+#wfKalender .kp-stat b{display:block;font-family:'Bebas Neue',sans-serif;font-size:30px;line-height:1;letter-spacing:.03em;}
+#wfKalender .kp-stat span{font-size:11.5px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;}
+#wfKalender .c-p{background:var(--amber,#C98A2C);color:#211D1A;}
+#wfKalender .c-d{background:var(--rust,#B15A3D);color:#fff;}
+#wfKalender .c-s{background:var(--green,#4C7A5E);color:#fff;}
+#wfKalender .c-b{background:var(--denim,#33507A);color:#fff;}
+#wfKalender .kp-sync{font-size:12px;color:var(--ink-soft,#5B5449);margin:0 0 12px;}
+#wfKalender .kp-sync i{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--green,#4C7A5E);margin-right:6px;}
+#wfKalender .kp-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;}
+#wfKalender .kp-h{font-size:12px;font-weight:700;text-align:center;color:var(--ink-soft,#5B5449);padding:4px 0;text-transform:uppercase;}
+#wfKalender .kp-h:nth-child(7){color:var(--rust,#B15A3D);}
+#wfKalender .kp-d{min-height:66px;min-width:0;border:1.5px solid var(--line,#DAD3C3);border-radius:10px;background:#fff;padding:4px 2px;display:flex;flex-direction:column;align-items:center;gap:3px;cursor:pointer;color:var(--ink,#211D1A);font-family:inherit;}
+#wfKalender .kp-d.has{background:#FBF8F0;border-color:#c9bfa6;}
+#wfKalender .kp-d .n{font-size:15px;font-weight:600;width:27px;height:27px;display:flex;align-items:center;justify-content:center;border-radius:50%;}
+#wfKalender .kp-d.wk .n{color:var(--rust,#B15A3D);}
+#wfKalender .kp-d.today .n{background:var(--denim,#33507A);color:#fff;font-weight:800;}
+#wfKalender .kp-d.sel{border-color:var(--denim,#33507A);box-shadow:0 0 0 2px var(--denim,#33507A);background:#E8EEF7;}
+#wfKalender .kp-pls{display:flex;flex-wrap:wrap;justify-content:center;gap:2px;}
+#wfKalender .kp-pl{min-width:18px;height:18px;padding:0 4px;border-radius:5px;font:800 11px 'Work Sans',sans-serif;display:inline-flex;align-items:center;justify-content:center;line-height:1;font-style:normal;}
+#wfKalender .kp-leg{display:flex;flex-wrap:wrap;gap:6px 14px;margin:12px 0 4px;font-size:13px;font-weight:600;}
+#wfKalender .kp-leg span{display:inline-flex;align-items:center;gap:6px;}
+#wfKalender .kp-leg i{width:14px;height:14px;border-radius:4px;display:inline-block;}
+#wfKalender .kp-det h3{font-family:'Bebas Neue',sans-serif;font-size:24px;letter-spacing:.04em;margin:18px 0 4px;}
+#wfKalender .kp-sec{display:inline-block;font:400 17px 'Bebas Neue',sans-serif;letter-spacing:.06em;padding:3px 11px;border-radius:6px;margin:12px 0 8px;}
+#wfKalender .kp-r{border:1.5px solid var(--line,#DAD3C3);border-left-width:7px;border-radius:10px;padding:11px 12px;margin-bottom:8px;background:#fff;}
+#wfKalender .kp-r.p{border-left-color:var(--amber,#C98A2C);}
+#wfKalender .kp-r.d{border-left-color:var(--rust,#B15A3D);}
+#wfKalender .kp-r.s{border-left-color:var(--green,#4C7A5E);}
+#wfKalender .kp-r.g{border-left-color:var(--rust,#B15A3D);background:#FBEDE8;}
+#wfKalender .kp-r1{display:flex;justify-content:space-between;align-items:flex-start;gap:8px;}
+#wfKalender .kp-r1 b{font-size:16px;line-height:1.3;overflow-wrap:anywhere;}
+#wfKalender .kp-chip{flex:none;font-size:12px;font-weight:700;border-radius:999px;padding:3px 10px;white-space:nowrap;}
+#wfKalender .kp-r2{font-size:14px;color:var(--ink-soft,#5B5449);margin-top:5px;line-height:1.5;}
+#wfKalender .kp-r2 em{font-style:normal;font-weight:700;color:var(--rust,#B15A3D);}
+#wfKalender .kp-act{display:flex;flex-wrap:wrap;gap:8px;align-items:flex-end;margin-top:9px;}
+#wfKalender .kp-act label{display:flex;flex-direction:column;gap:3px;flex:1 1 160px;min-width:0;font-size:12.5px;font-weight:700;}
+#wfKalender .kp-act input{width:100%;min-width:0;min-height:44px;font-size:16px;border:1.5px solid var(--line,#DAD3C3);border-radius:8px;padding:0 10px;background:#fff;color:var(--ink,#211D1A);}
+#wfKalender .kp-btn{min-height:44px;padding:0 16px;border-radius:10px;border:2px solid var(--ink,#211D1A);background:var(--ink,#211D1A);color:#fff;font:700 14px 'Work Sans',sans-serif;cursor:pointer;flex:1 1 120px;}
+#wfKalender .kp-empty{padding:16px;border:2px dashed var(--line,#DAD3C3);border-radius:10px;text-align:center;color:var(--ink-soft,#5B5449);font-size:14px;}
+#wfKalender .kp-alert{border:2px solid var(--rust,#B15A3D);border-radius:12px;margin-bottom:14px;overflow:hidden;}
+#wfKalender .kp-alert>summary{list-style:none;cursor:pointer;background:var(--rust,#B15A3D);color:#fff;font-weight:700;font-size:15px;padding:12px 14px;min-height:46px;}
+#wfKalender .kp-alert>summary::-webkit-details-marker{display:none;}
+#wfKalender .kp-alert>div{padding:10px 10px 2px;}
+#wfKalender .kp-none{margin-top:14px;padding:10px 12px;border-radius:10px;background:#FBEDE8;color:#8a3416;font-size:13.5px;line-height:1.5;}
+@media(min-width:641px){
+  #wfKalender .kp-body{padding:18px;}
+  #wfKalender .kp-d{min-height:92px;padding:6px 4px;}
+  #wfKalender .kp-pl{height:21px;font-size:12px;padding:0 7px;}
+  #wfKalender .kp-pl.p::before{content:'Prod ';}
+  #wfKalender .kp-pl.d::before{content:'DL ';}
+  #wfKalender .kp-pl.s::before{content:'Selesai ';}
+  #wfKalender .kp-pl::before{margin-right:3px;font-weight:600;}
+  #wfKalender .kp-nav input[type=month]{flex:0 1 260px;margin:0 auto;}
+  #wfKalender .kp-nav{justify-content:center;}
+}
+@media(max-width:380px){
+  #wfKalender{padding:0 8px;}
+  #wfKalender .kp-body{padding:10px;}
+  #wfKalender .kp-box>summary{font-size:21px;padding:10px 12px;}
+  #wfKalender .kp-nav button.kp-today{padding:0 8px;font-size:13px;}
+  #wfKalender .kp-grid{gap:3px;}
+  #wfKalender .kp-pl{min-width:16px;height:16px;font-size:10px;padding:0 3px;}
+}
+#wfTabs{max-width:1200px;margin:12px auto 0;padding:0 12px;display:flex;gap:8px;}
+#wfTabs button{flex:1 1 0;min-width:0;min-height:52px;border-radius:12px;border:2px solid var(--ink,#211D1A);background:#fff;color:var(--ink,#211D1A);font-family:'Bebas Neue',sans-serif;font-size:20px;letter-spacing:.05em;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;padding:0 10px;}
+#wfTabs button.on{background:var(--ink,#211D1A);color:var(--canvas,#F6F3EC);}
+#wfTabs .tb-n{background:var(--rust,#B15A3D);color:#fff;font:700 12px 'Work Sans',sans-serif;letter-spacing:0;border-radius:999px;padding:3px 9px;}
+@media(max-width:380px){#wfTabs{padding:0 8px;}#wfTabs button{font-size:17px;gap:5px;padding:0 6px;}}
+</style>
+
+<style id="mobile-pro">
+/* ===================== LAPISAN MOBILE TAMBAHAN — semua fitur, semua ukuran HP ===================== */
+html{max-width:100%;overflow-x:clip;}
+body{max-width:100%;overflow-x:clip;-webkit-tap-highlight-color:transparent;}
+img,svg,video,canvas,iframe,embed,object{max-width:100%;}
+@supports (padding:max(0px)){
+  body{padding-left:env(safe-area-inset-left,0px);padding-right:env(safe-area-inset-right,0px);}
+}
+#landingScreen{min-height:100vh;min-height:100dvh;}
+@media(pointer:coarse){
+  button[class*="btn"],a[class*="btn"],[class*="-btn"]{min-height:40px;}
+  input[type=checkbox],input[type=radio]{min-width:20px;min-height:20px;}
+}
+@media(max-width:768px){
+  [id$="App"],[id$="Shell"]{max-width:100%;}
+  main,.panel,.card,[class*="-card"],[class*="-toolbar"],[class*="-head"],[class*="-top"]{min-width:0;}
+  /* tabel di modul yang belum punya pembungkus geser */
+  #trackApp table,#bizApp table,#evApp table,#techpackApp .tp-list table,#workorderApp .wo-list table{display:block;max-width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch;}
+  /* formulir: semua kolom jadi satu baris agar tidak terpotong */
+  [class*="grid2"],[class*="grid3"],[class*="-row2"],[class*="-row3"],[class*="form-grid"]{grid-template-columns:1fr !important;}
+  /* modal & panel melayang tidak lebih lebar dari layar */
+  [class*="modal"],[class*="popup"],[class*="dialog"],[class*="overlay"] > div{max-width:100vw;}
+  select,input,textarea{max-width:100%;}
+  /* pratinjau dokumen lebar: bisa digeser, tidak memotong */
+  #notaApp #invoice,#notaApp #invoice.mobile-fixed-width{max-width:none;}
+  #notaApp .preview-wrap{padding:10px;justify-content:flex-start;}
+  #woStage,#tpStage,#techpackApp .tp-stage{max-width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch;}
+}
+@media(max-width:480px){
+  #workflowApp main{padding-left:10px;padding-right:10px;}
+  #workflowApp header.top h1{font-size:18px;}
+  #workflowApp header.top .sub{font-size:10px;letter-spacing:.1em;}
+  #workflowApp .role-switch button{font-size:11.5px;padding:9px 3px;}
+  #workflowApp .tag-card h3{font-size:18px;}
+  #globalNav .gn-links button{padding:7px 10px;}
+}
+@media(max-width:360px){
+  #workflowApp .wf-stat .val{font-size:21px;}
+  #workflowApp .btn{padding-left:10px;padding-right:10px;}
+  #workflowApp .modal{padding-left:10px;padding-right:10px;}
+}
+@media(max-height:480px) and (orientation:landscape){
+  #globalNav{position:static;}
+  #workflowApp .overlay{align-items:stretch;}
+}
+</style>
+
+<script id="kalender-produksi">
+(function(){
+  const E = v => String(v==null?'':v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+  const pad = n => String(n).padStart(2,'0');
+  const ymd = d => d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+  const tgl = t => new Date(t+'T00:00:00');
+  const plus = (t,n) => { const d = tgl(t); d.setDate(d.getDate()+n); return ymd(d); };
+  const fmt = t => tgl(t).toLocaleDateString('id-ID',{day:'numeric',month:'short'});
+  const fmtL = t => tgl(t).toLocaleDateString('id-ID',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
+  /* terima 'YYYY-MM-DD', angka milidetik, Date, atau Timestamp Firestore -> 'YYYY-MM-DD' (kosong jika tidak valid) */
+  const toYmd = v => {
+    if(v==null || v==='') return '';
+    if(typeof v==='string' && /^\d{4}-\d{2}-\d{2}/.test(v)) return v.slice(0,10);
+    if(typeof v==='object' && typeof v.toDate==='function') v = v.toDate();
+    const d = new Date(v); return isNaN(d) ? '' : ymd(d);
+  };
+  const mn = (a,b) => a<b ? a : b;
+
+  let tab = 'input', nGawat = 0;
+  function tabBar(n){
+    if(n!=null) nGawat = n;
+    const kal = document.getElementById('wfKalender'); if(!kal) return;
+    let bar = document.getElementById('wfTabs');
+    if(!bar){ bar = document.createElement('div'); bar.id = 'wfTabs'; kal.parentNode.insertBefore(bar, kal); }
+    bar.innerHTML = '<button type="button" class="'+(tab==='input'?'on':'')+'" onclick="kpTab(\'input\')">📋 Input &amp; Proyek</button>'+
+      '<button type="button" class="'+(tab==='kalender'?'on':'')+'" onclick="kpTab(\'kalender\')">📅 Kalender'+(nGawat?' <span class="tb-n">'+nGawat+'</span>':'')+'</button>';
+    const app = document.getElementById('app');
+    if(app) app.style.display = tab==='input' ? '' : 'none';
+    kal.style.display = tab==='kalender' ? '' : 'none';
+  }
+  window.kpTab = t => { tab = t; tabBar(); if(t==='kalender'){ gambar(true); } try{ window.scrollTo({top:0}); }catch(e){} };
+
+  let tampil = new Date(); tampil.setDate(1); tampil.setHours(0,0,0,0);
+  let pilih = ymd(new Date()), buka = true, bukaAlert = true, lastRef = null, lastDay = '';
+
+  /* Satu proyek -> satu jadwal. Proyek selesai ikut masuk (riwayat bulan-bulan lalu otomatis terisi). */
+  function bangun(p, today){
+    const dl = toYmd(p.deadline), selesai = p.status==='selesai', jalan = p.status==='diproses_produksi';
+    const manual = toYmd(p.kalenderMulai), nyata = toYmd(p.produksiMulai);
+    let mulai, akhir, st, gawat = false, batas = dl ? plus(dl,-3) : '';
+    if(selesai){
+      akhir = toYmd(p.selesaiAt) || dl || toYmd(p.createdAt) || today;
+      mulai = manual || nyata || (dl ? mn(plus(dl,-3), akhir) : akhir);
+      if(mulai>akhir) mulai = akhir;
+      st = 'Selesai';
+    }else{
+      if(!dl) return null;
+      mulai = manual ? mn(manual,batas) : (nyata ? mn(nyata,batas) : batas);
+      akhir = plus(dl,-1); if(akhir<mulai) akhir = mulai;
+      st = today>dl ? 'Lewat deadline' : (!jalan && today>=mulai ? 'Harus mulai produksi' : (jalan ? 'Sedang diproduksi' : 'Terjadwal'));
+      gawat = st==='Lewat deadline' || st==='Harus mulai produksi';
+    }
+    /* hari produksi: selesai -> sampai sehari sebelum hari selesai (hari selesai diberi penanda sendiri) */
+    const prodAkhir = selesai ? plus(akhir,-1) : akhir;
+    return { p, dl, mulai, akhir, prodAkhir, selesai, st, gawat, batas };
+  }
+  const adaProd = e => e.prodAkhir>=e.mulai;
+  const hariProd = (e,t) => adaProd(e) && t>=e.mulai && t<=e.prodAkhir;
+  const nama = e => String(e.p.namaKlien||'').toLowerCase();
+  const urut = (a,b) => nama(a)<nama(b) ? -1 : 1;
+
+  function chip(e){
+    const c = e.st==='Selesai' ? 'c-s' : (e.gawat ? 'c-d' : (e.st==='Sedang diproduksi' ? 'c-p' : 'c-b'));
+    return '<span class="kp-chip '+c+'">'+E(e.st)+'</span>';
+  }
+  function kartu(e, jenis){
+    const p = e.p;
+    let tlt = '';
+    if(e.selesai && e.dl && e.akhir>e.dl){ const n = Math.round((tgl(e.akhir)-tgl(e.dl))/86400000); tlt = ' · <em>telat '+n+' hari</em>'; }
+    let baris = adaProd(e) ? 'Produksi <b>'+fmt(e.mulai)+' – '+fmt(e.prodAkhir)+'</b>' : '';
+    if(e.selesai) baris += (baris?' · ':'')+'Selesai <b>'+fmt(e.akhir)+'</b>';
+    if(e.dl) baris += (baris?' · ':'')+'Deadline <b>'+fmt(e.dl)+'</b>';
+    baris += tlt;
+    const edit = e.selesai ? '' :
+      '<label>Mulai produksi<input type="date" value="'+e.mulai+'" max="'+e.batas+'" data-id="'+E(p.id)+'" onchange="kpMulai(this.dataset.id,this.value)"></label>';
+    const detail = (typeof openDetailModal==='function') ? '<button class="kp-btn" data-id="'+E(p.id)+'" onclick="kpDetail(this.dataset.id)">Buka detail</button>' : '';
+    return '<div class="kp-r '+jenis+'"><div class="kp-r1"><b>'+E(p.namaKlien||'(tanpa nama)')+'</b>'+chip(e)+'</div>'+
+      '<div class="kp-r2">'+baris+'<br>Petugas produksi: '+E(p.namaProduksi||'belum ada')+'</div>'+
+      ((edit||detail)?'<div class="kp-act">'+edit+detail+'</div>':'')+'</div>';
+  }
+  const seksi = (judul, cls, arr, jenis) => arr.length ? '<div class="kp-sec '+cls+'">'+judul+' · '+arr.length+'</div>'+arr.map(e=>kartu(e,jenis)).join('') : '';
+
+  function gambar(force){
+    const box = document.getElementById('wfKalender'); if(!box) return;
+    const ae = document.activeElement;
+    if(!force && ae && box.contains(ae) && ae.tagName==='INPUT') return; /* jangan ganggu yang sedang memilih tanggal */
+    const semua = (typeof projectsCache!=='undefined' && projectsCache) ? projectsCache : [];
+    const today = ymd(new Date());
+    const list = [], tanpa = [];
+    semua.forEach(p => { if(!p) return; const e = bangun(p, today); if(e) list.push(e); else if(p.status!=='selesai') tanpa.push(p); });
+    lastRef = semua; lastDay = today;
+
+    const y = tampil.getFullYear(), m = tampil.getMonth(), N = new Date(y,m+1,0).getDate();
+    const first = ymd(tampil), last = ymd(new Date(y,m,N));
+    const gawat = list.filter(e=>e.gawat).sort((a,b)=>a.dl<b.dl?-1:1);
+    tabBar(gawat.length);
+    if(tab!=='kalender') return; /* kalender hanya digambar saat tabnya dibuka */
+
+    let sel = ''; for(let i=0;i<(tampil.getDay()+6)%7;i++) sel += '<div></div>';
+    for(let d=1; d<=N; d++){
+      const t = ymd(new Date(y,m,d)), dow = new Date(y,m,d).getDay();
+      const pr = list.filter(e=>hariProd(e,t)).length, dl = list.filter(e=>e.dl===t).length, sl = list.filter(e=>e.selesai && e.akhir===t).length;
+      const lab = d+' '+tampil.toLocaleDateString('id-ID',{month:'long'})+': '+pr+' produksi, '+dl+' deadline, '+sl+' selesai';
+      sel += '<button type="button" class="kp-d'+((pr||dl||sl)?' has':'')+(t===today?' today':'')+(t===pilih?' sel':'')+(dow===0?' wk':'')+'" data-t="'+t+'" onclick="kpPilih(this.dataset.t)" aria-label="'+E(lab)+'"><span class="n">'+d+'</span>'+
+        '<span class="kp-pls">'+(pr?'<i class="kp-pl p c-p">'+pr+'</i>':'')+(dl?'<i class="kp-pl d c-d">'+dl+'</i>':'')+(sl?'<i class="kp-pl s c-s">'+sl+'</i>':'')+'</span></button>';
+    }
+    const nProd = list.filter(e=>adaProd(e) && e.mulai<=last && e.prodAkhir>=first).length;
+    const nDl = list.filter(e=>e.dl && e.dl>=first && e.dl<=last).length;
+    const nSel = list.filter(e=>e.selesai && e.akhir>=first && e.akhir<=last).length;
+
+    const dayP = list.filter(e=>hariProd(e,pilih)).sort(urut);
+    const dayD = list.filter(e=>e.dl===pilih).sort(urut);
+    const dayS = list.filter(e=>e.selesai && e.akhir===pilih).sort(urut);
+    const isi = seksi('Deadline','c-d',dayD,'d') + seksi('Sedang produksi','c-p',dayP,'p') + seksi('Selesai','c-s',dayS,'s');
+
+    box.innerHTML =
+      '<div class="kp-box"><div class="kp-body">'+
+      (gawat.length ? '<details class="kp-alert" '+(bukaAlert?'open':'')+' ontoggle="kpToggleAlert(this.open)"><summary>⚠ Perlu tindakan ('+gawat.length+')</summary><div>'+gawat.map(e=>kartu(e,'g')).join('')+'</div></details>' : '')+
+      '<div class="kp-nav"><button type="button" aria-label="Bulan sebelumnya" onclick="kpBulan(-1)">‹</button>'+
+        '<input type="month" aria-label="Pilih bulan" value="'+y+'-'+pad(m+1)+'" onchange="kpLompat(this.value)">'+
+        '<button type="button" aria-label="Bulan berikutnya" onclick="kpBulan(1)">›</button>'+
+        '<button type="button" class="kp-today" onclick="kpHariIni()">Hari ini</button></div>'+
+      '<div class="kp-stats"><div class="kp-stat c-p"><b>'+nProd+'</b><span>Produksi</span></div><div class="kp-stat c-d"><b>'+nDl+'</b><span>Deadline</span></div><div class="kp-stat c-s"><b>'+nSel+'</b><span>Selesai</span></div></div>'+
+      '<p class="kp-sync"><i></i>Tersinkron otomatis dari semua proyek ('+semua.length+') — termasuk bulan-bulan sebelumnya.</p>'+
+      '<div class="kp-grid">'+['Sen','Sel','Rab','Kam','Jum','Sab','Min'].map(h=>'<div class="kp-h">'+h+'</div>').join('')+sel+'</div>'+
+      '<div class="kp-leg"><span><i class="c-p"></i>Produksi</span><span><i class="c-d"></i>Deadline</span><span><i class="c-s"></i>Selesai</span></div>'+
+      '<div class="kp-det" id="kpDet"><h3>'+fmtL(pilih)+'</h3>'+(isi || '<div class="kp-empty">Tidak ada produksi, deadline, atau pesanan selesai di tanggal ini.</div>')+'</div>'+
+      (tanpa.length ? '<div class="kp-none"><b>Belum ada deadline</b> (belum masuk kalender): '+tanpa.map(p=>E(p.namaKlien||'(tanpa nama)')).join(', ')+'</div>' : '')+
+      '</div></div>';
+  }
+
+  window.kpPilih = t => { pilih = t; gambar(true); const el = document.getElementById('kpDet'); if(el && el.scrollIntoView) el.scrollIntoView({behavior:'smooth',block:'nearest'}); };
+  window.kpBulan = n => { tampil = new Date(tampil.getFullYear(), tampil.getMonth()+n, 1); selarasPilih(); gambar(true); };
+  window.kpLompat = v => { const a = /^(\d{4})-(\d{2})$/.exec(v||''); if(!a) return; tampil = new Date(+a[1], +a[2]-1, 1); selarasPilih(); gambar(true); };
+  window.kpHariIni = () => { const d = new Date(); tampil = new Date(d.getFullYear(), d.getMonth(), 1); pilih = ymd(d); gambar(true); };
+  window.kpToggle = v => { buka = v; };
+  window.kpToggleAlert = v => { bukaAlert = v; };
+  window.kpDetail = id => { try{ if(typeof openDetailModal==='function') openDetailModal(id); }catch(e){ console.warn(e); } };
+  function selarasPilih(){ const d = new Date(); pilih = (d.getFullYear()===tampil.getFullYear() && d.getMonth()===tampil.getMonth()) ? ymd(d) : ymd(tampil); }
+
+  window.kpMulai = async (id,v) => {
+    const p = (typeof projectsCache!=='undefined' ? projectsCache : []).find(x=>x.id===id); if(!p) return;
+    try{
+      /* disimpan di field khusus kalender agar tidak mengganggu catatan waktu produksi asli */
+      await db.collection('projects').doc(id).update({ kalenderMulai: v ? v : firebase.firestore.FieldValue.delete() });
+      if(v) p.kalenderMulai = v; else delete p.kalenderMulai;
+    }catch(e){ alert('Gagal menyimpan jadwal: '+e.message); }
+    gambar(true);
+  };
+
+  /* Sinkron otomatis: gambar ulang setiap data proyek berubah (realtime), saat tab dibuka kembali, dan saat ganti hari */
+  const asli = window.render;
+  if(typeof asli==='function') window.render = function(){ const r = asli.apply(this, arguments); try{ gambar(); }catch(e){ console.warn(e); } return r; };
+  setInterval(function(){
+    try{
+      const ref = (typeof projectsCache!=='undefined') ? projectsCache : null;
+      if(ref!==lastRef || ymd(new Date())!==lastDay) gambar();
+    }catch(e){}
+  }, 1500);
+  document.addEventListener('visibilitychange', function(){ if(!document.hidden){ try{ gambar(); }catch(e){} } });
+  try{ gambar(true); }catch(e){ console.warn(e); }
+})();
+</script>
+
 </body>
 </html>
 
