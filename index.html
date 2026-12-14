@@ -2446,13 +2446,13 @@ body.tx-track #trackApp{display:block !important;}
     <button class="ls-card ls-card-workflow" onclick="showMode('bisnis')">
       <div class="ls-icon">10</div>
       <h2>Pusat Bisnis</h2>
-      <p>Penawaran + kalkulator HPP, kapasitas &amp; beban kerja, pengingat otomatis, database pelanggan (CRM), funnel marketing, komplain &amp; retur, izin/sakit/cuti lengkap.</p>
+      <p>Kapasitas &amp; beban kerja, pengingat otomatis, database pelanggan (CRM), funnel marketing, komplain &amp; retur, izin/sakit/cuti lengkap.</p>
       <span class="ls-cta">Buka Pusat Bisnis &rarr;</span>
     </button>
     <button class="ls-card ls-card-workflow" onclick="showMode('event')">
       <div class="ls-icon">11</div>
       <h2>Event &amp; HPP</h2>
-      <p>Kalkulator HPP &amp; harga per tier jumlah order, persetujuan harga/diskon/barter/sponsorship dalam batas owner, form intake PIC event (autosave &amp; realtime), serta skoring event, kelas, dan batas investasi. Tanpa lewat WhatsApp.</p>
+      <p>Kalkulator HPP &amp; harga jual end user per tier jumlah order, persetujuan harga/diskon/barter/sponsorship dalam batas owner, form intake PIC event (autosave &amp; realtime), serta skoring event, kelas, dan batas investasi. Tanpa lewat WhatsApp.</p>
       <span class="ls-cta">Buka Event &amp; HPP &rarr;</span>
     </button>
     <button class="ls-card ls-card-sop" onclick="showMode('sop')">
@@ -3621,6 +3621,7 @@ window.addEventListener('resize',scale);
 <input id="tpQ" placeholder="Cari warna / jenis kain…" oninput="tpCatd()" style="margin-top:6px">
 <div id="tpSlots" style="display:flex;gap:6px;margin-top:6px"></div><div class="sw" id="tpSw"></div>
 <div class="hint" id="tpCatInfo"></div>
+<button class="m" onclick="tkiOpen()" style="margin:6px 0">Impor warna &amp; harga (chat / file)</button>
 <details><summary class="hint" style="cursor:pointer">Perbarui katalog</summary>
 <div class="hint">Anugerah: buka <a href="https://www.anugerahfabricstore.co.id/katalog" target="_blank" rel="noopener">katalog Anugerah</a>, blok &amp; salin daftar kain (bisa per halaman), tempel di bawah. Karunia: unggah PDF katalog.</div>
 <label>Impor dari URL Anugerah</label><div style="display:flex;gap:6px"><input id="tpUrl" value="https://www.anugerahfabricstore.co.id/katalog"><button class="m" onclick="tpUrlImp(this)">Impor</button></div><div class="hint" id="tpUrlMsg">Bisa URL katalog utama (semua halaman diambil) atau URL satu jenis kain / kategori.</div><textarea id="tpCatPaste" rows="3" placeholder="Tempel teks katalog Anugerah di sini"></textarea>
@@ -3656,16 +3657,20 @@ const slug=s=>s.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
 const AN1=[{"k":"Combed 16S","w":"PUTIH BLUISH","s":"Ready","u":"https://www.anugerahfabricstore.co.id/katalog/combed/combed-16s/combed-16s-putih-bluish"},{"k":"Combed 16S","w":"PUTIH NATURAL","s":"Ready","u":"https://www.anugerahfabricstore.co.id/katalog/combed/combed-16s/combed-16s-putih-natural"},{"k":"Combed 16S","w":"DONGKER","s":"Ready","u":"https://www.anugerahfabricstore.co.id/katalog/combed/combed-16s/combed-16s-dongker"},{"k":"Combed 16S","w":"HITAM","s":"Ecer saja","u":"https://www.anugerahfabricstore.co.id/katalog/combed/combed-16s/combed-16s-hitam"},{"k":"Combed 16S","w":"JET BLACK","s":"Ready","u":"https://www.anugerahfabricstore.co.id/katalog/combed/combed-16s/combed-16s-jet-black"},{"k":"Combed 20S","w":"PUTIH BLUISH","s":"Ready","u":"https://www.anugerahfabricstore.co.id/katalog/combed/combed-20s/combed-20s-putih-bluish"},{"k":"Combed 20S","w":"PUTIH NATURAL","s":"Ready","u":"https://www.anugerahfabricstore.co.id/katalog/combed/combed-20s/combed-20s-putih-natural"},{"k":"Combed 20S","w":"BIRU BABY","s":"Ready","u":"https://www.anugerahfabricstore.co.id/katalog/combed/combed-20s/combed-20s-biru-baby"},{"k":"Combed 20S","w":"ABU MUDA","s":"Ready","u":"https://www.anugerahfabricstore.co.id/katalog/combed/combed-20s/combed-20s-abu-muda"},{"k":"Combed 20S","w":"BEIGE","s":"Ready","u":"https://www.anugerahfabricstore.co.id/katalog/combed/combed-20s/combed-20s-beige"},{"k":"Combed 20S","w":"KUNING MUDA","s":"Ecer saja","u":"https://www.anugerahfabricstore.co.id/katalog/combed/combed-20s/combed-20s-kuning-muda"},{"k":"Combed 20S","w":"CREAM","s":"Ecer saja","u":"https://www.anugerahfabricstore.co.id/katalog/combed/combed-20s/combed-20s-cream"},{"k":"Combed 20S","w":"ROSE MUDA","s":"Ecer saja","u":"https://www.anugerahfabricstore.co.id/katalog/combed/combed-20s/combed-20s-rose-muda"},{"k":"Combed 20S","w":"HIJAU PUCUK","s":"Ecer saja","u":"https://www.anugerahfabricstore.co.id/katalog/combed/combed-20s/combed-20s-hijau-pucuk"},{"k":"Combed 20S","w":"TURKISH MUDA","s":"Ecer saja","u":"https://www.anugerahfabricstore.co.id/katalog/combed/combed-20s/combed-20s-turkish-muda"},{"k":"Combed 20S","w":"MINT","s":"Kosong","u":"https://www.anugerahfabricstore.co.id/katalog/combed/combed-20s/combed-20s-mint"},{"k":"Combed 20S","w":"TOSCA MUDA","s":"Kosong","u":"https://www.anugerahfabricstore.co.id/katalog/combed/combed-20s/combed-20s-tosca-muda"},{"k":"Combed 20S","w":"DUSTY PINK","s":"Kosong","u":"https://www.anugerahfabricstore.co.id/katalog/combed/combed-20s/combed-20s-dusty-pink"},{"k":"Combed 20S","w":"SALEM","s":"Kosong","u":"https://www.anugerahfabricstore.co.id/katalog/combed/combed-20s/combed-20s-salem"},{"k":"Combed 20S","w":"UNGU MUDA","s":"Kosong","u":"https://www.anugerahfabricstore.co.id/katalog/combed/combed-20s/combed-20s-ungu-muda"},{"k":"Combed 20S","w":"COKLAT SUSU","s":"Ready","u":"https://www.anugerahfabricstore.co.id/katalog/combed/combed-20s/combed-20s-coklat-susu"},{"k":"Combed 20S","w":"HIJAU PUPUS","s":"Ecer saja","u":"https://www.anugerahfabricstore.co.id/katalog/combed/combed-20s/combed-20s-hijau-pupus"},{"k":"Combed 20S","w":"KENARI TUA","s":"Ecer saja","u":"https://www.anugerahfabricstore.co.id/katalog/combed/combed-20s/combed-20s-kenari-tua"},{"k":"Combed 20S","w":"KENARI","s":"Ecer saja","u":"https://www.anugerahfabricstore.co.id/katalog/combed/combed-20s/combed-20s-kenari"},{"k":"Combed 20S","w":"ALMOND BROWN","s":"Kosong","u":"https://www.anugerahfabricstore.co.id/katalog/combed/combed-20s/combed-20s-almond-brown"},{"k":"Combed 20S","w":"BIRU MUDA","s":"Kosong","u":"https://www.anugerahfabricstore.co.id/katalog/combed/combed-20s/combed-20s-biru-muda"},{"k":"Combed 20S","w":"BLUISH RED","s":"Kosong","u":"https://www.anugerahfabricstore.co.id/katalog/combed/combed-20s/combed-20s-bluish-red"},{"k":"Combed 20S","w":"LAVENDER","s":"Kosong","u":"https://www.anugerahfabricstore.co.id/katalog/combed/combed-20s/combed-20s-lavender"},{"k":"Combed 20S","w":"SAGE GREEN","s":"Kosong","u":"https://www.anugerahfabricstore.co.id/katalog/combed/combed-20s/combed-20s-sage-green"},{"k":"Combed 20S","w":"DUSTY BLUE","s":"Kosong","u":"https://www.anugerahfabricstore.co.id/katalog/combed/combed-20s/combed-20s-dusty-blue"},{"k":"Combed 20S","w":"MINERAL GREEN","s":"Kosong","u":"https://www.anugerahfabricstore.co.id/katalog/combed/combed-20s/combed-20s-mineral-green"},{"k":"Combed 20S","w":"VINTAGE VIOLET","s":"Kosong","u":"https://www.anugerahfabricstore.co.id/katalog/combed/combed-20s/combed-20s-vintage-violet"},{"k":"Combed 20S","w":"MUSTARD","s":"Kosong","u":"https://www.anugerahfabricstore.co.id/katalog/combed/combed-20s/combed-20s-mustard"},{"k":"Combed 20S","w":"FUNKY GREEN","s":"Kosong","u":"https://www.anugerahfabricstore.co.id/katalog/combed/combed-20s/combed-20s-funky-green"},{"k":"Combed 20S","w":"ELECTRIC LIME","s":"Kosong","u":"https://www.anugerahfabricstore.co.id/katalog/combed/combed-20s/combed-20s-electric-lime"},{"k":"Combed 20S","w":"MERAH CABE","s":"Ready","u":"https://www.anugerahfabricstore.co.id/katalog/combed/combed-20s/combed-20s-merah-cabe"},{"k":"Combed 20S","w":"ROSE SEDANG","s":"Ready","u":"https://www.anugerahfabricstore.co.id/katalog/combed/combed-20s/combed-20s-rose-sedang"},{"k":"Combed 20S","w":"DENIM BLUE","s":"Ready","u":"https://www.anugerahfabricstore.co.id/katalog/combed/combed-20s/combed-20s-denim-blue"},{"k":"Combed 20S","w":"MERAH HATI","s":"Ready","u":"https://www.anugerahfabricstore.co.id/katalog/combed/combed-20s/combed-20s-merah-hati"},{"k":"Combed 20S","w":"TURKISH SEDANG","s":"Ready","u":"https://www.anugerahfabricstore.co.id/katalog/combed/combed-20s/combed-20s-turkish-sedang"},{"k":"Combed 20S","w":"BIRU NAVY","s":"Ready","u":"https://www.anugerahfabricstore.co.id/katalog/combed/combed-20s/combed-20s-biru-navy"},{"k":"Combed 20S","w":"BIRU DONGKER","s":"Ready","u":"https://www.anugerahfabricstore.co.id/katalog/combed/combed-20s/combed-20s-biru-dongker"},{"k":"Combed 20S","w":"TOSCA TUA","s":"Ready","u":"https://www.anugerahfabricstore.co.id/katalog/combed/combed-20s/combed-20s-tosca-tua"},{"k":"Combed 20S","w":"ORANGE BATA","s":"Ready","u":"https://www.anugerahfabricstore.co.id/katalog/combed/combed-20s/combed-20s-orange-bata"},{"k":"Combed 20S","w":"ABU TUA","s":"Ready","u":"https://www.anugerahfabricstore.co.id/katalog/combed/combed-20s/combed-20s-abu-tua"},{"k":"Combed 20S","w":"TURKISH TUA","s":"Ready","u":"https://www.anugerahfabricstore.co.id/katalog/combed/combed-20s/combed-20s-turkish-tua"},{"k":"Combed 20S","w":"MAGENTA","s":"Ready","u":"https://www.anugerahfabricstore.co.id/katalog/combed/combed-20s/combed-20s-magenta"},{"k":"Combed 20S","w":"HIJAU TUA","s":"Ecer saja","u":"https://www.anugerahfabricstore.co.id/katalog/combed/combed-20s/combed-20s-hijau-tua"},{"k":"Combed 20S","w":"ABU SEDANG","s":"Ecer saja","u":"https://www.anugerahfabricstore.co.id/katalog/combed/combed-20s/combed-20s-abu-sedang"},{"k":"Combed 20S","w":"HIJAU BOTOL","s":"Menipis","u":"https://www.anugerahfabricstore.co.id/katalog/combed/combed-20s/combed-20s-hijau-botol"},{"k":"Combed 20S","w":"KUNING KUNYIT","s":"Ecer saja","u":"https://www.anugerahfabricstore.co.id/katalog/combed/combed-20s/combed-20s-kuning-kunyit"},{"k":"Combed 20S","w":"KUNING BUSUK","s":"Ecer saja","u":"https://www.anugerahfabricstore.co.id/katalog/combed/combed-20s/combed-20s-kuning-busuk"},{"k":"Combed 20S","w":"COKLAT KOPI","s":"Ecer saja","u":"https://www.anugerahfabricstore.co.id/katalog/combed/combed-20s/combed-20s-coklat-kopi"},{"k":"Combed 20S","w":"MERAH BATA","s":"Ecer saja","u":"https://www.anugerahfabricstore.co.id/katalog/combed/combed-20s/combed-20s-merah-bata"},{"k":"Combed 20S","w":"MAROON","s":"Menipis","u":"https://www.anugerahfabricstore.co.id/katalog/combed/combed-20s/combed-20s-maroon"},{"k":"Combed 20S","w":"ORANGE","s":"Ecer saja","u":"https://www.anugerahfabricstore.co.id/katalog/combed/combed-20s/combed-20s-orange"},{"k":"Combed 20S","w":"HIJAU TNI","s":"Ecer saja","u":"https://www.anugerahfabricstore.co.id/katalog/combed/combed-20s/combed-20s-hijau-tni"},{"k":"Combed 20S","w":"HIJAU FUJI","s":"Ecer saja","u":"https://www.anugerahfabricstore.co.id/katalog/combed/combed-20s/combed-20s-hijau-fuji"},{"k":"Combed 20S","w":"HITAM","s":"Ecer saja","u":"https://www.anugerahfabricstore.co.id/katalog/combed/combed-20s/combed-20s-super-black"},{"k":"Combed 20S","w":"BIRU SEDANG TUA","s":"Ecer saja","u":"https://www.anugerahfabricstore.co.id/katalog/combed/combed-20s/combed-20s-biru-sedang-tua"},{"k":"Combed 20S","w":"MERAH TOMAT","s":"Ecer saja","u":"https://www.anugerahfabricstore.co.id/katalog/combed/combed-20s/combed-20s-merah-tomat"},{"k":"Combed 20S","w":"FERRARI","s":"Kosong","u":"https://www.anugerahfabricstore.co.id/katalog/combed/combed-20s/combed-20s-ferrari"},{"k":"Combed 20S","w":"TERRACOTTA","s":"Kosong","u":"https://www.anugerahfabricstore.co.id/katalog/combed/combed-20s/combed-20s-terracotta"},{"k":"Combed 20S","w":"DJIESAMSU","s":"Kosong","u":"https://www.anugerahfabricstore.co.id/katalog/combed/combed-20s/combed-20s-djisamsoe"},{"k":"Combed 20S","w":"HIJAU ARMY","s":"Kosong","u":"https://www.anugerahfabricstore.co.id/katalog/combed/combed-20s/combed-20s-hijau-army"},{"k":"Combed 20S","w":"PEACOCK","s":"Kosong","u":"https://www.anugerahfabricstore.co.id/katalog/combed/combed-20s/combed-20s-peacock"},{"k":"Combed 20S","w":"TOSCA SEDANG","s":"Kosong","u":"https://www.anugerahfabricstore.co.id/katalog/combed/combed-20s/combed-20s-tosca-sedang"},{"k":"Combed 20S","w":"BIRU BENHUR","s":"Ready","u":"https://www.anugerahfabricstore.co.id/katalog/combed/combed-20s/combed-20s-biru-benhur"},{"k":"Combed 20S","w":"HITAM BALI","s":"Menipis","u":"https://www.anugerahfabricstore.co.id/katalog/combed/combed-20s/combed-20s-hitam-bali"},{"k":"Combed 20S","w":"UNGU TUA","s":"Ecer saja","u":"https://www.anugerahfabricstore.co.id/katalog/combed/combed-20s/combed-20s-ungu-tua"},{"k":"Combed 20S","w":"JET BLACK","s":"Menipis","u":"https://www.anugerahfabricstore.co.id/katalog/combed/combed-20s/combed-20s-jet-black"},{"k":"Combed 20S","w":"UNGU TERONG","s":"Kosong","u":"https://www.anugerahfabricstore.co.id/katalog/combed/combed-20s/combed-20s-ungu-terong"},{"k":"Combed 20S","w":"MISTY MUDA","s":"Ecer saja","u":"https://www.anugerahfabricstore.co.id/katalog/combed/combed-20s/combed-20s-misty-muda"},{"k":"Combed 20S","w":"MISTY PUTIH","s":"Ecer saja","u":"https://www.anugerahfabricstore.co.id/katalog/combed/combed-20s/combed-20s-misty-putih"},{"k":"Combed 20S","w":"MISTY SEDANG","s":"Menipis","u":"https://www.anugerahfabricstore.co.id/katalog/combed/combed-20s/combed-20s-misty-sedang"},{"k":"Combed 20S","w":"MISTY TUA","s":"Ecer saja","u":"https://www.anugerahfabricstore.co.id/katalog/combed/combed-20s/combed-20s-misty-tua"},{"k":"Combed 24S","w":"PUTIH BLUISH","s":"Ready","u":"https://www.anugerahfabricstore.co.id/katalog/combed/combed-24s/combed-24s-putih-bluish"},{"k":"Combed 24S","w":"PUTIH NATURAL","s":"Ready","u":"https://www.anugerahfabricstore.co.id/katalog/combed/combed-24s/combed-24s-putih-natural"},{"k":"Combed 24S","w":"PUTIH TULANG","s":"Ecer saja","u":"https://www.anugerahfabricstore.co.id/katalog/combed/combed-24s/combed-24s-putih-tulang"},{"k":"Combed 24S","w":"CREAM","s":"Ready","u":"https://www.anugerahfabricstore.co.id/katalog/combed/combed-24s/combed-24s-cream"},{"k":"Combed 24S","w":"ABU MUDA","s":"Ready","u":"https://www.anugerahfabricstore.co.id/katalog/combed/combed-24s/combed-24s-abu-muda"},{"k":"Combed 24S","w":"KUNING MUDA","s":"Ready","u":"https://www.anugerahfabricstore.co.id/katalog/combed/combed-24s/combed-24s-kuning-muda"},{"k":"Combed 24S","w":"HIJAU PUCUK","s":"Ready","u":"https://www.anugerahfabricstore.co.id/katalog/combed/combed-24s/combed-24s-hijau-pucuk"},{"k":"Combed 24S","w":"TOSCA MUDA","s":"Ready","u":"https://www.anugerahfabricstore.co.id/katalog/combed/combed-24s/combed-24s-tosca-muda"},{"k":"Combed 24S","w":"SALEM","s":"Ready","u":"https://www.anugerahfabricstore.co.id/katalog/combed/combed-24s/combed-24s-salem"},{"k":"Combed 24S","w":"TURKISH MUDA","s":"Ready","u":"https://www.anugerahfabricstore.co.id/katalog/combed/combed-24s/combed-24s-turkish-muda"},{"k":"Combed 24S","w":"BEIGE","s":"Ready","u":"https://www.anugerahfabricstore.co.id/katalog/combed/combed-24s/combed-24s-beige"},{"k":"Combed 24S","w":"ROSE MUDA","s":"Menipis","u":"https://www.anugerahfabricstore.co.id/katalog/combed/combed-24s/combed-24s-rose-muda"},{"k":"Combed 24S","w":"MINT","s":"Menipis","u":"https://www.anugerahfabricstore.co.id/katalog/combed/combed-24s/combed-24s-mint"},{"k":"Combed 24S","w":"BIRU BABY","s":"Menipis","u":"https://www.anugerahfabricstore.co.id/katalog/combed/combed-24s/combed-24s-biru-baby"},{"k":"Combed 24S","w":"DUSTY PINK","s":"Menipis","u":"https://www.anugerahfabricstore.co.id/katalog/combed/combed-24s/combed-24s-dusty-pink"},{"k":"Combed 24S","w":"UNGU MUDA","s":"Menipis","u":"https://www.anugerahfabricstore.co.id/katalog/combed/combed-24s/combed-24s-ungu-muda"},{"k":"Combed 24S","w":"BLUISH RED","s":"Ready","u":"https://www.anugerahfabricstore.co.id/katalog/combed/combed-24s/combed-24s-bluish-red"},{"k":"Combed 24S","w":"LAVENDER","s":"Ready","u":"https://www.anugerahfabricstore.co.id/katalog/combed/combed-24s/combed-24s-lavender"},{"k":"Combed 24S","w":"KENARI TUA","s":"Ready","u":"https://www.anugerahfabricstore.co.id/katalog/combed/combed-24s/combed-24s-kenari-tua"},{"k":"Combed 24S","w":"ALMOND BROWN","s":"Ready","u":"https://www.anugerahfabricstore.co.id/katalog/combed/combed-24s/combed-24s-almond-brown"},{"k":"Combed 24S","w":"COKLAT SUSU","s":"Ready","u":"https://www.anugerahfabricstore.co.id/katalog/combed/combed-24s/combed-24s-coklat-susu"},{"k":"Combed 24S","w":"SAGE GREEN","s":"Ready","u":"https://www.anugerahfabricstore.co.id/katalog/combed/combed-24s/combed-24s-sage-green"},{"k":"Combed 24S","w":"DUSTY BLUE","s":"Ready","u":"https://www.anugerahfabricstore.co.id/katalog/combed/combed-24s/combed-24s-dusty-blue"},{"k":"Combed 24S","w":"MINERAL GREEN","s":"Ready","u":"https://www.anugerahfabricstore.co.id/katalog/combed/combed-24s/combed-24s-mineral-green"},{"k":"Combed 24S","w":"SALMON RED","s":"Ready","u":"https://www.anugerahfabricstore.co.id/katalog/combed/combed-24s/combed-24s-salmon-red"},{"k":"Combed 24S","w":"FUNKY GREEN","s":"Ready","u":"https://www.anugerahfabricstore.co.id/katalog/combed/combed-24s/combed-24s-funky-green"},{"k":"Combed 24S","w":"KENARI","s":"Ready","u":"https://www.anugerahfabricstore.co.id/katalog/combed/combed-24s/combed-24s-kenari"},{"k":"Combed 24S","w":"BIRU MUDA","s":"Menipis","u":"https://www.anugerahfabricstore.co.id/katalog/combed/combed-24s/combed-24s-biru-muda"},{"k":"Combed 24S","w":"HIJAU PUPUS","s":"Menipis","u":"https://www.anugerahfabricstore.co.id/katalog/combed/combed-24s/combed-24s-hijau-pupus"},{"k":"Combed 24S","w":"VINTAGE VIOLET","s":"Menipis","u":"https://www.anugerahfabricstore.co.id/katalog/combed/combed-24s/combed-24s-vintage-violet"},{"k":"Combed 24S","w":"MUSTARD","s":"Menipis","u":"https://www.anugerahfabricstore.co.id/katalog/combed/combed-24s/combed-24s-mustard"},{"k":"Combed 24S","w":"ELECTRIC LIME","s":"Menipis","u":"https://www.anugerahfabricstore.co.id/katalog/combed/combed-24s/combed-24s-electric-lime"},{"k":"Combed 24S","w":"SUN FLOWER","s":"Ecer saja","u":"https://www.anugerahfabricstore.co.id/katalog/combed/combed-24s/combed-24s-sun-flower"},{"k":"Combed 24S","w":"TERRACOTTA","s":"Ready","u":"https://www.anugerahfabricstore.co.id/katalog/combed/combed-24s/combed-24s-terracotta"},{"k":"Combed 24S","w":"ABU SEDANG","s":"Ready","u":"https://www.anugerahfabricstore.co.id/katalog/combed/combed-24s/combed-24s-abu-sedang"},{"k":"Combed 24S","w":"KUNING BUSUK","s":"Ready","u":"https://www.anugerahfabricstore.co.id/katalog/combed/combed-24s/combed-24s-kuning-busuk"},{"k":"Combed 24S","w":"MERAH CABE","s":"Ready","u":"https://www.anugerahfabricstore.co.id/katalog/combed/combed-24s/combed-24s-merah-cabe"},{"k":"Combed 24S","w":"FERRARI","s":"Ready","u":"https://www.anugerahfabricstore.co.id/katalog/combed/combed-24s/combed-24s-ferrari"},{"k":"Combed 24S","w":"HIJAU ARMY","s":"Ready","u":"https://www.anugerahfabricstore.co.id/katalog/combed/combed-24s/combed-24s-hijau-army"},{"k":"Combed 24S","w":"MERAH HATI","s":"Ready","u":"https://www.anugerahfabricstore.co.id/katalog/combed/combed-24s/combed-24s-merah-hati"},{"k":"Combed 24S","w":"MAROON","s":"Ready","u":"https://www.anugerahfabricstore.co.id/katalog/combed/combed-24s/combed-24s-maroon"},{"k":"Combed 24S","w":"BIRU NAVY","s":"Ready","u":"https://www.anugerahfabricstore.co.id/katalog/combed/combed-24s/combed-24s-biru-navy"},{"k":"Combed 24S","w":"BIRU DONGKER","s":"Ready","u":"https://www.anugerahfabricstore.co.id/katalog/combed/combed-24s/combed-24s-biru-dongker"},{"k":"Combed 24S","w":"TOSCA TUA","s":"Ready","u":"https://www.anugerahfabricstore.co.id/katalog/combed/combed-24s/combed-24s-tosca-tua"},{"k":"Combed 24S","w":"TOSCA SEDANG","s":"Ready","u":"https://www.anugerahfabricstore.co.id/katalog/combed/combed-24s/combed-24s-tosca-sedang"},{"k":"Combed 24S","w":"ORANGE BATA","s":"Ready","u":"https://www.anugerahfabricstore.co.id/katalog/combed/combed-24s/combed-24s-orange-bata"},{"k":"Combed 24S","w":"ORANGE","s":"Ready","u":"https://www.anugerahfabricstore.co.id/katalog/combed/combed-24s/combed-24s-orange"},{"k":"Combed 24S","w":"ABU TUA","s":"Ready","u":"https://www.anugerahfabricstore.co.id/katalog/combed/combed-24s/combed-24s-abu-tua"},{"k":"Combed 24S","w":"TURKISH TUA","s":"Ready","u":"https://www.anugerahfabricstore.co.id/katalog/combed/combed-24s/combed-24s-turkish-tua"},{"k":"Combed 24S","w":"JET BLACK EVO","s":"Ready","u":"https://www.anugerahfabricstore.co.id/katalog/combed/combed-24s/combed-24s-jet-black-evo"},{"k":"Combed 24S","w":"PEACOCK","s":"Menipis","u":"https://www.anugerahfabricstore.co.id/katalog/combed/combed-24s/combed-24s-peacock"},{"k":"Combed 24S","w":"DJIESAMSU","s":"Menipis","u":"https://www.anugerahfabricstore.co.id/katalog/combed/combed-24s/combed-24s-djisamsoe"},{"k":"Combed 24S","w":"HIJAU BOTOL","s":"Menipis","u":"https://www.anugerahfabricstore.co.id/katalog/combed/combed-24s/combed-24s-hijau-botol"},{"k":"Combed 24S","w":"ROSE SEDANG","s":"Menipis","u":"https://www.anugerahfabricstore.co.id/katalog/combed/combed-24s/combed-24s-rose-sedang"},{"k":"Combed 24S","w":"KUNING KUNYIT","s":"Menipis","u":"https://www.anugerahfabricstore.co.id/katalog/combed/combed-24s/combed-24s-kuning-kunyit"},{"k":"Combed 24S","w":"COKLAT KOPI","s":"Menipis","u":"https://www.anugerahfabricstore.co.id/katalog/combed/combed-24s/combed-24s-coklat-kopi"},{"k":"Combed 24S","w":"MERAH BATA","s":"Menipis","u":"https://www.anugerahfabricstore.co.id/katalog/combed/combed-24s/combed-24s-merah-bata"},{"k":"Combed 24S","w":"DENIM BLUE","s":"Menipis","u":"https://www.anugerahfabricstore.co.id/katalog/combed/combed-24s/combed-24s-denim-blue"},{"k":"Combed 24S","w":"TURKISH SEDANG","s":"Menipis","u":"https://www.anugerahfabricstore.co.id/katalog/combed/combed-24s/combed-24s-turkish-sedang"},{"k":"Combed 24S","w":"HIJAU TUA","s":"Ecer saja","u":"https://www.anugerahfabricstore.co.id/katalog/combed/combed-24s/combed-24s-hijau-tua"},{"k":"Combed 24S","w":"BIRU TUA","s":"Menipis","u":"https://www.anugerahfabricstore.co.id/katalog/combed/combed-24s/combed-24s-biru-tua"},{"k":"Combed 24S","w":"HIJAU TNI","s":"Ecer saja","u":"https://www.anugerahfabricstore.co.id/katalog/combed/combed-24s/combed-24s-hijau-tni"},{"k":"Combed 24S","w":"BURGUNDY","s":"Menipis","u":"https://www.anugerahfabricstore.co.id/katalog/combed/combed-24s/combed-24s-burgundy"},{"k":"Combed 24S","w":"HIJAU FUJI","s":"Menipis","u":"https://www.anugerahfabricstore.co.id/katalog/combed/combed-24s/combed-24s-hijau-fuji"},{"k":"Combed 24S","w":"MAGENTA","s":"Menipis","u":"https://www.anugerahfabricstore.co.id/katalog/combed/combed-24s/combed-24s-magenta"},{"k":"Combed 24S","w":"HITAM","s":"Ecer saja","u":"https://www.anugerahfabricstore.co.id/katalog/combed/combed-24s/combed-24s-super-black"},{"k":"Combed 24S","w":"HITAM BALI","s":"Ready","u":"https://www.anugerahfabricstore.co.id/katalog/combed/combed-24s/combed-24s-hitam-bali"},{"k":"Combed 24S","w":"JET BLACK","s":"Ready","u":"https://www.anugerahfabricstore.co.id/katalog/combed/combed-24s/combed-24s-jet-black"},{"k":"Combed 24S","w":"BIRU BENHUR","s":"Ready","u":"https://www.anugerahfabricstore.co.id/katalog/combed/combed-24s/combed-24s-biru-benhur"},{"k":"Combed 24S","w":"UNGU TERONG","s":"Menipis","u":"https://www.anugerahfabricstore.co.id/katalog/combed/combed-24s/combed-24s-ungu-terong"},{"k":"Combed 24S","w":"UNGU TUA","s":"Menipis","u":"https://www.anugerahfabricstore.co.id/katalog/combed/combed-24s/combed-24s-ungu-tua"},{"k":"Combed 24S","w":"ANTIBACTERIAL","s":"Menipis","u":"https://www.anugerahfabricstore.co.id/katalog/combed/combed-24s/combed-24s-antibacterial"},{"k":"Combed 24S","w":"MISTY MUDA","s":"Ready","u":"https://www.anugerahfabricstore.co.id/katalog/combed/combed-24s/combed-24s-misty-muda"},{"k":"Combed 24S","w":"MISTY PUTIH","s":"Menipis","u":"https://www.anugerahfabricstore.co.id/katalog/combed/combed-24s/combed-24s-misty-putih"},{"k":"Combed 24S","w":"MISTY SEDANG","s":"Ecer saja","u":"https://www.anugerahfabricstore.co.id/katalog/combed/combed-24s/combed-24s-misty-sedang"},{"k":"Combed 24S","w":"MISTY TUA","s":"Menipis","u":"https://www.anugerahfabricstore.co.id/katalog/combed/combed-24s/combed-24s-misty-tua"},{"k":"Combed 30S","w":"PUTIH BLUISH","s":"Ready","u":"https://www.anugerahfabricstore.co.id/katalog/combed/combed-30s/combed-30s-putih-bluish"},{"k":"Combed 30S","w":"PUTIH NATURAL","s":"Ready","u":"https://www.anugerahfabricstore.co.id/katalog/combed/combed-30s/combed-30s-putih-natural"},{"k":"Combed 30S","w":"PUTIH TULANG","s":"Menipis","u":"https://www.anugerahfabricstore.co.id/katalog/combed/combed-30s/combed-30s-putih-tulang"},{"k":"Combed 30S","w":"KUNING MUDA","s":"Ready","u":"https://www.anugerahfabricstore.co.id/katalog/combed/combed-30s/combed-30s-kuning-muda"},{"k":"Combed 30S","w":"BIRU BABY","s":"Ready","u":"https://www.anugerahfabricstore.co.id/katalog/combed/combed-30s/combed-30s-biru-baby"},{"k":"Combed 30S","w":"ROSE MUDA","s":"Ready","u":"https://www.anugerahfabricstore.co.id/katalog/combed/combed-30s/combed-30s-rose-muda"},{"k":"Combed 30S","w":"HIJAU PUCUK","s":"Ready","u":"https://www.anugerahfabricstore.co.id/katalog/combed/combed-30s/combed-30s-hijau-pucuk"},{"k":"Combed 30S","w":"ABU MUDA","s":"Ready","u":"https://www.anugerahfabricstore.co.id/katalog/combed/combed-30s/combed-30s-abu-muda"},{"k":"Combed 30S","w":"TOSCA MUDA","s":"Ready","u":"https://www.anugerahfabricstore.co.id/katalog/combed/combed-30s/combed-30s-tosca-muda"},{"k":"Combed 30S","w":"BEIGE","s":"Ready","u":"https://www.anugerahfabricstore.co.id/katalog/combed/combed-30s/combed-30s-beige"},{"k":"Combed 30S","w":"UNGU MUDA","s":"Ready","u":"https://www.anugerahfabricstore.co.id/katalog/combed/combed-30s/combed-30s-ungu-muda"},{"k":"Combed 30S","w":"MINT","s":"Menipis","u":"https://www.anugerahfabricstore.co.id/katalog/combed/combed-30s/combed-30s-mint"},{"k":"Combed 30S","w":"CREAM","s":"Menipis","u":"https://www.anugerahfabricstore.co.id/katalog/combed/combed-30s/combed-30s-cream"},{"k":"Combed 30S","w":"DUSTY PINK","s":"Ecer saja","u":"https://www.anugerahfabricstore.co.id/katalog/combed/combed-30s/combed-30s-dusty-pink"},{"k":"Combed 30S","w":"SALEM","s":"Menipis","u":"https://www.anugerahfabricstore.co.id/katalog/combed/combed-30s/combed-30s-salem"},{"k":"Combed 30S","w":"TURKISH MUDA","s":"Menipis","u":"https://www.anugerahfabricstore.co.id/katalog/combed/combed-30s/combed-30s-turkish-muda"},{"k":"Combed 30S","w":"KENARI TUA","s":"Ready","u":"https://www.anugerahfabricstore.co.id/katalog/combed/combed-30s/combed-30s-kenari-tua"},{"k":"Combed 30S","w":"BIRU MUDA","s":"Ready","u":"https://www.anugerahfabricstore.co.id/katalog/combed/combed-30s/combed-30s-biru-muda"},{"k":"Combed 30S","w":"BLUISH RED","s":"Ready","u":"https://www.anugerahfabricstore.co.id/katalog/combed/combed-30s/combed-30s-bluish-red"},{"k":"Combed 30S","w":"ALMOND BROWN","s":"Ready","u":"https://www.anugerahfabricstore.co.id/katalog/combed/combed-30s/combed-30s-almond-brown"},{"k":"Combed 30S","w":"LAVENDER","s":"Ready","u":"https://www.anugerahfabricstore.co.id/katalog/combed/combed-30s/combed-30s-lavender"},{"k":"Combed 30S","w":"HIJAU PUPUS","s":"Ready","u":"https://www.anugerahfabricstore.co.id/katalog/combed/combed-30s/combed-30s-hijau-pupus"},{"k":"Combed 30S","w":"SAGE GREEN","s":"Ready","u":"https://www.anugerahfabricstore.co.id/katalog/combed/combed-30s/combed-30s-sage-green"},{"k":"Combed 30S","w":"MINERAL GREEN","s":"Ready","u":"https://www.anugerahfabricstore.co.id/katalog/combed/combed-30s/combed-30s-mineral-green"},{"k":"Combed 30S","w":"VINTAGE VIOLET","s":"Ready","u":"https://www.anugerahfabricstore.co.id/katalog/combed/combed-30s/combed-30s-vintage-violet"},{"k":"Combed 30S","w":"MUSTARD","s":"Ready","u":"https://www.anugerahfabricstore.co.id/katalog/combed/combed-30s/combed-30s-mustard"},{"k":"Combed 30S","w":"FUNKY GREEN","s":"Ready","u":"https://www.anugerahfabricstore.co.id/katalog/combed/combed-30s/combed-30s-funky-green"},{"k":"Combed 30S","w":"ELECTRIC LIME","s":"Ready","u":"https://www.anugerahfabricstore.co.id/katalog/combed/combed-30s/combed-30s-electric-lime"},{"k":"Combed 30S","w":"KENARI","s":"Ready","u":"https://www.anugerahfabricstore.co.id/katalog/combed/combed-30s/combed-30s-kenari"},{"k":"Combed 30S","w":"COKLAT SUSU","s":"Menipis","u":"https://www.anugerahfabricstore.co.id/katalog/combed/combed-30s/combed-30s-coklat-susu"},{"k":"Combed 30S","w":"DUSTY BLUE","s":"Menipis","u":"https://www.anugerahfabricstore.co.id/katalog/combed/combed-30s/combed-30s-dusty-blue"},{"k":"Combed 30S","w":"SALMON RED","s":"Kosong","u":"https://www.anugerahfabricstore.co.id/katalog/combed/combed-30s/combed-30s-salmon-red"},{"k":"Combed 30S","w":"KUNING BUSUK","s":"Ready","u":"https://www.anugerahfabricstore.co.id/katalog/combed/combed-30s/combed-30s-kuning-busuk"},{"k":"Combed 30S","w":"COKLAT KOPI","s":"Ready","u":"https://www.anugerahfabricstore.co.id/katalog/combed/combed-30s/combed-30s-coklat-kopi"},{"k":"Combed 30S","w":"MERAH BATA","s":"Ready","u":"https://www.anugerahfabricstore.co.id/katalog/combed/combed-30s/combed-30s-merah-bata"},{"k":"Combed 30S","w":"ABU SEDANG","s":"Ready","u":"https://www.anugerahfabricstore.co.id/katalog/combed/combed-30s/combed-30s-abu-sedang"},{"k":"Combed 30S","w":"MAROON","s":"Ready","u":"https://www.anugerahfabricstore.co.id/katalog/combed/combed-30s/combed-30s-maroon"},{"k":"Combed 30S","w":"BIRU NAVY","s":"Ready","u":"https://www.anugerahfabricstore.co.id/katalog/combed/combed-30s/combed-30s-biru-navy"},{"k":"Combed 30S","w":"BIRU DONGKER","s":"Ready","u":"https://www.anugerahfabricstore.co.id/katalog/combed/combed-30s/combed-30s-biru-dongker"},{"k":"Combed 30S","w":"ROSE SEDANG","s":"Ready","u":"https://www.anugerahfabricstore.co.id/katalog/combed/combed-30s/combed-30s-rose-sedang"},{"k":"Combed 30S","w":"TOSCA TUA","s":"Ready","u":"https://www.anugerahfabricstore.co.id/katalog/combed/combed-30s/combed-30s-tosca-tua"},{"k":"Combed 30S","w":"MERAH CABE","s":"Ready","u":"https://www.anugerahfabricstore.co.id/katalog/combed/combed-30s/combed-30s-merah-cabe"},{"k":"Combed 30S","w":"TERRACOTTA","s":"Ready","u":"https://www.anugerahfabricstore.co.id/katalog/combed/combed-30s/combed-30s-terracotta"},{"k":"Combed 30S","w":"HIJAU ARMY","s":"Ready","u":"https://www.anugerahfabricstore.co.id/katalog/combed/combed-30s/combed-30s-hijau-army"},{"k":"Combed 30S","w":"PEACOCK","s":"Ready","u":"https://www.anugerahfabricstore.co.id/katalog/combed/combed-30s/combed-30s-peacock"},{"k":"Combed 30S","w":"DENIM BLUE","s":"Ready","u":"https://www.anugerahfabricstore.co.id/katalog/combed/combed-30s/combed-30s-denim-blue"},{"k":"Combed 30S","w":"HIJAU TUA","s":"Ready","u":"https://www.anugerahfabricstore.co.id/katalog/combed/combed-30s/combed-30s-hijau-tua"},{"k":"Combed 30S","w":"ORANGE BATA","s":"Ready","u":"https://www.anugerahfabricstore.co.id/katalog/combed/combed-30s/combed-30s-orange-bata"},{"k":"Combed 30S","w":"ORANGE","s":"Ready","u":"https://www.anugerahfabricstore.co.id/katalog/combed/combed-30s/combed-30s-orange"},{"k":"Combed 30S","w":"ABU TUA","s":"Ready","u":"https://www.anugerahfabricstore.co.id/katalog/combed/combed-30s/combed-30s-abu-tua"},{"k":"Combed 30S","w":"BIRU TUA","s":"Ready","u":"https://www.anugerahfabricstore.co.id/katalog/combed/combed-30s/combed-30s-biru-tua"},{"k":"Combed 30S","w":"TURKISH TUA","s":"Ready","u":"https://www.anugerahfabricstore.co.id/katalog/combed/combed-30s/combed-30s-turkish-tua"},{"k":"Combed 30S","w":"HIJAU FUJI","s":"Ready","u":"https://www.anugerahfabricstore.co.id/katalog/combed/combed-30s/combed-30s-hijau-fuji"},{"k":"Combed 30S","w":"JET BLACK EVO","s":"Ready","u":"https://www.anugerahfabricstore.co.id/katalog/combed/combed-30s/combed-30s-jet-black-evo"},{"k":"Combed 30S","w":"MAGENTA","s":"Ready","u":"https://www.anugerahfabricstore.co.id/katalog/combed/combed-30s/combed-30s-magenta"},{"k":"Combed 30S","w":"HITAM","s":"Ready","u":"https://www.anugerahfabricstore.co.id/katalog/combed/combed-30s/combed-30s-super-black"},{"k":"Combed 30S","w":"KUNING KUNYIT","s":"Menipis","u":"https://www.anugerahfabricstore.co.id/katalog/combed/combed-30s/combed-30s-kuning-kunyit"},{"k":"Combed 30S","w":"DJIESAMSU","s":"Menipis","u":"https://www.anugerahfabricstore.co.id/katalog/combed/combed-30s/combed-30s-djisamsoe"},{"k":"Combed 30S","w":"MERAH HATI","s":"Ecer saja","u":"https://www.anugerahfabricstore.co.id/katalog/combed/combed-30s/combed-30s-merah-hati"},{"k":"Combed 30S","w":"TURKISH SEDANG","s":"Ecer saja","u":"https://www.anugerahfabricstore.co.id/katalog/combed/combed-30s/combed-30s-turkish-sedang"},{"k":"Combed 30S","w":"FERRARI","s":"Ecer saja","u":"https://www.anugerahfabricstore.co.id/katalog/combed/combed-30s/combed-30s-ferrari"},{"k":"Combed 30S","w":"HIJAU BOTOL","s":"Menipis","u":"https://www.anugerahfabricstore.co.id/katalog/combed/combed-30s/combed-30s-hijau-botol"},{"k":"Combed 30S","w":"TOSCA SEDANG","s":"Menipis","u":"https://www.anugerahfabricstore.co.id/katalog/combed/combed-30s/combed-30s-tosca-sedang"},{"k":"Combed 30S","w":"HIJAU TNI","s":"Menipis","u":"https://www.anugerahfabricstore.co.id/katalog/combed/combed-30s/combed-30s-hijau-tni"},{"k":"Combed 30S","w":"BURGUNDY","s":"Menipis","u":"https://www.anugerahfabricstore.co.id/katalog/combed/combed-30s/combed-30s-burgundy"},{"k":"Combed 30S","w":"SAMPOERNA","s":"Menipis","u":"https://www.anugerahfabricstore.co.id/katalog/combed/combed-30s/combed-30s-sampoerna"},{"k":"Combed 30S","w":"HITAM BALI","s":"Ready","u":"https://www.anugerahfabricstore.co.id/katalog/combed/combed-30s/combed-30s-hitam-bali"},{"k":"Combed 30S","w":"UNGU TUA","s":"Ready","u":"https://www.anugerahfabricstore.co.id/katalog/combed/combed-30s/combed-30s-ungu-tua"},{"k":"Combed 30S","w":"JET BLACK","s":"Ready","u":"https://www.anugerahfabricstore.co.id/katalog/combed/combed-30s/combed-30s-jet-black"},{"k":"Combed 30S","w":"UNGU TERONG","s":"Ready","u":"https://www.anugerahfabricstore.co.id/katalog/combed/combed-30s/combed-30s-ungu-terong"},{"k":"Combed 30S","w":"BIRU BENHUR","s":"Ready","u":"https://www.anugerahfabricstore.co.id/katalog/combed/combed-30s/combed-30s-biru-benhur"},{"k":"Combed 30S","w":"MISTY MUDA","s":"Ready","u":"https://www.anugerahfabricstore.co.id/katalog/combed/combed-30s/combed-30s-misty-muda"},{"k":"Combed 30S","w":"MISTY PUTIH","s":"Ecer saja","u":"https://www.anugerahfabricstore.co.id/katalog/combed/combed-30s/combed-30s-misty-putih"},{"k":"Combed 30S","w":"MISTY SEDANG","s":"Ecer saja","u":"https://www.anugerahfabricstore.co.id/katalog/combed/combed-30s/combed-30s-misty-sedang"},{"k":"Combed 30S","w":"MISTY TUA","s":"Ecer saja","u":"https://www.anugerahfabricstore.co.id/katalog/combed/combed-30s/combed-30s-misty-tua"}];
 const KAR0=[{"k":"PE Soft 24S","w":"KUNING EMAS"},{"k":"PE Soft 24S","w":"KUNING KENARI"},{"k":"PE Soft 24S","w":"KUNING MUDA"},{"k":"PE Soft 24S","w":"KUNING PASTEL"},{"k":"PE Soft 24S","w":"LAVENDER"},{"k":"PE Soft 24S","w":"LILAC"},{"k":"PE Soft 24S","w":"MAGENTA"},{"k":"PE Soft 24S","w":"MERAH BATA"},{"k":"PE Soft 24S","w":"MERAH CABE"},{"k":"PE Soft 24S","w":"MERAH MAROON"},{"k":"PE Soft 24S","w":"MINERAL BLUE"},{"k":"PE Soft 24S","w":"MISTY ABU MUDA"},{"k":"PE Soft 24S","w":"MISTY ABU TUA"},{"k":"PE Soft 24S","w":"MISTY PUTIH"},{"k":"PE Soft 24S","w":"OLIVE SEDANG"},{"k":"PE Soft 24S","w":"ORANGE MUDA"},{"k":"PE Soft 24S","w":"ORANGE SEDANG"},{"k":"PE Soft 24S","w":"ORANGE TUA"},{"k":"PE Soft 24S","w":"PALE VIOLET"},{"k":"PE Soft 24S","w":"PEACH"},{"k":"PE Soft 24S","w":"PEACH SEDANG"},{"k":"PE Soft 24S","w":"PINK MUDA"},{"k":"PE Soft 24S","w":"PINK SEDANG"},{"k":"PE Soft 24S","w":"PUTIH"},{"k":"PE Soft 24S","w":"ROSEWOOD"},{"k":"PE Soft 24S","w":"UNGU ROYAL"},{"k":"PE Soft 24S","w":"CONVER GREEN"},{"k":"PE Soft 24S","w":"CREAM"},{"k":"PE Soft 24S","w":"DARK MAROON"},{"k":"PE Soft 24S","w":"DARK OLIVE"},{"k":"PE Soft 24S","w":"DENIM BLUE"},{"k":"PE Soft 24S","w":"DUSTY PINK"},{"k":"PE Soft 24S","w":"FUCHSIA PINK"},{"k":"PE Soft 24S","w":"HIJAU ARMY"},{"k":"PE Soft 24S","w":"HIJAU BOTOL"},{"k":"PE Soft 24S","w":"HIJAU FUJI"},{"k":"PE Soft 24S","w":"HIJAU LIME"},{"k":"PE Soft 24S","w":"HIJAU MINT"},{"k":"PE Soft 24S","w":"HIJAU MUDA"},{"k":"PE Soft 24S","w":"HIJAU RUMPUT"},{"k":"PE Soft 24S","w":"HIJAU SEDANG"},{"k":"PE Soft 24S","w":"HIJAU STABILO"},{"k":"PE Soft 24S","w":"HIJAU TOSCA"},{"k":"PE Soft 24S","w":"HITAM"},{"k":"PE Soft 24S","w":"IVORY"},{"k":"PE Soft 24S","w":"JADE GREEN"},{"k":"PE Soft 24S","w":"JEAN BLUE MUDA"},{"k":"PE Soft 24S","w":"KHAKI"},{"k":"PE Soft 24S","w":"KIWI"},{"k":"PE Soft 24S","w":"KUNING BUSUK"},{"k":"PE Soft 24S","w":"ABU MUDA"},{"k":"PE Soft 24S","w":"ABU PASTEL"},{"k":"PE Soft 24S","w":"ABU SEDANG"},{"k":"PE Soft 24S","w":"ABU TUA"},{"k":"PE Soft 24S","w":"ADMIRAL BLUE"},{"k":"PE Soft 24S","w":"AMBER"},{"k":"PE Soft 24S","w":"ASPARAGUS"},{"k":"PE Soft 24S","w":"BIRU BENHUR"},{"k":"PE Soft 24S","w":"BIRU LANGIT"},{"k":"PE Soft 24S","w":"BIRU MUDA"},{"k":"PE Soft 24S","w":"BIRU MUDA PASTEL"},{"k":"PE Soft 24S","w":"BIRU NAVY"},{"k":"PE Soft 24S","w":"BIRU ROYAL"},{"k":"PE Soft 24S","w":"BIRU SEDANG"},{"k":"PE Soft 24S","w":"BIRU TUA PASTEL"},{"k":"PE Soft 24S","w":"BIRU TURKIS"},{"k":"PE Soft 24S","w":"BROKEN WHITE"},{"k":"PE Soft 24S","w":"BURGUNDY"},{"k":"PE Soft 24S","w":"CINNAMON"},{"k":"PE Soft 24S","w":"COKLAT KOPI"},{"k":"PE Soft 24S","w":"COKLAT MOCCA"},{"k":"PE Soft 24S","w":"COKLAT PASTEL"},{"k":"PE Soft 24S","w":"COKLAT POLISI"},{"k":"PE Soft 24S","w":"COKLAT SEDANG"},{"k":"PE Soft 24S","w":"COKLAT SUSU"},{"k":"PE Soft 24S","w":"SAGE GREEN"},{"k":"PE Soft 24S","w":"SALEM"},{"k":"PE Soft 24S","w":"SALEM SEDANG"},{"k":"PE Soft 24S","w":"SALMON"},{"k":"PE Soft 24S","w":"SOFT YELLOW"},{"k":"PE Soft 24S","w":"STEEL BLUE"},{"k":"PE Soft 24S","w":"STONE BEIGE"},{"k":"PE Soft 24S","w":"STONE BLUE"},{"k":"PE Soft 24S","w":"STONE GREEN"},{"k":"PE Soft 24S","w":"STONE GREY"},{"k":"PE Soft 24S","w":"TIFFANY PASTEL"},{"k":"PE Soft 24S","w":"TOFFEE"},{"k":"PE Soft 24S","w":"TOSCA SEDANG"},{"k":"PE Soft 24S","w":"UNGU MUDA"},{"k":"PE Soft 24S","w":"UNGU PASTEL"},{"k":"PE Soft 24S","w":"MUSHROOM"},{"k":"PE Soft 24S","w":"RUSTIC RED"},{"k":"PE Soft 24S","w":"UNGU SEDANG"},{"k":"PE Soft 24S","w":"YELLOW GREEN"},{"k":"PE Soft 30S","w":"ABU MUDA"},{"k":"PE Soft 30S","w":"ABU SEDANG"},{"k":"PE Soft 30S","w":"ABU TUA"},{"k":"PE Soft 30S","w":"BIRU BENHUR"},{"k":"PE Soft 30S","w":"BIRU LANGIT"},{"k":"PE Soft 30S","w":"BIRU MUDA"},{"k":"PE Soft 30S","w":"BIRU NAVY"},{"k":"PE Soft 30S","w":"BIRU SEDANG"},{"k":"PE Soft 30S","w":"BIRU TURKIS"},{"k":"PE Soft 30S","w":"BROKEN WHITE"},{"k":"PE Soft 30S","w":"COKLAT KOPI"},{"k":"PE Soft 30S","w":"COKLAT SUSU"},{"k":"PE Soft 30S","w":"HIJAU ARMY"},{"k":"PE Soft 30S","w":"HIJAU BOTOL"},{"k":"PE Soft 30S","w":"HIJAU FUJI"},{"k":"PE Soft 30S","w":"HIJAU LIME"},{"k":"PE Soft 30S","w":"HIJAU MINT"},{"k":"PE Soft 30S","w":"HIJAU STABILO"},{"k":"PE Soft 30S","w":"HIJAU TOSCA"},{"k":"PE Soft 30S","w":"HITAM"},{"k":"PE Soft 30S","w":"KUNING BUSUK"},{"k":"PE Soft 30S","w":"KUNING EMAS"},{"k":"PE Soft 30S","w":"KUNING KENARI"},{"k":"PE Soft 30S","w":"KUNING MUDA"},{"k":"PE Soft 30S","w":"MERAH CABE"},{"k":"PE Soft 30S","w":"MERAH MAROON"},{"k":"PE Soft 30S","w":"MISTY ABU MUDA"},{"k":"PE Soft 30S","w":"MISTY ABU TUA"},{"k":"PE Soft 30S","w":"MISTY PUTIH"},{"k":"PE Soft 30S","w":"ORANGE SEDANG"},{"k":"PE Soft 30S","w":"ORANGE TUA"},{"k":"PE Soft 30S","w":"PEACH"},{"k":"PE Soft 30S","w":"PINK MUDA"},{"k":"PE Soft 30S","w":"PINK"},{"k":"PE Soft 30S","w":"PUTIH"},{"k":"PE Soft 30S","w":"SALEM"},{"k":"PE Soft 30S","w":"STONE GREY"},{"k":"PE Soft 30S","w":"TOSCA SEDANG"},{"k":"PE Soft 30S","w":"UNGU MUDA"},{"k":"PE Soft 30S","w":"UNGU SEDANG"},{"k":"PE Double Soft 30S","w":"HITAM"},{"k":"PE Double Soft 30S","w":"PUTIH"},{"k":"PE Double Soft 40S","w":"ABU MUDA"},{"k":"PE Double Soft 40S","w":"BIRU BENHUR"},{"k":"PE Double Soft 40S","w":"BIRU MUDA"},{"k":"PE Double Soft 40S","w":"BIRU NAVY"},{"k":"PE Double Soft 40S","w":"BIRU TURKIS"},{"k":"PE Double Soft 40S","w":"HIJAU BOTOL"},{"k":"PE Double Soft 40S","w":"HIJAU FUJI"},{"k":"PE Double Soft 40S","w":"HIJAU TOSCA"},{"k":"PE Double Soft 40S","w":"HITAM"},{"k":"PE Double Soft 40S","w":"KUNING BUSUK"},{"k":"PE Double Soft 40S","w":"KUNING EMAS"},{"k":"PE Double Soft 40S","w":"KUNING KENARI"},{"k":"PE Double Soft 40S","w":"MERAH CABE"},{"k":"PE Double Soft 40S","w":"MERAH MAROON"},{"k":"PE Double Soft 40S","w":"ORANGE SEDANG"},{"k":"PE Double Soft 40S","w":"PUTIH"},{"k":"PE Double Soft 40S","w":"STONE GREY"},{"k":"Cotton Combed Compact 16S","w":"ABU MUDA"},{"k":"Cotton Combed Compact 16S","w":"CHOCOLATE FONDANT"},{"k":"Cotton Combed Compact 16S","w":"HITAM JET BLACK"},{"k":"Cotton Combed Compact 16S","w":"HITAM SULFUR"},{"k":"Cotton Combed Compact 16S","w":"NIGHT FOREST"},{"k":"Cotton Combed Compact 16S","w":"PEARL WHITE"},{"k":"Cotton Combed Compact 16S","w":"PUTIH"},{"k":"Cotton Combed Compact 16S","w":"SAND"},{"k":"Cotton Combed Compact 16S","w":"SKY CAPTAIN"},{"k":"Cotton Combed Compact 24S","w":"ABU MUDA"},{"k":"Cotton Combed Compact 24S","w":"BEIGE"},{"k":"Cotton Combed Compact 24S","w":"BIRU BENHUR"},{"k":"Cotton Combed Compact 24S","w":"BIRU MUDA"},{"k":"Cotton Combed Compact 24S","w":"BIRU NAVY"},{"k":"Cotton Combed Compact 24S","w":"BUTTER"},{"k":"Cotton Combed Compact 24S","w":"COKLAT KOPI"},{"k":"Cotton Combed Compact 24S","w":"COKLAT SUSU"},{"k":"Cotton Combed Compact 24S","w":"COKLAT TUA"},{"k":"Cotton Combed Compact 24S","w":"DARK ARMY"},{"k":"Cotton Combed Compact 24S","w":"DARK KHAKI"},{"k":"Cotton Combed Compact 24S","w":"DENIM BLUE"},{"k":"Cotton Combed Compact 24S","w":"EMERALD GREEN"},{"k":"Cotton Combed Compact 24S","w":"HIJAU TOSCA"},{"k":"Cotton Combed Compact 24S","w":"HITAM JET BLACK"},{"k":"Cotton Combed Compact 24S","w":"MERAH CABE"},{"k":"Cotton Combed Compact 24S","w":"MERAH MAROON"},{"k":"Cotton Combed Compact 24S","w":"OYSTER"},{"k":"Cotton Combed Compact 24S","w":"PINE GREEN"},{"k":"Cotton Combed Compact 24S","w":"PUTIH"},{"k":"Cotton Combed Compact 24S","w":"ROSE PINK"},{"k":"Cotton Combed Compact 24S","w":"SLATE BLUE"},{"k":"Cotton Combed Compact 24S","w":"TURQUOISE BLUE"},{"k":"Cotton Semi Combed 24S","w":"ABU MUDA"},{"k":"Cotton Semi Combed 24S","w":"ABU TUA"},{"k":"Cotton Semi Combed 24S","w":"BIRU BENHUR"},{"k":"Cotton Semi Combed 24S","w":"BIRU LANGIT"},{"k":"Cotton Semi Combed 24S","w":"BIRU MUDA"},{"k":"Cotton Semi Combed 24S","w":"BIRU NAVY"},{"k":"Cotton Semi Combed 24S","w":"BIRU SEDANG"},{"k":"Cotton Semi Combed 24S","w":"BIRU TURKIS"},{"k":"Cotton Semi Combed 24S","w":"BROKEN WHITE"},{"k":"Cotton Semi Combed 24S","w":"COKLAT KOPI"},{"k":"Cotton Semi Combed 24S","w":"COKLAT SUSU"},{"k":"Cotton Semi Combed 24S","w":"CREAM"},{"k":"Cotton Semi Combed 24S","w":"DUSTY PINK"},{"k":"Cotton Semi Combed 24S","w":"HIJAU ARMY"},{"k":"Cotton Semi Combed 24S","w":"HIJAU BOTOL"},{"k":"Cotton Semi Combed 24S","w":"HIJAU FUJI"},{"k":"Cotton Semi Combed 24S","w":"HIJAU STABILO"},{"k":"Cotton Semi Combed 24S","w":"HIJAU TOSCA"},{"k":"Cotton Semi Combed 24S","w":"HITAM REAKTIVE"},{"k":"Cotton Semi Combed 24S","w":"HITAM SULFUR"},{"k":"Cotton Semi Combed 24S","w":"KHAKI"},{"k":"Cotton Semi Combed 24S","w":"KUNING BUSUK"},{"k":"Cotton Semi Combed 24S","w":"KUNING EMAS"},{"k":"Cotton Semi Combed 24S","w":"KUNING KENARI"},{"k":"Cotton Semi Combed 24S","w":"LILAC"},{"k":"Cotton Semi Combed 24S","w":"MAGENTA"},{"k":"Cotton Semi Combed 24S","w":"MERAH BATA"},{"k":"Cotton Semi Combed 24S","w":"MERAH CABE"},{"k":"Cotton Semi Combed 24S","w":"MERAH MAROON"},{"k":"Cotton Semi Combed 24S","w":"OLIVE SEDANG"},{"k":"Cotton Semi Combed 24S","w":"ORANGE SEDANG"},{"k":"Cotton Semi Combed 24S","w":"ORANGE TUA"},{"k":"Cotton Semi Combed 24S","w":"PINK MUDA"},{"k":"Cotton Semi Combed 24S","w":"PUTIH"},{"k":"Cotton Semi Combed 24S","w":"SALEM SEDANG"},{"k":"Cotton Semi Combed 24S","w":"TOSCA SEDANG"},{"k":"Cotton Semi Combed 24S","w":"UNGU ROYAL"},{"k":"Cotton Semi Combed 24S","w":"UNGU SEDANG"},{"k":"Cotton Semi Combed 24S","w":"IVORY"},{"k":"Cotton Semi Combed 30S","w":"ABU TUA"},{"k":"Cotton Semi Combed 30S","w":"BIRU BENHUR"},{"k":"Cotton Semi Combed 30S","w":"BIRU LANGIT"},{"k":"Cotton Semi Combed 30S","w":"BIRU MUDA"},{"k":"Cotton Semi Combed 30S","w":"UNGU SEDANG"},{"k":"Cotton Semi Combed 30S","w":"BIRU NAVY"},{"k":"Cotton Semi Combed 30S","w":"TOSCA SEDANG"},{"k":"Cotton Semi Combed 30S","w":"BIRU SEDANG"},{"k":"Cotton Semi Combed 30S","w":"BIRU TURKIS"},{"k":"Cotton Semi Combed 30S","w":"BROKEN WHITE"},{"k":"Cotton Semi Combed 30S","w":"COKLAT KOPI"},{"k":"Cotton Semi Combed 30S","w":"COKLAT SUSU"},{"k":"Cotton Semi Combed 30S","w":"HIJAU ARMY"},{"k":"Cotton Semi Combed 30S","w":"HIJAU BOTOL"},{"k":"Cotton Semi Combed 30S","w":"HIJAU FUJI"},{"k":"Cotton Semi Combed 30S","w":"HIJAU STABILO"},{"k":"Cotton Semi Combed 30S","w":"HIJAU TOSCA"},{"k":"Cotton Semi Combed 30S","w":"HITAM REAKTIVE"},{"k":"Cotton Semi Combed 30S","w":"HITAM SULFUR"},{"k":"Cotton Semi Combed 30S","w":"KUNING BUSUK"},{"k":"Cotton Semi Combed 30S","w":"KUNING EMAS"},{"k":"Cotton Semi Combed 30S","w":"KUNING KENARI"},{"k":"Cotton Semi Combed 30S","w":"MAGENTA"},{"k":"Cotton Semi Combed 30S","w":"MERAH CABE"},{"k":"Cotton Semi Combed 30S","w":"MERAH MAROON"},{"k":"Cotton Semi Combed 30S","w":"OLIVE SEDANG"},{"k":"Cotton Semi Combed 30S","w":"ORANGE SEDANG"},{"k":"Cotton Semi Combed 30S","w":"ORANGE TUA"},{"k":"Cotton Semi Combed 30S","w":"PINK MUDA"},{"k":"Cotton Semi Combed 30S","w":"PUTIH"},{"k":"Cotton Semi Combed 30S","w":"DUSTY PINK"},{"k":"TC Combed Soft 24S","w":"BIRU BENHUR"},{"k":"TC Combed Soft 24S","w":"BIRU MUDA"},{"k":"TC Combed Soft 24S","w":"BIRU NAVY"},{"k":"TC Combed Soft 24S","w":"BIRU TURKIS"},{"k":"TC Combed Soft 24S","w":"COKLAT SUSU"},{"k":"TC Combed Soft 24S","w":"DARK GREY"},{"k":"TC Combed Soft 24S","w":"DUSTY ABU STEEL"},{"k":"TC Combed Soft 24S","w":"DUSTY BIRU"},{"k":"TC Combed Soft 24S","w":"DUSTY COKLAT"},{"k":"TC Combed Soft 24S","w":"DUSTY ORANGE"},{"k":"TC Combed Soft 24S","w":"DUSTY UNGU"},{"k":"TC Combed Soft 24S","w":"HIJAU FUJI"},{"k":"TC Combed Soft 24S","w":"HIJAU TOSCA"},{"k":"TC Combed Soft 24S","w":"HITAM"},{"k":"TC Combed Soft 24S","w":"IVORY"},{"k":"TC Combed Soft 24S","w":"KUNING KENARI"},{"k":"TC Combed Soft 24S","w":"LIGHT PINK"},{"k":"TC Combed Soft 24S","w":"MERAH CABE"},{"k":"TC Combed Soft 24S","w":"MERAH MAROON"},{"k":"TC Combed Soft 24S","w":"ORANGE SEDANG"},{"k":"TC Combed Soft 24S","w":"PUTIH"},{"k":"PE Fleece Soft 20S","w":"ABU MUDA"},{"k":"PE Fleece Soft 20S","w":"ABU PASTEL"},{"k":"PE Fleece Soft 20S","w":"ABU TUA"},{"k":"PE Fleece Soft 20S","w":"KHAKI BROWN"},{"k":"PE Fleece Soft 20S","w":"BIRU BENHUR"},{"k":"PE Fleece Soft 20S","w":"BIRU MUDA"},{"k":"PE Fleece Soft 20S","w":"BIRU NAVY"},{"k":"PE Fleece Soft 20S","w":"BIRU TURKIS"},{"k":"PE Fleece Soft 20S","w":"BLUE SEA"},{"k":"PE Fleece Soft 20S","w":"BROKEN WHITE"},{"k":"PE Fleece Soft 20S","w":"BURGUNDY"},{"k":"PE Fleece Soft 20S","w":"COKLAT KOPI"},{"k":"PE Fleece Soft 20S","w":"COKLAT MOCCA"},{"k":"PE Fleece Soft 20S","w":"COKLAT SUSU"},{"k":"PE Fleece Soft 20S","w":"CREAM"},{"k":"PE Fleece Soft 20S","w":"DARK STEEL BLUE"},{"k":"PE Fleece Soft 20S","w":"DUSTY PINK"},{"k":"PE Fleece Soft 20S","w":"HIJAU ARMY"},{"k":"PE Fleece Soft 20S","w":"HIJAU BOTOL"},{"k":"PE Fleece Soft 20S","w":"HITAM"},{"k":"PE Fleece Soft 20S","w":"IVORY"},{"k":"PE Fleece Soft 20S","w":"KUNING BUSUK"},{"k":"PE Fleece Soft 20S","w":"KUNING EMAS"},{"k":"PE Fleece Soft 20S","w":"MERAH CABE"},{"k":"PE Fleece Soft 20S","w":"MERAH MAROON"},{"k":"PE Fleece Soft 20S","w":"MISTY ABU MUDA"},{"k":"PE Fleece Soft 20S","w":"MISTY ABU TUA"},{"k":"PE Fleece Soft 20S","w":"MISTY PUTIH"},{"k":"PE Fleece Soft 20S","w":"OLIVE SEDANG"},{"k":"PE Fleece Soft 20S","w":"ORANGE SEDANG"},{"k":"PE Fleece Soft 20S","w":"PINK MUDA"},{"k":"PE Fleece Soft 20S","w":"PUTIH"},{"k":"PE Fleece Soft 20S","w":"SOFT GREEN"},{"k":"PE Fleece Soft 20S","w":"STONE GREEN"},{"k":"PE Fleece Soft 20S","w":"TOFFEE"},{"k":"PE Fleece Soft 20S","w":"UNGU MUDA"},{"k":"PE Fleece Soft 20S","w":"UNGU ROYAL"},{"k":"PE Baby Terry Hydrosoft 20S","w":"ABU MUDA"},{"k":"PE Baby Terry Hydrosoft 20S","w":"ABU TUA"},{"k":"PE Baby Terry Hydrosoft 20S","w":"SOFT BLUE"},{"k":"PE Baby Terry Hydrosoft 20S","w":"BIRU NAVY"},{"k":"PE Baby Terry Hydrosoft 20S","w":"BIRU TURKIS TUA"},{"k":"PE Baby Terry Hydrosoft 20S","w":"BROKEN WHITE"},{"k":"PE Baby Terry Hydrosoft 20S","w":"COKLAT"},{"k":"PE Baby Terry Hydrosoft 20S","w":"COKLAT MOCCA"},{"k":"PE Baby Terry Hydrosoft 20S","w":"COKLAT SUSU"},{"k":"PE Baby Terry Hydrosoft 20S","w":"CORAL"},{"k":"PE Baby Terry Hydrosoft 20S","w":"CREAM"},{"k":"PE Baby Terry Hydrosoft 20S","w":"DUSTY PINK"},{"k":"PE Baby Terry Hydrosoft 20S","w":"FUCHSIA PINK"},{"k":"PE Baby Terry Hydrosoft 20S","w":"HIJAU ARMY"},{"k":"PE Baby Terry Hydrosoft 20S","w":"HIJAU BOTOL"},{"k":"PE Baby Terry Hydrosoft 20S","w":"HITAM"},{"k":"PE Baby Terry Hydrosoft 20S","w":"KUNING BUSUK"},{"k":"PE Baby Terry Hydrosoft 20S","w":"KUNING EMAS"},{"k":"PE Baby Terry Hydrosoft 20S","w":"LILAC"},{"k":"PE Baby Terry Hydrosoft 20S","w":"MERAH CABE"},{"k":"PE Baby Terry Hydrosoft 20S","w":"MERAH MAROON"},{"k":"PE Baby Terry Hydrosoft 20S","w":"MINERAL GREEN"},{"k":"PE Baby Terry Hydrosoft 20S","w":"MISTY ABU MUDA"},{"k":"PE Baby Terry Hydrosoft 20S","w":"MISTY ABU TUA"},{"k":"PE Baby Terry Hydrosoft 20S","w":"MISTY PUTIH"},{"k":"PE Baby Terry Hydrosoft 20S","w":"OLIVE MUDA"},{"k":"PE Baby Terry Hydrosoft 20S","w":"OLIVE SEDANG"},{"k":"PE Baby Terry Hydrosoft 20S","w":"PUTIH"},{"k":"PE Baby Terry Hydrosoft 20S","w":"STONE GREY"},{"k":"PE Baby Terry Hydrosoft 20S","w":"SOFT GREEN"},{"k":"PE Baby Terry Hydrosoft 20S","w":"TERRACOTA"},{"k":"PE Baby Terry Hydrosoft 20S","w":"UNGU MUDA"},{"k":"PE Baby Terry Hydrosoft 30S","w":"ABU MUDA"},{"k":"PE Baby Terry Hydrosoft 30S","w":"ABU TUA"},{"k":"PE Baby Terry Hydrosoft 30S","w":"BIRU BENHUR"},{"k":"PE Baby Terry Hydrosoft 30S","w":"UNGU TUA"},{"k":"PE Baby Terry Hydrosoft 30S","w":"BIRU MUDA"},{"k":"PE Baby Terry Hydrosoft 30S","w":"BIRU NAVY"},{"k":"PE Baby Terry Hydrosoft 30S","w":"BROKEN WHITE"},{"k":"PE Baby Terry Hydrosoft 30S","w":"BURGUNDY"},{"k":"PE Baby Terry Hydrosoft 30S","w":"COKLAT"},{"k":"PE Baby Terry Hydrosoft 30S","w":"COKLAT KOPI"},{"k":"PE Baby Terry Hydrosoft 30S","w":"COKLAT MOCCA"},{"k":"PE Baby Terry Hydrosoft 30S","w":"COKLAT SUSU"},{"k":"PE Baby Terry Hydrosoft 30S","w":"CORAL"},{"k":"PE Baby Terry Hydrosoft 30S","w":"CREAM"},{"k":"PE Baby Terry Hydrosoft 30S","w":"DUSTY PINK"},{"k":"PE Baby Terry Hydrosoft 30S","w":"FUCHSIA PINK"},{"k":"PE Baby Terry Hydrosoft 30S","w":"HIJAU ARMY"},{"k":"PE Baby Terry Hydrosoft 30S","w":"HIJAU BOTOL"},{"k":"PE Baby Terry Hydrosoft 30S","w":"UNGU MUDA"},{"k":"PE Baby Terry Hydrosoft 30S","w":"HIJAU TOSCA"},{"k":"PE Baby Terry Hydrosoft 30S","w":"HITAM"},{"k":"PE Baby Terry Hydrosoft 30S","w":"KUNING BUSUK"},{"k":"PE Baby Terry Hydrosoft 30S","w":"KUNING EMAS"},{"k":"PE Baby Terry Hydrosoft 30S","w":"KUNING KENARI"},{"k":"PE Baby Terry Hydrosoft 30S","w":"LILAC"},{"k":"PE Baby Terry Hydrosoft 30S","w":"MERAH CABE"},{"k":"PE Baby Terry Hydrosoft 30S","w":"MERAH MAROON"},{"k":"PE Baby Terry Hydrosoft 30S","w":"MISTY ABU MUDA"},{"k":"PE Baby Terry Hydrosoft 30S","w":"MISTY ABU TUA"},{"k":"PE Baby Terry Hydrosoft 30S","w":"MISTY PUTIH"},{"k":"PE Baby Terry Hydrosoft 30S","w":"OLIVE MUDA"},{"k":"PE Baby Terry Hydrosoft 30S","w":"OLIVE SEDANG"},{"k":"PE Baby Terry Hydrosoft 30S","w":"ORANGE SEDANG"},{"k":"PE Baby Terry Hydrosoft 30S","w":"PINK MUDA"},{"k":"PE Baby Terry Hydrosoft 30S","w":"PUTIH"},{"k":"PE Baby Terry Hydrosoft 30S","w":"SALEM SEDANG"},{"k":"PE Baby Terry Hydrosoft 30S","w":"SOFT BLUE"},{"k":"PE Baby Terry Hydrosoft 30S","w":"SOFT GREEN"},{"k":"PE Baby Terry Hydrosoft 30S","w":"TERRACOTA"},{"k":"PE Baby Terry Hydrosoft 30S","w":"TOSCA SEDANG"},{"k":"PE Baby Terry Hydrosoft 30S","w":"IVORY"},{"k":"PE Piqe Soft 20S","w":"MAUVE"},{"k":"PE Piqe Soft 20S","w":"ABU MUDA"},{"k":"PE Piqe Soft 20S","w":"ABU SEDANG"},{"k":"PE Piqe Soft 20S","w":"ABU TUA"},{"k":"PE Piqe Soft 20S","w":"BIRU BENHUR"},{"k":"PE Piqe Soft 20S","w":"BIRU LANGIT"},{"k":"PE Piqe Soft 20S","w":"BIRU MUDA"},{"k":"PE Piqe Soft 20S","w":"BIRU NAVY"},{"k":"PE Piqe Soft 20S","w":"BIRU ROYAL"},{"k":"PE Piqe Soft 20S","w":"BIRU TURKIS"},{"k":"PE Piqe Soft 20S","w":"BROKEN WHITE"},{"k":"PE Piqe Soft 20S","w":"BURGUNDY"},{"k":"PE Piqe Soft 20S","w":"COKLAT KOPI"},{"k":"PE Piqe Soft 20S","w":"COKLAT MOCCA"},{"k":"PE Piqe Soft 20S","w":"COKLAT SUSU"},{"k":"PE Piqe Soft 20S","w":"CREAM"},{"k":"PE Piqe Soft 20S","w":"DARK STEEL BLUE"},{"k":"PE Piqe Soft 20S","w":"DUSTY PINK"},{"k":"PE Piqe Soft 20S","w":"HIJAU ARMY"},{"k":"PE Piqe Soft 20S","w":"HIJAU BOTOL"},{"k":"PE Piqe Soft 20S","w":"HIJAU FUJI"},{"k":"PE Piqe Soft 20S","w":"HIJAU SAMPOERNA"},{"k":"PE Piqe Soft 20S","w":"HIJAU STABILO"},{"k":"PE Piqe Soft 20S","w":"HIJAU TOSCA"},{"k":"PE Piqe Soft 20S","w":"HITAM"},{"k":"PE Piqe Soft 20S","w":"KHAKI"},{"k":"PE Piqe Soft 20S","w":"KUNING BUSUK"},{"k":"PE Piqe Soft 20S","w":"KUNING EMAS"},{"k":"PE Piqe Soft 20S","w":"KUNING KENARI"},{"k":"PE Piqe Soft 20S","w":"KUNING MUDA"},{"k":"PE Piqe Soft 20S","w":"MAGENTA"},{"k":"PE Piqe Soft 20S","w":"MERAH BATA"},{"k":"PE Piqe Soft 20S","w":"MERAH CABE"},{"k":"PE Piqe Soft 20S","w":"MERAH MAROON"},{"k":"PE Piqe Soft 20S","w":"MIDNIGHT BLUE"},{"k":"PE Piqe Soft 20S","w":"MISTY ABU MUDA"},{"k":"PE Piqe Soft 20S","w":"MISTY ABU TUA"},{"k":"PE Piqe Soft 20S","w":"ORANGE SEDANG"},{"k":"PE Piqe Soft 20S","w":"PEPPERMINT"},{"k":"PE Piqe Soft 20S","w":"PINK MUDA"},{"k":"PE Piqe Soft 20S","w":"PUTIH"},{"k":"PE Piqe Soft 20S","w":"SAGE GREEN"},{"k":"PE Piqe Soft 20S","w":"STONE GREEN"},{"k":"PE Piqe Soft 20S","w":"STONE GREY"},{"k":"PE Piqe Soft 20S","w":"TOFFEE"},{"k":"PE Piqe Soft 20S","w":"TOSCA SEDANG"},{"k":"PE Piqe Soft 20S","w":"UNGU MUDA"},{"k":"PE Piqe Soft 20S","w":"UNGU TUA"},{"k":"PE Piqe Soft 30S","w":"ABU MUDA"},{"k":"PE Piqe Soft 30S","w":"BIRU BENHUR"},{"k":"PE Piqe Soft 30S","w":"BIRU NAVY"},{"k":"PE Piqe Soft 30S","w":"BIRU TURKIS"},{"k":"PE Piqe Soft 30S","w":"BROKEN WHITE"},{"k":"PE Piqe Soft 30S","w":"HIJAU BOTOL"},{"k":"PE Piqe Soft 30S","w":"HIJAU FUJI"},{"k":"PE Piqe Soft 30S","w":"HIJAU TOSCA"},{"k":"PE Piqe Soft 30S","w":"HITAM"},{"k":"PE Piqe Soft 30S","w":"KUNING EMAS"},{"k":"PE Piqe Soft 30S","w":"KUNING KENARI"},{"k":"PE Piqe Soft 30S","w":"MERAH CABE"},{"k":"PE Piqe Soft 30S","w":"MERAH MAROON"},{"k":"PE Piqe Soft 30S","w":"ORANGE SEDANG"},{"k":"PE Piqe Soft 30S","w":"PUTIH"},{"k":"CVC Piqe Soft 24S","w":"ABU MUDA"},{"k":"CVC Piqe Soft 24S","w":"BIRU BENHUR"},{"k":"CVC Piqe Soft 24S","w":"BIRU NAVY"},{"k":"CVC Piqe Soft 24S","w":"BIRU TURKIS"},{"k":"CVC Piqe Soft 24S","w":"COKLAT SUSU"},{"k":"CVC Piqe Soft 24S","w":"CREAM"},{"k":"CVC Piqe Soft 24S","w":"HIJAU BOTOL"},{"k":"CVC Piqe Soft 24S","w":"HIJAU FUJI"},{"k":"CVC Piqe Soft 24S","w":"HITAM"},{"k":"CVC Piqe Soft 24S","w":"KUNING EMAS"},{"k":"CVC Piqe Soft 24S","w":"MERAH CABE"},{"k":"CVC Piqe Soft 24S","w":"MERAH MAROON"},{"k":"CVC Piqe Soft 24S","w":"ORANGE SEDANG"},{"k":"CVC Piqe Soft 24S","w":"PUTIH"},{"k":"Dryfit Premium","w":"AIRWALK PUTIH"},{"k":"Dryfit Premium","w":"BENZEMA HITAM"},{"k":"Dryfit Premium","w":"BENZEMA PUTIH"},{"k":"Dryfit Premium","w":"BILABONG HITAM"},{"k":"Dryfit Premium","w":"BILABONG PUTIH"},{"k":"Dryfit Premium","w":"BRAZIL HITAM"},{"k":"Dryfit Premium","w":"BRAZIL PUTIH"},{"k":"Dryfit Premium","w":"EMBOSS LABIRIN PUTIH"},{"k":"Dryfit Premium","w":"EMBOSS PANTHERA PUTIH"},{"k":"Dryfit Premium","w":"EMBOSS STRAW PUTIH"},{"k":"Dryfit Premium","w":"EMBOSS TOPOGRAFI POLOS PUTIH"},{"k":"Dryfit Premium","w":"EMBOSS TOPOGRAFI POLOS HITAM"},{"k":"Dryfit Premium","w":"EMBOSS TOPOGRAFI POLOS MERAH CABE"},{"k":"Dryfit Premium","w":"EMBOSS TOPOGRAFI TITIK HITAM"},{"k":"Dryfit Premium","w":"EMBOSS TOPOGRAFI TITIK PUTIH"},{"k":"Dryfit Premium","w":"JALA MESH HITAM"},{"k":"Dryfit Premium","w":"JALA MESH PUTIH"},{"k":"Dryfit Premium","w":"KUMA PUTIH"},{"k":"Dryfit Premium","w":"MICROCOOL PUTIH"},{"k":"Dryfit Premium","w":"MICROLITE SPANDEX PUTIH"},{"k":"Dryfit Premium","w":"MILANO BIRU NAVY"},{"k":"Dryfit Premium","w":"MILANO HITAM"},{"k":"Dryfit Premium","w":"MILANO MERAH CABE"},{"k":"Dryfit Premium","w":"MILANO PUTIH"},{"k":"Dryfit Premium","w":"MILANO UV PUTIH"},{"k":"Dryfit Premium","w":"WAFFLE PUTIH"},{"k":"Dryfit Premium","w":"SPANDEX PIQE HITAM"},{"k":"Dryfit Premium","w":"SPANDEX PIQE PUTIH"},{"k":"Serena Spandex Premium","w":"PUTIH"},{"k":"Serena Spandex Premium","w":"HITAM"},{"k":"Interlock Spandex","w":"PUTIH"},{"k":"Interlock Spandex","w":"HITAM"},{"k":"Lotto Premium 20S","w":"BIRU NAVY"},{"k":"Lotto Premium 20S","w":"HITAM"},{"k":"Lotto Premium 20S","w":"PUTIH"},{"k":"Lotto Premium 24S","w":"ABU MUDA"},{"k":"Lotto Premium 24S","w":"BIRU BENHUR"},{"k":"Lotto Premium 24S","w":"BIRU LANGIT"},{"k":"Lotto Premium 24S","w":"BIRU MUDA"},{"k":"Lotto Premium 24S","w":"BIRU NAVY"},{"k":"Lotto Premium 24S","w":"BIRU TURKIS"},{"k":"Lotto Premium 24S","w":"COKLAT KOPI"},{"k":"Lotto Premium 24S","w":"CREAM"},{"k":"Lotto Premium 24S","w":"HIJAU BOTOL"},{"k":"Lotto Premium 24S","w":"HIJAU FUJI"},{"k":"Lotto Premium 24S","w":"HIJAU STABILO"},{"k":"Lotto Premium 24S","w":"HIJAU TOSCA"},{"k":"Lotto Premium 24S","w":"HITAM"},{"k":"Lotto Premium 24S","w":"KUNING EMAS"},{"k":"Lotto Premium 24S","w":"KUNING KENARI"},{"k":"Lotto Premium 24S","w":"MERAH CABE"},{"k":"Lotto Premium 24S","w":"MERAH MAROON"},{"k":"Lotto Premium 24S","w":"ORANGE SEDANG"},{"k":"Lotto Premium 24S","w":"PINK MUDA"},{"k":"Lotto Premium 24S","w":"PUTIH"},{"k":"Lotto Premium 24S","w":"STONE GREY"},{"k":"Lotto Premium 24S","w":"TOSCA SEDANG"},{"k":"Lotto Premium 24S","w":"UNGU MUDA"},{"k":"Lotto Premium 24S","w":"UNGU ROYAL"},{"k":"Serena Premium 30S","w":"BIRU BENHUR"},{"k":"Serena Premium 30S","w":"BIRU NAVY"},{"k":"Serena Premium 30S","w":"HITAM"},{"k":"Serena Premium 30S","w":"MERAH CABE"},{"k":"Serena Premium 30S","w":"MERAH MAROON"},{"k":"Serena Premium 30S","w":"PUTIH"},{"k":"Diadora Premium","w":"ABU MUDA"},{"k":"Diadora Premium","w":"BIRU BENHUR"},{"k":"Diadora Premium","w":"BIRU MUDA"},{"k":"Diadora Premium","w":"BIRU NAVY"},{"k":"Diadora Premium","w":"COKLAT PRAMUKA"},{"k":"Diadora Premium","w":"CREAM"},{"k":"Diadora Premium","w":"HIJAU FUJI"},{"k":"Diadora Premium","w":"HITAM"},{"k":"Diadora Premium","w":"KUNING EMAS"},{"k":"Diadora Premium","w":"MERAH CABE"},{"k":"Diadora Premium","w":"HIJAU TOSCA"},{"k":"Diadora Premium","w":"MERAH MAROON"},{"k":"Diadora Premium","w":"ORANGE SEDANG"},{"k":"Diadora Premium","w":"PUTIH"},{"k":"Diadora Premium","w":"EMBOSS LABIRIN HITAM"},{"k":"Scuba Spandex Premium 20S","w":"ABU MUDA"},{"k":"Scuba Spandex Premium 20S","w":"ABU TUA"},{"k":"Scuba Spandex Premium 20S","w":"BIRU MUDA"},{"k":"Scuba Spandex Premium 20S","w":"BIRU NAVY"},{"k":"Scuba Spandex Premium 20S","w":"BROKEN WHITE"},{"k":"Scuba Spandex Premium 20S","w":"COKLAT SUSU"},{"k":"Scuba Spandex Premium 20S","w":"DUSTY PINK"},{"k":"Scuba Spandex Premium 20S","w":"HIJAU ARMY"},{"k":"Scuba Spandex Premium 20S","w":"HITAM"},{"k":"Scuba Spandex Premium 20S","w":"MERAH CABE"},{"k":"Scuba Spandex Premium 20S","w":"PUTIH"},{"k":"Heavy Scuba Spandex Premium","w":"HITAM"},{"k":"Heavy Scuba Spandex Premium","w":"PUTIH"},{"k":"Polycombed Comfort","w":"BIRU NAVY"},{"k":"Polycombed Comfort","w":"HITAM"},{"k":"Polycombed Comfort","w":"KHAKI"},{"k":"Polycombed Comfort","w":"LIGHT GREY"},{"k":"Polycombed Comfort","w":"PEPPERMINT"},{"k":"Polycombed Comfort","w":"PUTIH"},{"k":"Polycombed Comfort","w":"STONE GREY"},{"k":"Divpolo Soft","w":"ABU MUDA"},{"k":"Divpolo Soft","w":"BIRU NAVY"},{"k":"Divpolo Soft","w":"HITAM"},{"k":"Divpolo Soft","w":"MERAH CABE"},{"k":"Divpolo Soft","w":"PUTIH"},{"k":"Diamond Premium 20S","w":"BIRU NAVY"},{"k":"Diamond Premium 20S","w":"HITAM"},{"k":"Diamond Premium 20S","w":"PUTIH"},{"k":"Waffle Premium","w":"BROKEN WHITE"},{"k":"Waffle Premium","w":"CINNAMON"},{"k":"Waffle Premium","w":"COKLAT SEDANG"},{"k":"Waffle Premium","w":"HITAM"},{"k":"Waffle Premium","w":"IVORY"},{"k":"Waffle Premium","w":"NATURAL"},{"k":"PE Face Rib Soft","w":"HITAM"},{"k":"PE Face Rib Soft","w":"PUTIH"}];
 let CAT={anugerah:AN1.slice(),karunia:KAR0},S={},IMG={},CNT={},WL=[];
-const load=()=>{try{const c=JSON.parse(localStorage.getItem('tpCat')||'null');if(c){CAT=c;AN1.forEach(it=>{const x=CAT.anugerah.find(y=>y.k===it.k&&y.w===it.w);if(x)Object.assign(x,it);else CAT.anugerah.push(it)});if(!CAT.karunia||CAT.karunia.length<KAR0.length)CAT.karunia=KAR0.concat((CAT.karunia||[]).filter(x=>!KAR0.some(y=>y.k===x.k&&y.w===x.w)));}S=JSON.parse(localStorage.getItem('tpSel')||'{}');CNT=JSON.parse(localStorage.getItem('tpCnt')||'{}')}catch(e){}};
+let tpPunya=false;
+const gabung=()=>{const c=window.tkiCloud?tkiCloud():null;if(!c)return;const sel=$('tpSup');Object.keys(c.pabrik||{}).forEach(k=>{CAT[k]=CAT[k]||[];if(![...sel.options].some(o=>o.value===k))sel.add(new Option(c.pabrik[k],k))});['anugerah','karunia'].concat(Object.keys(c.pabrik||{})).forEach(k=>(CAT[k]||[]).forEach(x=>delete x.hg));(c.items||[]).forEach(it=>{const L=CAT[it.sup]=CAT[it.sup]||[];let x=L.find(y=>y.k.toLowerCase()===it.k.toLowerCase()&&y.w===it.w);if(!x){x={k:it.k,w:it.w};L.push(x)}if(it.hg)x.hg=it.hg;if(it.h)x.h=it.h})};
+const load=()=>{try{const c=JSON.parse(localStorage.getItem('tpCat')||'null');if(c){CAT=c;AN1.forEach(it=>{const x=CAT.anugerah.find(y=>y.k===it.k&&y.w===it.w);if(x)Object.assign(x,it);else CAT.anugerah.push(it)});if(!CAT.karunia||CAT.karunia.length<KAR0.length)CAT.karunia=KAR0.concat((CAT.karunia||[]).filter(x=>!KAR0.some(y=>y.k===x.k&&y.w===x.w)));}S=JSON.parse(localStorage.getItem('tpSel')||'{}');CNT=JSON.parse(localStorage.getItem('tpCnt')||'{}')}catch(e){}gabung();tpPunya=true;};
+window.tpCloud=()=>{if(!tpPunya)load();else gabung();tpCat()};
+window.tpWarnaPabrik=()=>{if(!tpPunya)load();const o=[];Object.keys(CAT).forEach(s=>(CAT[s]||[]).forEach(it=>o.push({sup:s,k:it.k,w:it.w,hg:window.tkiHargaKain?tkiHargaKain(s,it):0})));return o};
 const save=()=>{try{localStorage.setItem('tpCat',JSON.stringify(CAT));localStorage.setItem('tpSel',JSON.stringify(S));localStorage.setItem('tpCnt',JSON.stringify(CNT))}catch(e){}};
 const link=(sup,it)=>it.u||(sup==='anugerah'?'https://www.anugerahfabricstore.co.id/katalog/'+(it.k.split(' ')[0].toLowerCase())+'/'+slug(it.k)+'/'+slug(it.k+' '+it.w):'');
 window.tpSlot=k=>{$('tpPart').value=k;tpCat()};
 window.tpPola=el=>{const f=el.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{try{localStorage.setItem('tpPola',r.result)}catch(e){}IMG.pola=r.result;tpR()};r.readAsText(f)};
 window.tpCat=()=>{const sup=$('tpSup').value,part=$('tpPart').value,q=$('tpQ').value.toLowerCase(),L=CAT[sup]||[];
  const sel=S[part]||{};let shown=0;const LIM=160;
- $('tpSw').innerHTML=L.map((it,i)=>(shown<LIM&&(it.k+' '+it.w).toLowerCase().includes(q)&&++shown)?`<div class="${sel.sup===sup&&sel.w===it.w&&sel.k===it.k?'on':''}" onclick="tpPick('${sup}',${i})"><i style="background:${it.h||hx(it.w)}"></i>${it.w}<br><small>${it.k}${it.s?' · <b style="color:'+(/Ready/.test(it.s)?'#2e7d32':/Kosong/.test(it.s)?'#c62828':'#b26a00')+'">'+it.s+'</b>':''}</small></div>`:'').join('')||'<div style="grid-column:1/-1;cursor:default">Katalog kosong — impor dulu di bawah.</div>';
+ $('tpSw').innerHTML=L.map((it,i)=>(shown<LIM&&(it.k+' '+it.w).toLowerCase().includes(q)&&++shown)?`<div class="${sel.sup===sup&&sel.w===it.w&&sel.k===it.k?'on':''}" onclick="tpPick('${sup}',${i})"><i style="background:${it.h||hx(it.w)}"></i>${it.w}<br><small>${it.k}${window.tkiHargaKain&&tkiHargaKain(sup,it)?' · Rp'+tkiHargaKain(sup,it).toLocaleString('id-ID')+'/kg':''}${it.s?' · <b style="color:'+(/Ready/.test(it.s)?'#2e7d32':/Kosong/.test(it.s)?'#c62828':'#b26a00')+'">'+it.s+'</b>':''}</small></div>`:'').join('')||'<div style="grid-column:1/-1;cursor:default">Katalog kosong — impor dulu di bawah.</div>';
  $('tpSlots').innerHTML=[['body','Badan'],['sleeve','Lengan'],['collar','Kerah']].map(([k,n])=>`<button style="flex:1;${k===part?'background:#152452;color:#fff':''}" onclick="tpSlot('${k}')"><i style="display:inline-block;width:12px;height:12px;border:1px solid #0004;vertical-align:-1px;background:${(S[k]||{}).h||'#fff'}"></i> ${n}<br><small style="font-weight:400">${(S[k]||{}).w||'-'}</small></button>`).join('');
- $('tpCatInfo').textContent=(shown>=LIM?'Menampilkan '+LIM+' pertama — ketik di kolom cari untuk mempersempit. ':'')+L.length+' warna di katalog '+(sup==='anugerah'?'Anugerah Fabric':'Karunia Tekstil')+(sel.w?' · '+$('tpPart').selectedOptions[0].text+': '+sel.k+' '+sel.w:'');};
+ $('tpCatInfo').textContent=(shown>=LIM?'Menampilkan '+LIM+' pertama — ketik di kolom cari untuk mempersempit. ':'')+L.length+' warna di katalog '+(window.tkiNama?tkiNama(sup):sup)+(sel.w?' · '+$('tpPart').selectedOptions[0].text+': '+sel.k+' '+sel.w:'');};
 window.tpPick=(sup,i)=>{const it=CAT[sup][i],p=$('tpPart').value;S[p]={sup,k:it.k,w:it.w,h:it.h||hx(it.w),u:link(sup,it)};if(p==='body'&&$('tpSame').checked){['sleeve','collar'].forEach(x=>S[x]={...S[p],auto:1})}if(p!=='body')$('tpSame').checked=false;save();tpCat();tpR();};
 const PROX=[u=>u,u=>'https://api.allorigins.win/raw?url='+encodeURIComponent(u),u=>'https://corsproxy.io/?url='+encodeURIComponent(u)];
 let proxI=0;
@@ -3734,7 +3739,7 @@ window.tpR=()=>{const v=id=>$(id).value.replace(/</g,'&lt;'),szs=SZ.concat(Objec
  $('tpSheet').innerHTML=`<div style="display:flex;justify-content:space-between;align-items:center;border-bottom:3px solid #152452;padding-bottom:6px"><div style="font:30px 'Bebas Neue',sans-serif;color:#152452">TECH PACK &middot; TENX APPAREL</div><div style="text-align:right">Penjahit: <b>${v('tpPj')||'-'}</b><br>Deadline: <b>${v('tpDl')||'-'}</b></div></div>
  <div style="font-size:16px;font-weight:800;margin:8px 0">${v('tpNama')||'NAMA PRODUK'} <span style="font-weight:400;font-size:12px">(${v('tpModel')}, lengan ${mixed?'pendek &amp; panjang':v('tpLg').toLowerCase()})</span></div>${mixed?`<div style="background:#fff3cd;border:2px solid #e0a800;border-radius:6px;padding:5px 8px;font-weight:700;margin-bottom:4px">&#9888; PESANAN CAMPURAN: ${tot('Pendek')} pcs LENGAN PENDEK + ${tot('Panjang')} pcs LENGAN PANJANG &mdash; perhatikan jenis lengan tiap ukuran.</div>`:''}
  <div class="sec">Mockup</div>${mixed&&!isCust?types.map(mk).join(''):`<div style="display:flex;justify-content:space-around;text-align:center;font-weight:700">${shirt('f')}${shirt('b')}</div>`}
- <div class="sec">Bahan &amp; Warna</div><table><tr><th>Bagian</th><th>Supplier</th><th>Jenis Kain</th><th>Warna</th><th>Swatch</th></tr>${Object.keys(N).map(p=>{const x=S[p]||{};return `<tr><td>${N[p]}</td><td>${x.sup==='karunia'?'Karunia Tekstil':x.sup?'Anugerah Fabric':'-'}</td><td>${x.k||'-'}</td><td>${x.u?`<a href="${x.u}">${x.w}</a>`:x.w||'-'}</td><td><span style="display:inline-block;width:40px;height:16px;background:${x.h||'#fff'};border:1px solid #333"></span></td></tr>`}).join('')}</table>
+ <div class="sec">Bahan &amp; Warna</div><table><tr><th>Bagian</th><th>Supplier</th><th>Jenis Kain</th><th>Warna</th><th>Swatch</th></tr>${Object.keys(N).map(p=>{const x=S[p]||{};return `<tr><td>${N[p]}</td><td>${x.sup?(window.tkiNama?tkiNama(x.sup):x.sup):'-'}</td><td>${x.k||'-'}</td><td>${x.u?`<a href="${x.u}">${x.w}</a>`:x.w||'-'}</td><td><span style="display:inline-block;width:40px;height:16px;background:${x.h||'#fff'};border:1px solid #333"></span></td></tr>`}).join('')}</table>
  <div class="sec">Rekap Ukuran</div><table><tr><th>Lengan</th>${szs.map(s=>`<th>${s}</th>`).join('')}<th>Total</th></tr>${['Pendek','Panjang'].filter(t=>tot(t)).map(t=>`<tr><td>${t}</td>${szs.map(s=>`<td>${CNT[s][t]||''}</td>`).join('')}<td><b>${tot(t)}</b></td></tr>`).join('')||'<tr><td>Belum ada ukuran</td></tr>'}</table>
  ${WL.length&&$('tpShowWL').checked?(()=>{const isP=x=>/pendek/i.test(x.l),cell=(x,i)=>`<div style="border-bottom:1px dotted #bbb;padding:1px 0">${i+1}. ${e2(x.n)} &middot; <b>${e2(x.u)}</b></div>`,grid=a=>`<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:1px 14px;font-size:10px;text-align:left">${a.map(cell).join('')}</div>`;
  const hasL=WL.some(x=>x.l);
@@ -13262,7 +13267,7 @@ function aixChat(key){
     msgs:()=>kgChat.msgs, render:()=>kgChatRender(), allow:()=>['expense'], data:()=>!!kgChat.data };
   if(key==='wai') return {
     msgs:()=>{ const p=waiPersona(); return p ? waiConv(p).msgs : []; }, render:()=>waiRender(),
-    allow:()=>{ const p=waiPersona(); return (p && p.id==='owner') ? ['expense','project','project_update'] : []; },
+    allow:()=>{ const p=waiPersona(); return (p && p.id==='owner') ? ['expense','project','project_update','katalog'] : []; },
     data:()=>!!(WAI.data && WAI.fin) };
   return { msgs:()=>WFC.msgs, render:()=>wfcRender(), allow:()=>['project','project_update'], data:()=>true };
 }
@@ -13373,6 +13378,11 @@ function aixAddon(key){
       + '{"type":"project_update","id":"<id persis dari DAFTAR PROJECT>","ubah":{"desainer":"..","produksi":"..","komisi_per_pcs":3000,"no_hp":"..","tambah_brief":"teks yang ditambahkan ke brief"},"alasan":"singkat"}\n'
       + '- Hanya sertakan field yang memang diubah. Kamu TIDAK bisa mengubah status/deadline atau menghapus project; arahkan pengguna melakukannya manual di Alur Kerja.\n\n';
   }
+  if(types.includes('katalog')){
+    s += 'TIPE "katalog" (impor warna & harga, hanya bila pengguna memintanya):\n'
+      + '{"type":"katalog","supplier":[{"nama":"","warna":[],"pendek":{"S":32000},"panjang":{},"selisihPanjang":null,"ongkir":null}],"bahan":[{"pabrik":"","kain":"","warna":"* untuk semua warna","hargaKg":115000}]}\n'
+      + '- supplier = kaos polos jadi per pcs (ukuran S,M,L,XL,XXL,3XL,4XL,5XL). bahan = kain pabrik per kg. Jangan mengarang harga atau warna.\n\n';
+  }
   s += 'ATURAN UMUM AKSI:\n'
     + '- Ajukan aksi hanya bila pengguna memintanya atau melampirkan dokumen yang jelas untuk dicatat. Jika lampiran tidak relevan, cukup jelaskan isinya tanpa blok.\n'
     + '- JANGAN mengarang data. Yang tidak terbaca/tidak pasti: isi null dan masukkan ke "ragu", lalu tanyakan singkat di teks. Lebih baik bertanya daripada menebak.\n'
@@ -13437,6 +13447,7 @@ function aixGuessGroupCat(group, cat, text){
 function aixNorm(a, atts){
   const ragu = Array.isArray(a.ragu) ? a.ragu.map(String).filter(Boolean).slice(0,6) : [];
   const base = { type:a.type, state:'pending', ragu, yakin:Math.max(0,Math.min(100,Number(a.yakin)||0)), gambar:aixImgIdx(a.gambar, atts.length) };
+  if(a.type==='katalog') return Object.assign(base, { data:{ supplier:a.supplier||[], bahan:a.bahan||[] } });
   if(a.type==='expense'){
     let amount = typeof a.jumlah==='number' ? a.jumlah : kgParseMoney(a.jumlah);
     amount = Math.round(Number(amount)||0);
@@ -13525,6 +13536,9 @@ function aixCardHtml(a, key, mi, ai, m){
   const S = fld => 'onchange="aixSet('+R+',\''+fld+'\',this.value)"';
   const edit = (a.state==='pending' || a.state==='error');
   let h = '<div class="aix-card '+a.state+'">';
+  if(a.type==='katalog'){
+    return h + '<div class="aix-h"><b>Warna &amp; Harga</b></div><div>'+((a.data.supplier||[]).length)+' supplier kaos, '+((a.data.bahan||[]).length)+' baris bahan.</div><div class="aix-act"><button type="button" class="ok" onclick="tkiFromAksi(\''+key+'\','+mi+','+ai+')">Cek &amp; simpan</button></div></div>';
+  }
   if(a.type==='expense'){
     const f = a.f;
     h += '<div class="aix-h"><b>🧾 Catat Pengeluaran</b>'+aixChip(a)+'</div>';
@@ -17883,7 +17897,7 @@ function stageOf(pr){
 }
 const STAGE_LBL = { pic:'PIC / Kontak', penawaran:'Penawaran', followup:'Follow-up', order:'Order', bayar:'Pembayaran', hilang:'Tidak jadi' };
 function reminders(){
-  const c = cfg(), T = TODAY(), out = { deadline:[], piutang:[], fu:[], absen:[], quote:[] };
+  const c = cfg(), T = TODAY(), out = { deadline:[], piutang:[], fu:[], absen:[] };
   B.projects.filter(live).forEach(p=>{ if(!p.deadline) return; const dl = Math.round((parseD(p.deadline)-T)/864e5); if(dl<=num(c.remDeadlineHari)) out.deadline.push({p, dl}); });
   out.deadline.sort((a,b)=>a.dl-b.dl);
   B.invoices.forEach(i=>{
@@ -17899,11 +17913,7 @@ function reminders(){
     const la = lastAct(pr); if(!la || now-la < lim) return;
     out.fu.push({kind:'prospek', pr, days:Math.floor((now-la)/864e5), st});
   });
-  B.quotes.filter(q=>q.status==='terkirim' && !q.invNo).forEach(q=>{
-    const la = Math.max(q.sentAt||0, q.lastFuAt||0, q.createdAt||0); if(now-la >= lim) out.fu.push({kind:'penawaran', q, days:Math.floor((now-la)/864e5)});
-  });
   out.fu.sort((a,b)=>b.days-a.days);
-  B.quotes.filter(q=>(q.status==='draft'||q.status==='terkirim') && q.validUntil && parseD(q.validUntil)<T).forEach(q=>out.quote.push(q));
   const w = wspCfg(), now2 = new Date(), hm = pad(now2.getHours())+':'+pad(now2.getMinutes());
   const [h,m] = String(w.jamMulai||'07:00').split(':').map(Number); const tot = h*60+m+num(c.tolTelatMenit); const lim2 = pad(Math.floor(tot/60))+':'+pad(tot%60);
   if(B.ready.att && B.ready.emps && isWork(now2) && hm>=lim2 && hm<=String(w.jamSelesai||'17:00')){
@@ -17914,7 +17924,7 @@ function reminders(){
       out.absen.push(e);
     });
   }
-  out.total = out.deadline.length+out.piutang.length+out.fu.length+out.absen.length+out.quote.length;
+  out.total = out.deadline.length+out.piutang.length+out.fu.length+out.absen.length;
   return out;
 }
 function updateBadge(){
@@ -17978,10 +17988,7 @@ function tabRingkasan(){
   h += remBlock('Deadline H-'+c.remDeadlineHari+' &amp; telat', r.deadline.map(x=>'<div class="bz-rem"><div><b>'+E(x.p.namaKlien||x.p.id)+'</b> · '+pcsOf(x.p)+' pcs · '+E(STATUS_LABEL[x.p.status]||x.p.status)+'<br><small>Deadline '+fmtD(x.p.deadline)+(x.p.namaProduksi?' · Produksi: '+E(x.p.namaProduksi):'')+'</small></div><div><span class="bz-tag '+(x.dl<0?'r':x.dl<=1?'y':'b')+'">'+(x.dl<0?'Telat '+(-x.dl)+' hr':x.dl===0?'Hari ini':'H-'+x.dl)+'</span> <button class="bz-btn sm ghost" onclick="bizOpenProject('+J(x.p.id)+')">Buka</button></div></div>'));
   h += remBlock('Piutang belum lunas', r.piutang.slice(0,40).map(x=>{ const msg = 'Selamat '+(new Date().getHours()<15?'siang':'sore')+', Kak '+(x.i.custName||'')+'. Kami dari TENX Apparel, mengingatkan nota #'+x.i.invNo+' masih ada sisa pembayaran '+R(x.s)+'. Mohon konfirmasi jadwal pelunasannya ya Kak. Terima kasih.';
     return '<div class="bz-rem"><div><b>#'+E(x.i.invNo)+' · '+E(x.i.custName||'')+'</b><br><small>Total '+R(x.i.total)+' · sisa <b>'+R(x.s)+'</b> · umur '+x.age+' hr'+(x.over!=null&&x.over>=0?' · lewat jatuh tempo '+x.over+' hr':'')+'</small></div><div>'+(x.i.custPhone?'<a class="bz-btn sm green" target="_blank" href="'+EA(waUrl(x.i.custPhone,msg))+'">WA tagih</a>':'<span class="bz-tag">tanpa HP</span>')+'</div></div>'; }));
-  h += remBlock('Follow-up prospek / penawaran lewat '+c.remFuHari+' hari', r.fu.slice(0,40).map(x=> x.pr
-    ? '<div class="bz-rem"><div><b>'+E(x.pr.namaPic||'-')+'</b> · '+E(x.pr.namaEvent||'')+'<br><small>Marketing: '+E(x.pr.employeeName||'-')+' · tahap '+STAGE_LBL[x.st]+' · '+x.days+' hr tanpa aktivitas</small></div><div>'+(x.pr.noWa?'<a class="bz-btn sm green" target="_blank" href="'+EA(waUrl(x.pr.noWa,'Halo Kak '+(x.pr.namaPic||'')+', kami dari TENX Apparel. Menindaklanjuti obrolan kita sebelumnya soal '+(x.pr.jenisProduk||'pesanan seragam/kaos')+', apakah masih ada yang ingin ditanyakan atau mau kami kirimkan penawaran terbaru?'))+'">WA</a> ':'')+'<button class="bz-btn sm ghost" onclick="bizFuProspect('+J(x.pr.id)+')">Catat FU</button></div></div>'
-    : '<div class="bz-rem"><div><b>Penawaran '+E(x.q.id)+'</b> · '+E(x.q.custName||'')+' · '+R(x.q.rev)+'<br><small>Terkirim, belum ada kabar '+x.days+' hr</small></div><div><button class="bz-btn sm ghost" onclick="bizOpenQuote('+J(x.q.id)+')">Buka</button></div></div>'));
-  h += remBlock('Penawaran kedaluwarsa', r.quote.map(q=>'<div class="bz-rem"><div><b>'+E(q.id)+'</b> · '+E(q.custName||'')+' · '+R(q.rev)+'<br><small>Berlaku sampai '+fmtD(q.validUntil)+'</small></div><button class="bz-btn sm ghost" onclick="bizOpenQuote('+J(q.id)+')">Buka</button></div>'));
+  h += remBlock('Follow-up prospek lewat '+c.remFuHari+' hari', r.fu.slice(0,40).map(x=> '<div class="bz-rem"><div><b>'+E(x.pr.namaPic||'-')+'</b> · '+E(x.pr.namaEvent||'')+'<br><small>Marketing: '+E(x.pr.employeeName||'-')+' · tahap '+STAGE_LBL[x.st]+' · '+x.days+' hr tanpa aktivitas</small></div><div>'+(x.pr.noWa?'<a class="bz-btn sm green" target="_blank" href="'+EA(waUrl(x.pr.noWa,'Halo Kak '+(x.pr.namaPic||'')+', kami dari TENX Apparel. Menindaklanjuti obrolan kita sebelumnya soal '+(x.pr.jenisProduk||'pesanan seragam/kaos')+', apakah masih ada yang ingin ditanyakan atau mau kami kirimkan penawaran terbaru?'))+'">WA</a> ':'')+'<button class="bz-btn sm ghost" onclick="bizFuProspect('+J(x.pr.id)+')">Catat FU</button></div></div>'));
   h += remBlock('Belum absen hari ini', r.absen.length ? ['<div style="padding:8px 0;font-size:13px;">'+r.absen.map(e=>'<span class="bz-tag y" style="margin:2px">'+E(e.name)+'</span>').join(' ')+'</div>'] : []);
   return h;
 }
@@ -17989,210 +17996,6 @@ function remBlock(title, rows){
   return '<div class="bz-card"><h3 style="margin-top:0">'+title+' <span class="bz-tag '+(rows.length?'r':'g')+'">'+rows.length+'</span></h3>'+(rows.length?rows.join(''):'<div class="bz-empty">Tidak ada. Aman ✓</div>')+'</div>';
 }
 function openProject(id){ try{ wfsOpenProject(id); }catch(e){ showMode('workflow'); } }
-
-/* ===================== PENAWARAN + KALKULATOR HPP ===================== */
-let QF = null;
-const blankItem = () => ({desc:'', qty:1, price:0, bahan:0, sablon:0, jahit:0, lain:0});
-function qCalc(F){
-  const c = cfg(); let qty = 0, revItems = 0, cost = 0;
-  F.items.forEach(i=>{ qty += num(i.qty); revItems += num(i.qty)*num(i.price); cost += num(i.qty)*(num(i.bahan)+num(i.sablon)+num(i.jahit)+num(i.lain)); });
-  const rev = revItems + num(F.ongkirTagih) - num(F.diskon);
-  const cost2 = cost + num(F.ongkirBiaya);
-  const k = F.mktId ? num(c.komisiMkt)/100 : 0;
-  const komisi = Math.max(0, rev)*k;
-  const totalCost = cost2 + komisi, profit = rev - totalCost, margin = rev>0 ? profit/rev : null;
-  const m = num(c.minMargin)/100;
-  const minP = F.items.map(i=>{ const u = num(i.bahan)+num(i.sablon)+num(i.jahit)+num(i.lain) + (qty? num(F.ongkirBiaya)/qty : 0); const den = 1-m-k; return den>0 ? Math.ceil(u/den/500)*500 : null; });
-  return { qty, revItems, rev, cost:cost2, komisi, totalCost, profit, margin, minP, hppProduk:cost };
-}
-function marginTag(m, profit){
-  if(m==null) return '<span class="bz-tag">-</span>';
-  const min = num(cfg().minMargin)/100;
-  if(profit<0) return '<span class="bz-tag r">RUGI '+Math.round(m*100)+'%</span>';
-  if(m<min) return '<span class="bz-tag y">Tipis '+Math.round(m*100)+'%</span>';
-  return '<span class="bz-tag g">'+Math.round(m*100)+'%</span>';
-}
-function qItemsHtml(){
-  return QF.items.map((it,i)=>{
-    const hpp = num(it.bahan)+num(it.sablon)+num(it.jahit)+num(it.lain);
-    return '<div class="bz-card" style="padding:10px;margin-bottom:8px;background:#fff">'+
-      '<div class="bz-two"><div><label>Item / produk</label><input list="bzDesc" value="'+EA(it.desc)+'" placeholder="cth. Jersey sublim full print" oninput="bizQi('+i+',\'desc\',this.value)" onchange="bizQfill('+i+')"></div>'+
-      '<div class="bz-two"><div><label>Qty (pcs)</label><input type="number" min="0" inputmode="numeric" value="'+EA(it.qty)+'" oninput="bizQi('+i+',\'qty\',this.value)"></div><div><label>Harga jual / pcs</label><input type="number" min="0" inputmode="numeric" value="'+EA(it.price)+'" oninput="bizQi('+i+',\'price\',this.value)"></div></div></div>'+
-      '<div style="font-size:11px;font-weight:700;color:#5B5449;margin:8px 0 0">HPP per pcs</div>'+
-      '<div class="bz-two" style="grid-template-columns:repeat(4,1fr)">'+['bahan','sablon','jahit','lain'].map(k=>'<div><label>'+({bahan:'Bahan',sablon:'Sablon',jahit:'Jahit',lain:'Packing/lain'})[k]+'</label><input type="number" min="0" inputmode="numeric" value="'+EA(it[k])+'" oninput="bizQi('+i+',\''+k+'\',this.value)"></div>').join('')+'</div>'+
-      '<div style="display:flex;justify-content:space-between;gap:8px;align-items:center;margin-top:6px;font-size:12.5px"><span id="bzQih'+i+'"></span>'+(QF.items.length>1?'<button class="bz-btn sm ghost rust" onclick="bizQdel('+i+')">Hapus item</button>':'')+'</div></div>';
-  }).join('');
-}
-function qSumHtml(){
-  const F = QF, r = qCalc(F), c = cfg();
-  let h = '<b>Pendapatan</b> '+R(r.rev)+(num(F.ongkirTagih)||num(F.diskon)?' <small>(item '+R(r.revItems)+' + ongkir ditagih '+R(num(F.ongkirTagih))+' − diskon '+R(num(F.diskon))+')</small>':'')+'<br>'+
-    '<b>HPP produk</b> '+R(r.hppProduk)+' + ongkir biaya '+R(num(F.ongkirBiaya))+(r.komisi?' + komisi marketing '+R(r.komisi)+' ('+c.komisiMkt+'%)':'')+' = <b>'+R(r.totalCost)+'</b><br>'+
-    '<b>Laba kotor</b> <b class="'+(r.profit<0?'bad':'good')+'">'+R(r.profit)+'</b> · margin '+(r.margin==null?'-':'<b class="'+(r.profit<0?'bad':r.margin<num(c.minMargin)/100?'bad':'good')+'">'+(r.margin*100).toFixed(1)+'%</b>')+' (batas minimal '+c.minMargin+'%)';
-  if(r.profit<0) h += '<br><b class="bad">⛔ ORDER INI RUGI. Naikkan harga atau turunkan HPP sebelum dikirim.</b>';
-  else if(r.margin!=null && r.margin<num(c.minMargin)/100) h += '<br><b class="bad">⚠️ Margin di bawah batas minimal.</b>';
-  const need = F.items.map((it,i)=> (r.minP[i] && num(it.price)<r.minP[i]) ? '<br>• '+E(it.desc||'Item '+(i+1))+': harga minimal ± <b>'+R(r.minP[i])+'</b>/pcs (sekarang '+R(num(it.price))+')' : '').join('');
-  if(need) h += '<br><b>Harga jual minimal agar margin ≥ '+c.minMargin+'%:</b>'+need;
-  return h;
-}
-function qFeasHtml(){ const r = qCalc(QF); return feasText(r.qty, QF.deadline||'', ''); }
-function qRefreshCalc(){
-  const s = $('bzQSum'); if(s) s.innerHTML = qSumHtml();
-  const f = $('bzQFeas'); if(f) f.innerHTML = qFeasHtml();
-  QF.items.forEach((it,i)=>{ const el = $('bzQih'+i); if(el){ const h = num(it.bahan)+num(it.sablon)+num(it.jahit)+num(it.lain), m = num(it.price)>0 ? (num(it.price)-h)/num(it.price) : null; el.innerHTML = 'HPP/pcs <b>'+R(h)+'</b> · laba/pcs <b>'+R(num(it.price)-h)+'</b> '+marginTag(m, num(it.price)-h); } });
-}
-window.bizQi = (i,k,v)=>{ QF.items[i][k] = (k==='desc') ? v : v; qRefreshCalc(); };
-window.bizQf = (k,v)=>{ QF[k] = v; qRefreshCalc(); };
-window.bizQdel = i=>{ QF.items.splice(i,1); $('bzQItems').innerHTML = qItemsHtml(); qRefreshCalc(); };
-window.bizQadd = ()=>{ QF.items.push(blankItem()); $('bzQItems').innerHTML = qItemsHtml(); qRefreshCalc(); };
-window.bizQfill = i=>{
-  const it = QF.items[i], k = nk(it.desc); if(!k) return;
-  if(num(it.bahan)||num(it.sablon)||num(it.jahit)||num(it.lain)) return;
-  let hit = null; B.quotes.slice().sort((a,b)=>(b.createdAt||0)-(a.createdAt||0)).some(q=>(q.items||[]).some(x=>{ if(nk(x.desc)===k && (num(x.bahan)+num(x.sablon)+num(x.jahit)+num(x.lain))>0){ hit = x; return true; } return false; }));
-  if(hit){ ['bahan','sablon','jahit','lain'].forEach(f=>it[f]=num(hit[f])); if(!num(it.price)) it.price = num(hit.price); $('bzQItems').innerHTML = qItemsHtml(); qRefreshCalc(); toast('HPP & harga diisi dari penawaran sebelumnya (bisa diubah)'); }
-};
-window.bizQcust = id=>{ const c = B.custs.find(x=>x.id===id); QF.custId = id||''; if(c){ QF.custName = c.nama; QF.custPhone = c.hp||''; $('bzQName').value = c.nama; $('bzQPhone').value = c.hp||''; } };
-window.bizQpros = id=>{
-  QF.prospectId = id||''; const pr = B.pros.find(x=>x.id===id); if(!pr) return;
-  QF.custName = QF.custName || pr.namaPic || pr.namaEvent || ''; QF.custPhone = QF.custPhone || pr.noWa || '';
-  QF.mktId = pr.employeeId||''; QF.mktName = pr.employeeName||'';
-  if(!QF.items[0].desc && pr.jenisProduk) QF.items[0].desc = pr.jenisProduk;
-  if(num(QF.items[0].qty)<=1 && pr.estimasiPcs) QF.items[0].qty = num(pr.estimasiPcs);
-  openQuoteForm(QF, true);
-};
-window.bizQmkt = id=>{ const e = B.emps.find(x=>x.id===id); QF.mktId = id||''; QF.mktName = e ? e.name : ''; qRefreshCalc(); };
-function qNextId(){
-  const d = new Date(), pre = 'Q'+String(d.getFullYear()).slice(2)+pad(d.getMonth()+1)+'-';
-  let n = B.quotes.filter(q=>String(q.id).startsWith(pre)).length+1;
-  while(B.quotes.some(q=>q.id===pre+String(n).padStart(3,'0'))) n++;
-  return pre+String(n).padStart(3,'0');
-}
-function openQuoteForm(F, keep){
-  QF = F;
-  const ro = !!F.invNo;
-  const mkts = B.emps.filter(e=>e.active!==false);
-  modal('<h3>'+(F.id?'Penawaran '+E(F.id):'Penawaran Baru')+'</h3><div class="bz-sub">Hitung HPP sebelum harga dikirim. Penawaran yang di-ACC bisa langsung jadi nota + project.</div>'+
-    (ro?'<div class="bz-note">Penawaran ini sudah dikonversi ke Nota #'+E(F.invNo)+'. Data dikunci.</div>':'')+
-    '<datalist id="bzDesc">'+Array.from(new Set(B.quotes.flatMap(q=>(q.items||[]).map(x=>x.desc)).filter(Boolean))).slice(0,80).map(d=>'<option value="'+EA(d)+'">').join('')+'</datalist>'+
-    '<div class="bz-two"><div><label>Pelanggan tersimpan</label><select onchange="bizQcust(this.value)"><option value="">— pelanggan baru / ketik manual —</option>'+B.custs.slice().sort((a,b)=>String(a.nama).localeCompare(String(b.nama))).map(c=>'<option value="'+EA(c.id)+'" '+(F.custId===c.id?'selected':'')+'>'+E(c.nama)+(c.hp?' · '+E(c.hp):'')+'</option>').join('')+'</select></div>'+
-    '<div><label>Dari prospek marketing (opsional)</label><select onchange="bizQpros(this.value)"><option value="">— tidak ditautkan —</option>'+B.pros.filter(p=>stageOf(p)!=='order'&&stageOf(p)!=='bayar'&&stageOf(p)!=='hilang' || p.id===F.prospectId).slice(0,150).map(p=>'<option value="'+EA(p.id)+'" '+(F.prospectId===p.id?'selected':'')+'>'+E((p.namaPic||'-')+' · '+(p.namaEvent||'')+' ('+(p.employeeName||'')+')')+'</option>').join('')+'</select></div></div>'+
-    '<div class="bz-two"><div><label>Nama pelanggan *</label><input id="bzQName" value="'+EA(F.custName)+'" oninput="bizQf(\'custName\',this.value)"></div><div><label>No. HP / WA</label><input id="bzQPhone" value="'+EA(F.custPhone)+'" oninput="bizQf(\'custPhone\',this.value)"></div></div>'+
-    '<div class="bz-two"><div><label>Marketing / PIC (untuk komisi)</label><select onchange="bizQmkt(this.value)"><option value="">— tanpa komisi marketing —</option>'+mkts.map(e=>'<option value="'+EA(e.id)+'" '+(F.mktId===e.id?'selected':'')+'>'+E(e.name)+'</option>').join('')+'</select></div>'+
-    '<div><label>Rencana deadline selesai</label><input type="date" value="'+EA(F.deadline||'')+'" onchange="bizQf(\'deadline\',this.value)"></div></div>'+
-    '<div id="bzQFeas"></div>'+
-    '<h3 style="margin-top:14px">Item &amp; HPP</h3><div id="bzQItems">'+qItemsHtml()+'</div>'+
-    (ro?'':'<button class="bz-btn ghost sm" onclick="bizQadd()">+ Tambah item</button>')+
-    '<div class="bz-two" style="margin-top:8px"><div><label>Ongkir — biaya kita (Rp)</label><input type="number" inputmode="numeric" value="'+EA(F.ongkirBiaya)+'" oninput="bizQf(\'ongkirBiaya\',this.value)"></div><div><label>Ongkir — ditagih ke customer (Rp)</label><input type="number" inputmode="numeric" value="'+EA(F.ongkirTagih)+'" oninput="bizQf(\'ongkirTagih\',this.value)"></div>'+
-    '<div><label>Diskon (Rp)</label><input type="number" inputmode="numeric" value="'+EA(F.diskon)+'" oninput="bizQf(\'diskon\',this.value)"></div><div><label>Berlaku sampai</label><input type="date" value="'+EA(F.validUntil||'')+'" onchange="bizQf(\'validUntil\',this.value)"></div></div>'+
-    '<label>Catatan untuk customer</label><textarea rows="2" oninput="bizQf(\'notes\',this.value)">'+E(F.notes||'')+'</textarea>'+
-    '<div class="bz-sum" id="bzQSum"></div>'+
-    '<div class="bz-acts">'+
-      (F.id&&!ro?'<button class="bz-btn ghost rust" onclick="bizQReject('+J(F.id)+')">Tolak / Batal</button>':'')+
-      (F.id?'<button class="bz-btn ghost" onclick="bizQPrint()">Cetak</button><button class="bz-btn ghost" onclick="bizQWa()">Kirim WA</button>':'')+
-      (ro?'<button class="bz-btn" onclick="bizOpenProject('+J(F.projectId||'')+')">Buka Project</button>':'<button class="bz-btn ghost" onclick="bizQSave()">Simpan</button>'+(F.id?'<button class="bz-btn green" onclick="bizQConvert()">ACC → Buat Nota &amp; Project</button>':''))+
-    '</div>', true);
-  qRefreshCalc();
-}
-function newQuote(prefill){
-  const c = cfg();
-  openQuoteForm(Object.assign({ id:'', custId:'', custName:'', custPhone:'', prospectId:'', mktId:'', mktName:'', items:[blankItem()], ongkirBiaya:0, ongkirTagih:0, diskon:0, deadline:'', validUntil:ymd(addDays(new Date(), num(c.quoteValidDays))), notes:'', status:'draft' }, prefill||{}));
-}
-window.bizNewQuote = newQuote;
-window.bizOpenQuote = id=>{ const q = B.quotes.find(x=>x.id===id); if(!q) return; openQuoteForm(JSON.parse(JSON.stringify(q))); };
-function qPayload(){
-  const F = QF, r = qCalc(F);
-  return Object.assign({}, F, { items:F.items.map(i=>({desc:String(i.desc||'').trim(), qty:num(i.qty), price:num(i.price), bahan:num(i.bahan), sablon:num(i.sablon), jahit:num(i.jahit), lain:num(i.lain)})),
-    ongkirBiaya:num(F.ongkirBiaya), ongkirTagih:num(F.ongkirTagih), diskon:num(F.diskon),
-    rev:Math.round(r.rev), cost:Math.round(r.totalCost), profit:Math.round(r.profit), margin:r.margin==null?null:Math.round(r.margin*1000)/10, qty:r.qty,
-    updatedAt:Date.now() });
-}
-window.bizQSave = async function(){
-  const F = QF; if(!String(F.custName||'').trim()){ alert('Nama pelanggan wajib diisi.'); return; }
-  if(!F.items.some(i=>String(i.desc||'').trim() && num(i.qty)>0)){ alert('Isi minimal satu item dengan qty.'); return; }
-  const r = qCalc(F);
-  if(r.profit<0 && !confirm('Penawaran ini RUGI ('+R(r.profit)+'). Tetap simpan?')) return;
-  const rec = qPayload(); if(!rec.id){ rec.id = qNextId(); rec.createdAt = Date.now(); rec.createdBy = who(); rec.status = 'draft'; }
-  try{ await db.collection('bizQuotes').doc(rec.id).set(rec, {merge:true}); QF.id = rec.id; toast('Penawaran '+rec.id+' tersimpan'); close(); }catch(e){ alert('Gagal menyimpan: '+e.message); }
-};
-window.bizQPrint = function(){
-  const F = QF, r = qCalc(F), items = F.items.filter(i=>num(i.qty)>0);
-  const s = storeInfo();
-  let rows = items.map((i,n)=>'<tr><td>'+(n+1)+'</td><td>'+E(i.desc)+'</td><td class="n">'+num(i.qty)+'</td><td class="n">'+R(num(i.price))+'</td><td class="n">'+R(num(i.qty)*num(i.price))+'</td></tr>').join('');
-  if(num(F.ongkirTagih)) rows += '<tr><td></td><td>Ongkos kirim</td><td class="n">1</td><td class="n">'+R(num(F.ongkirTagih))+'</td><td class="n">'+R(num(F.ongkirTagih))+'</td></tr>';
-  if(num(F.diskon)) rows += '<tr><td></td><td>Diskon</td><td class="n"></td><td class="n"></td><td class="n">−'+R(num(F.diskon))+'</td></tr>';
-  printDoc(docHead('PENAWARAN HARGA', F.id||'(draft)')+'<div class="meta"><div><b>Kepada:</b><br>'+E(F.custName)+'<br>'+E(F.custPhone||'')+'</div><div style="text-align:right"><b>Tanggal:</b> '+fmtD(F.createdAt||Date.now())+'<br><b>Berlaku s/d:</b> '+fmtD(F.validUntil)+(F.deadline?'<br><b>Target selesai:</b> '+fmtD(F.deadline):'')+'</div></div>'+
-    '<table><thead><tr><th>No</th><th>Deskripsi</th><th class="n">Qty</th><th class="n">Harga</th><th class="n">Jumlah</th></tr></thead><tbody>'+rows+'<tr><td colspan="4" class="n"><b>TOTAL</b></td><td class="n"><b>'+R(r.rev)+'</b></td></tr></tbody></table>'+
-    (F.notes?'<p><b>Catatan:</b> '+E(F.notes)+'</p>':'')+
-    '<p style="font-size:12px">Pembayaran: DP sesuai kesepakatan, pelunasan sebelum pengiriman.'+(s.bri?'<br>Rekening BRI '+E(s.bri):'')+(s.dana?' · DANA '+E(s.dana):'')+(s.an?' a.n. '+E(s.an):'')+'</p>'+
-    '<p style="font-size:12px;color:#666">Harga dapat berubah apabila jumlah, bahan, atau desain berubah dari penawaran ini.</p>', 'Penawaran');
-};
-window.bizQWa = async function(){
-  const F = QF; if(!F.id){ alert('Simpan penawaran dulu.'); return; }
-  const r = qCalc(F);
-  const msg = '*TENX APPAREL — Penawaran '+F.id+'*\nHalo Kak '+(F.custName||'')+', berikut penawaran kami:\n\n'+F.items.filter(i=>num(i.qty)>0).map(i=>'- '+i.desc+' x'+num(i.qty)+' @ '+R(num(i.price))).join('\n')+(num(F.ongkirTagih)?'\n- Ongkir '+R(num(F.ongkirTagih)):'')+(num(F.diskon)?'\n- Diskon -'+R(num(F.diskon)):'')+'\n\n*Total: '+R(r.rev)+'*\n'+(F.deadline?'Target selesai: '+fmtD(F.deadline)+'\n':'')+'Berlaku sampai '+fmtD(F.validUntil)+'.\nJika setuju, kami lanjutkan dengan DP. Terima kasih.';
-  try{ if(F.status==='draft'){ await db.collection('bizQuotes').doc(F.id).update({status:'terkirim', sentAt:Date.now()}); QF.status='terkirim'; } }catch(e){}
-  window.open(waUrl(F.custPhone, msg), '_blank');
-};
-window.bizQReject = async function(id){
-  const why = prompt('Alasan penawaran tidak jadi? (harga / kompetitor / batal / lainnya)'); if(why===null) return;
-  try{ await db.collection('bizQuotes').doc(id).update({status:'ditolak', rejectReason:why, closedAt:Date.now()}); toast('Penawaran ditutup'); close(); }catch(e){ alert(e.message); }
-};
-window.bizQConvert = async function(){
-  const F = QF; if(!F.id){ alert('Simpan penawaran dulu.'); return; }
-  if(F.invNo){ alert('Sudah dikonversi.'); return; }
-  const rec = qPayload(); const r = qCalc(F);
-  if(!rec.custName.trim()){ alert('Nama pelanggan wajib diisi.'); return; }
-  if(r.profit<0 && !confirm('Order ini RUGI ('+R(r.profit)+'). Tetap lanjut jadikan nota?')) return;
-  if(r.margin!=null && r.profit>=0 && r.margin<num(cfg().minMargin)/100 && !confirm('Margin '+(r.margin*100).toFixed(1)+'% di bawah batas minimal '+cfg().minMargin+'%. Tetap lanjut?')) return;
-  if(!confirm('ACC penawaran '+F.id+' dan buat Nota + Project di Alur Kerja sekarang?')) return;
-  try{
-    let custId = F.custId;
-    if(!custId){ const m = matchCustomer(rec.custName, rec.custPhone); if(m && m.c) custId = m.c.id; }
-    if(!custId){ custId = uid('C'); await db.collection('bizCustomers').doc(custId).set({ id:custId, nama:cleanName(rec.custName), hp:rec.custPhone||'', alamat:'', catatan:'', createdAt:Date.now(), createdBy:who(), source:'penawaran' }); }
-    const invNo = await getNextInvoiceNumber(), pid = 'INV-'+invNo, today = todayS();
-    const items = rec.items.filter(i=>i.qty>0).map(i=>({desc:i.desc, price:i.price, qty:i.qty}));
-    const prodItems = items.slice();
-    if(rec.ongkirTagih) items.push({desc:'Ongkos kirim', price:rec.ongkirTagih, qty:1});
-    if(rec.diskon) items.push({desc:'Diskon', price:-rec.diskon, qty:1});
-    const total = items.reduce((s,i)=>s+i.price*i.qty,0);
-    const inv = { invNo:String(invNo), custName:rec.custName, custPhone:rec.custPhone||'', invDate:today, dueDate:ymd(addDays(new Date(),14)), items, subtotal:total, total,
-      notes:(rec.notes||'')+((rec.notes?'\n':'')+'Dari penawaran '+rec.id), totalDibayar:0, payments:[], createdBy:who(), createdAt:new Date().toISOString(),
-      projectId:pid, customerId:custId, quoteId:rec.id, estHpp:rec.cost, estMargin:rec.margin };
-    if(rec.mktId){ inv.marketingId = rec.mktId; inv.marketingName = rec.mktName; }
-    if(rec.prospectId) inv.prospectId = rec.prospectId;
-    const proj = { id:pid, namaKlien:rec.custName, noHp:rec.custPhone||'', via:'Penawaran', briefDesain:'Pesanan dari penawaran '+rec.id+': '+prodItems.map(l=>l.desc+' ×'+l.qty).join(', '),
-      ukuran:prodItems.map(l=>({ukuran:String(l.desc||''), qty:Number(l.qty)||0})), referensi:[], namaDesainer:'', namaProduksi:'', komisiPerPcs:0, status:'menunggu_pembayaran', createdAt:Date.now(),
-      desainMulai:null, pedomanDesain:'', pedomanGambar:[], listDesain:'', deadline:rec.deadline||'', produksiMulai:null, selesaiAt:null, invNo:String(invNo), customerId:custId, quoteId:rec.id };
-    if(rec.deadline){ const ck = checkDate(rec.qty, rec.deadline, pid); proj.dlRisk = { at:Date.now(), ok:ck.ok, util:isFinite(ck.util)?Math.round(ck.util*100):999, demand:ck.demand, cap:ck.cap, deadline:rec.deadline }; }
-    if(rec.mktId){ proj.marketingId = rec.mktId; proj.marketingName = rec.mktName; }
-    const b = db.batch();
-    b.set(db.collection('invoices').doc(String(invNo)), inv);
-    b.set(db.collection('projects').doc(pid), proj);
-    b.set(db.collection('bizQuotes').doc(rec.id), Object.assign(rec, { status:'acc', invNo:String(invNo), projectId:pid, customerId:custId, convertedAt:Date.now() }), {merge:true});
-    if(rec.prospectId) b.set(db.collection('wspMarketingProspects').doc(rec.prospectId), { invNo:String(invNo), quoteId:rec.id, projectId:pid, customerId:custId, bizStage:'order', updatedAt:new Date().toISOString() }, {merge:true});
-    await b.commit();
-    toast('✓ Nota #'+invNo+' & project dibuat dari '+rec.id); close();
-    if(confirm('Nota #'+invNo+' dan project sudah dibuat. Buka project di Alur Kerja?')) openProject(pid);
-  }catch(e){ console.error(e); alert('Gagal konversi: '+e.message); }
-};
-function tabPenawaran(){
-  const f = Z.qFilter, T = TODAY();
-  const list = B.quotes.slice().sort((a,b)=>(b.createdAt||0)-(a.createdAt||0));
-  const cnt = s => list.filter(q=>q.status===s).length;
-  const month = monthOf(Date.now());
-  const accM = list.filter(q=>q.status==='acc' && monthOf(q.convertedAt)===month);
-  const open = list.filter(q=>q.status==='draft'||q.status==='terkirim');
-  const rows = list.filter(q=>f==='semua'||q.status===f);
-  const stl = { draft:'', terkirim:'b', acc:'g', ditolak:'r' };
-  let h = '<div class="bz-grid"><div class="bz-stat"><b>'+open.length+'</b><span>Penawaran terbuka · '+R(open.reduce((a,q)=>a+num(q.rev),0))+'</span></div>'+
-    '<div class="bz-stat ok"><b>'+accM.length+'</b><span>ACC bulan ini · '+R(accM.reduce((a,q)=>a+num(q.rev),0))+'</span></div>'+
-    '<div class="bz-stat"><b>'+(list.length? Math.round(cnt('acc')/Math.max(1,cnt('acc')+cnt('ditolak'))*100):0)+'%</b><span>Win rate (ACC / ACC+tolak)</span></div>'+
-    '<div class="bz-stat '+(list.filter(q=>q.profit<0&&q.status!=='ditolak').length?'warn':'')+'"><b>'+list.filter(q=>q.margin!=null&&q.margin<num(cfg().minMargin)&&(q.status==='draft'||q.status==='terkirim')).length+'</b><span>Terbuka dgn margin tipis/rugi</span></div></div>';
-  h += '<div class="bz-row"><button class="bz-btn" onclick="bizNewQuote()">+ Penawaran Baru</button>'+['semua','draft','terkirim','acc','ditolak'].map(s=>'<button class="bz-btn sm '+(f===s?'':'ghost')+'" onclick="bizSet(\'qFilter\','+J(s)+')">'+s+(s!=='semua'?' ('+cnt(s)+')':'')+'</button>').join('')+'</div>';
-  h += '<div class="bz-card bz-scroll">'+(rows.length?'<table class="bz-tbl"><thead><tr><th>No</th><th>Pelanggan</th><th>Qty</th><th>Nilai</th><th>Margin</th><th>Deadline</th><th>Status</th><th></th></tr></thead><tbody>'+rows.slice(0,150).map(q=>{
-    const exp = (q.status==='draft'||q.status==='terkirim') && q.validUntil && parseD(q.validUntil)<T;
-    return '<tr><td><b>'+E(q.id)+'</b><br><small>'+fmtD(q.createdAt)+'</small></td><td>'+E(q.custName)+'<br><small>'+E(q.mktName||'')+'</small></td><td>'+num(q.qty)+'</td><td>'+R(q.rev)+'</td><td>'+marginTag(q.margin==null?null:q.margin/100, q.profit)+'</td><td>'+(q.deadline?fmtD(q.deadline):'-')+'</td><td><span class="bz-tag '+(stl[q.status]||'')+'">'+E(q.status)+'</span>'+(exp?' <span class="bz-tag r">kedaluwarsa</span>':'')+(q.invNo?'<br><small>Nota #'+E(q.invNo)+'</small>':'')+'</td><td style="white-space:nowrap"><button class="bz-btn sm ghost" onclick="bizOpenQuote('+J(q.id)+')">Buka</button>'+((q.status==='terkirim')?' <button class="bz-btn sm ghost" onclick="bizFuQuote('+J(q.id)+')">FU</button>':'')+'</td></tr>'; }).join('')+'</tbody></table>' : '<div class="bz-empty">Belum ada penawaran. Klik “+ Penawaran Baru” — hitung HPP dulu supaya tidak ada order rugi.</div>')+'</div>';
-  return h;
-}
 
 window.bizOpenProject = openProject;
 
@@ -18357,10 +18160,9 @@ window.bizCustOpen = function(id){
     (id?'<h3 style="margin-top:14px">Riwayat nota</h3><div class="bz-scroll" style="max-height:180px;overflow:auto">'+(s.inv.length?'<table class="bz-tbl"><tbody>'+s.inv.sort((a,b)=>String(b.invDate).localeCompare(String(a.invDate))).map(i=>'<tr><td>#'+E(i.invNo)+'</td><td>'+fmtD(i.invDate)+'</td><td>'+R(i.total)+'</td><td>'+(invSisa(i)?'<span class="bz-tag y">sisa '+R(invSisa(i))+'</span>':'<span class="bz-tag g">lunas</span>')+'</td></tr>').join('')+'</tbody></table>':'<div class="bz-empty">Belum ada nota tertaut.</div>')+'</div>'+
     '<label>Tautkan nota lama secara manual</label><select id="bzCl" onchange="bizCustAttach('+J(id)+',this.value)"><option value="">— pilih nota yang belum tertaut —</option>'+unl.map(i=>'<option value="'+EA(i.invNo)+'">#'+E(i.invNo)+' · '+E(i.custName||'')+' · '+R(i.total)+'</option>').join('')+'</select>'+
     '<label>Pesan promosi ulang (WhatsApp)</label><textarea id="bzCp" rows="3">'+E(promo)+'</textarea>':'')+
-    '<div class="bz-acts">'+(id?'<button class="bz-btn ghost" onclick="bizCustPromo()">Kirim promosi WA</button><button class="bz-btn ghost" onclick="bizCustQuote('+J(id)+')">Buat penawaran</button>':'')+'<button class="bz-btn" onclick="bizCustSave('+J(id)+')">Simpan</button></div>', true);
+    '<div class="bz-acts">'+(id?'<button class="bz-btn ghost" onclick="bizCustPromo()">Kirim promosi WA</button>':'')+'<button class="bz-btn" onclick="bizCustSave('+J(id)+')">Simpan</button></div>', true);
 };
 window.bizCustPromo = function(){ window.open(waUrl($('bzCh').value, $('bzCp').value), '_blank'); };
-window.bizCustQuote = function(id){ const c = B.custs.find(x=>x.id===id); newQuote({ custId:id, custName:c?c.nama:'', custPhone:c?c.hp:'' }); };
 window.bizCustSave = async function(id){
   const nama = $('bzCn').value.trim(); if(!nama){ alert('Nama wajib diisi'); return; }
   const hp = $('bzCh').value.trim();
@@ -18408,17 +18210,15 @@ function tabFunnel(){
   h += '<div class="bz-card bz-scroll"><h3 style="margin-top:0">Per marketing</h3>'+(rows.length?'<table class="bz-tbl"><thead><tr><th>Marketing</th><th>Prospek</th><th>Hubungi</th><th>Penawaran</th><th>FU</th><th>Order</th><th>Bayar</th><th>Konv. prospek→order</th><th>Nilai order</th><th>Uang masuk</th><th>Komisi ('+c.komisiMkt+'%)</th></tr></thead><tbody>'+rows.map(r=>'<tr><td><b>'+E(r.m.name)+'</b></td><td>'+r.prospek+'</td><td>'+r.kontak+'</td><td>'+r.quo+'</td><td>'+r.fu+'</td><td>'+r.order+'</td><td>'+r.bayar+'</td><td>'+pct(r.order,r.prospek)+'</td><td>'+R(r.nilai)+'</td><td>'+R(r.cash)+'</td><td><b>'+R(r.komisi)+'</b></td></tr>').join('')+'</tbody></table><div class="bz-note">Komisi dihitung otomatis dari <b>uang yang benar-benar masuk</b> pada bulan terpilih untuk nota yang ditautkan ke marketing (lewat penawaran ACC atau tautan manual). Persentase dapat diubah di Pengaturan, dan SOP menyebut komisi “sesuai sistem komisi perusahaan”.</div>':'<div class="bz-empty">Belum ada data marketing.</div>')+'</div>';
   const act = B.pros.filter(p=>{ const s = stageOf(p); return s!=='hilang' && s!=='bayar'; }).sort((a,b)=>lastAct(a)-lastAct(b)).slice(0,60);
   h += '<div class="bz-card bz-scroll"><h3 style="margin-top:0">Prospek aktif (paling lama tak tersentuh di atas)</h3>'+(act.length?'<table class="bz-tbl"><thead><tr><th>PIC / Event</th><th>Marketing</th><th>Tahap</th><th>Terakhir</th><th></th></tr></thead><tbody>'+act.map(p=>{ const st = stageOf(p), d = lastAct(p) ? Math.floor((Date.now()-lastAct(p))/864e5) : null;
-    return '<tr><td><b>'+E(p.namaPic||'-')+'</b><br><small>'+E(p.namaEvent||'')+(p.estimasiPcs?' · est '+E(p.estimasiPcs)+' pcs':'')+'</small></td><td>'+E(p.employeeName||'-')+'</td><td><span class="bz-tag '+(st==='order'?'g':st==='pic'?'':'b')+'">'+STAGE_LBL[st]+'</span>'+(p.invNo?'<br><small>Nota #'+E(p.invNo)+'</small>':'')+'</td><td>'+(d==null?'-':'<span class="bz-tag '+(d>=num(c.remFuHari)?'r':'')+'">'+d+' hr</span>')+'</td><td style="white-space:nowrap">'+(st==='pic'||st==='penawaran'||st==='followup'?'<button class="bz-btn sm ghost" onclick="bizFuProspect('+J(p.id)+')">FU</button> <button class="bz-btn sm ghost" onclick="bizProsQuote('+J(p.id)+')">Penawaran</button> <button class="bz-btn sm ghost rust" onclick="bizProsLost('+J(p.id)+')">Tutup</button>':'')+'</td></tr>'; }).join('')+'</tbody></table>':'<div class="bz-empty">Tidak ada prospek aktif.</div>')+'</div>';
+    return '<tr><td><b>'+E(p.namaPic||'-')+'</b><br><small>'+E(p.namaEvent||'')+(p.estimasiPcs?' · est '+E(p.estimasiPcs)+' pcs':'')+'</small></td><td>'+E(p.employeeName||'-')+'</td><td><span class="bz-tag '+(st==='order'?'g':st==='pic'?'':'b')+'">'+STAGE_LBL[st]+'</span>'+(p.invNo?'<br><small>Nota #'+E(p.invNo)+'</small>':'')+'</td><td>'+(d==null?'-':'<span class="bz-tag '+(d>=num(c.remFuHari)?'r':'')+'">'+d+' hr</span>')+'</td><td style="white-space:nowrap">'+(st==='pic'||st==='penawaran'||st==='followup'?'<button class="bz-btn sm ghost" onclick="bizFuProspect('+J(p.id)+')">FU</button> <button class="bz-btn sm ghost rust" onclick="bizProsLost('+J(p.id)+')">Tutup</button>':'')+'</td></tr>'; }).join('')+'</tbody></table>':'<div class="bz-empty">Tidak ada prospek aktif.</div>')+'</div>';
   return h;
 }
-window.bizProsQuote = function(id){ newQuote(); QF.prospectId = id; bizQpros(id); };
 window.bizProsLost = async function(id){ const why = prompt('Kenapa prospek ini tidak jadi? (harga / tidak respon / kompetitor / lainnya)'); if(why===null) return; try{ await db.collection('wspMarketingProspects').doc(id).set({ bizStage:'hilang', bizLostReason:why, bizLostAt:new Date().toISOString() }, {merge:true}); toast('Prospek ditutup'); }catch(e){ alert(e.message); } };
 function fuModal(title, who2, onSave){
   window.__bzFuSave = onSave;
   modal('<h3>Catat Follow-up</h3><div class="bz-sub">'+E(title)+'</div><label>Hasil / catatan follow-up</label><textarea id="bzFuN" rows="3" placeholder="cth. sudah ditelepon, minta revisi harga, akan kabari Jumat"></textarea><div class="bz-acts"><button class="bz-btn ghost" onclick="bizClose()">Batal</button><button class="bz-btn" onclick="__bzFuSave(document.getElementById(\'bzFuN\').value)">Simpan</button></div>');
 }
 window.bizFuProspect = function(id){ const p = B.pros.find(x=>x.id===id); if(!p) return; fuModal((p.namaPic||'')+' · '+(p.namaEvent||''), '', async note=>{ try{ await db.collection('wspMarketingProspects').doc(id).update({ fuLog:firebase.firestore.FieldValue.arrayUnion({ at:new Date().toISOString(), by:who(), note:String(note||'').slice(0,300) }), lastFuAt:new Date().toISOString() }); toast('Follow-up dicatat'); close(); }catch(e){ alert(e.message); } }); };
-window.bizFuQuote = function(id){ const q = B.quotes.find(x=>x.id===id); if(!q) return; fuModal(q.id+' · '+(q.custName||''), '', async note=>{ try{ await db.collection('bizQuotes').doc(id).update({ fuLog:firebase.firestore.FieldValue.arrayUnion({ at:Date.now(), by:who(), note:String(note||'').slice(0,300) }), lastFuAt:Date.now() }); toast('Follow-up dicatat'); close(); }catch(e){ alert(e.message); } }); };
 window.bizLinkProsInv = function(){
   const pr = B.pros.filter(p=>!p.invNo && p.bizStage!=='hilang'), inv = B.invoices.filter(i=>!i.marketingId).slice(0,300);
   modal('<h3>Tautkan prospek ke nota</h3><div class="bz-sub">Untuk order lama yang tidak lewat penawaran. Setelah ditautkan, nota masuk hitungan konversi &amp; komisi marketing.</div>'+
@@ -18667,7 +18467,7 @@ window.bizSaveSettings = async function(){
 
 /* ===================== RENDER UTAMA ===================== */
 function tabs(){
-  const r = reminders(), t = [['ringkasan','Pengingat',r.total],['penawaran','Penawaran & HPP',B.quotes.filter(q=>q.status==='terkirim').length],['kapasitas','Kapasitas',0],['pelanggan','Pelanggan',0],['funnel','Funnel Marketing',0],['komplain','Komplain',B.comps.filter(k=>k.status==='baru').length],['absen','Absen & Izin',0]];
+  const r = reminders(), t = [['ringkasan','Pengingat',r.total],['kapasitas','Kapasitas',0],['pelanggan','Pelanggan',0],['funnel','Funnel Marketing',0],['komplain','Komplain',B.comps.filter(k=>k.status==='baru').length],['absen','Absen & Izin',0]];
   return t;
 }
 function ownerPaneOn(){
@@ -18679,12 +18479,12 @@ function render(){
   let body = '';
   const T = tabs(); if(!T.some(x=>x[0]===Z.tab)) Z.tab = 'ringkasan';
   try{
-    body = ({ ringkasan:tabRingkasan, penawaran:tabPenawaran, kapasitas:tabKapasitas, pelanggan:tabPelanggan, funnel:tabFunnel, komplain:tabKomplain, absen:tabAbsen, gaji:tabGaji, pengaturan:tabPengaturan })[Z.tab]();
+    body = ({ ringkasan:tabRingkasan, kapasitas:tabKapasitas, pelanggan:tabPelanggan, funnel:tabFunnel, komplain:tabKomplain, absen:tabAbsen, gaji:tabGaji, pengaturan:tabPengaturan })[Z.tab]();
   }catch(e){ console.error(e); body = '<div class="bz-note">Terjadi kesalahan menampilkan tab ini: '+E(e.message)+'</div>'; }
   const errs = Object.keys(B).filter(k=>k.startsWith('err_')).map(k=>k.slice(4));
   const banner = errs.length ? '<div class="bz-note"><b>Akses data ditolak untuk: '+errs.map(E).join(', ')+'.</b> Tambahkan aturan Firestore untuk koleksi biz* (lihat catatan di akhir file/penjelasan) agar fitur ini bisa menyimpan data.</div>' : '';
   const loading = (!B.ready.projects || !B.ready.invoices) ? '<div class="bz-note">Memuat data…</div>' : '';
-  app.innerHTML = '<div class="bz-wrap"><h2>PUSAT BISNIS</h2><div class="bz-sub">Penawaran &amp; HPP · kapasitas · pengingat · pelanggan · funnel · komplain · izin/sakit/cuti</div>'+
+  app.innerHTML = '<div class="bz-wrap"><h2>PUSAT BISNIS</h2><div class="bz-sub">Kapasitas · pengingat · pelanggan · funnel · komplain · izin/sakit/cuti</div>'+
     '<div class="bz-tabs">'+T.map(x=>'<button class="'+(Z.tab===x[0]?'on':'')+'" onclick="bizTab('+J(x[0])+')">'+x[1]+(x[2]?'<span class="bz-n">'+x[2]+'</span>':'')+'</button>').join('')+'</div>'+banner+loading+body+'</div>';
 }
 window.bizRender = render;
@@ -18817,7 +18617,9 @@ console.log('[biz] Pusat Bisnis siap');
 if(window.__evLoaded) return; window.__evLoaded = true;
 
 const STATUSES = ['Baru','Review','Penawaran','Nego','Deal','Produksi','Selesai','Tolak'];
-const SIZES = ['S','M','L','XL','XXL','3XL','Lain'];
+const SIZES = ['S','M','L','XL','XXL','3XL','4XL','5XL','Lain'];
+const SUP_SIZES = ['S','M','L','XL','XXL','3XL','4XL','5XL'];
+const LENGAN = [['pendek','Lengan pendek'],['panjang','Lengan panjang']];
 const SKEMA = [['beli','Beli (end user)'],['po','PO / Reguler'],['barter','Barter'],['sponsorship','Sponsorship'],['sample','Sample gratis']];
 const KRIT = [
   ['order','Nilai order (volume & potensi repeat)',20,'1: di bawah MOQ / sekali beli · 3: sekitar 3x MOQ · 5: 20x MOQ atau lebih, ada potensi repeat'],
@@ -18837,7 +18639,7 @@ const DEF_CFG = {
   tiers:[{id:'T1',min:12,max:24},{id:'T2',min:25,max:49},{id:'T3',min:50,max:99},{id:'T4',min:100,max:299},{id:'T5',min:300,max:499},{id:'T6',min:500,max:999},{id:'T7',min:1000,max:null}],
   products:[{id:'p_kaos',nama:'Kaos',leadTime:'',cost:{}},{id:'p_polo',nama:'Polo',leadTime:'',cost:{}},{id:'p_jersey',nama:'Jersey',leadTime:'',cost:{}}],
   techs:[{id:'t_sablon',nama:'Sablon',cost:{}},{id:'t_dtf',nama:'DTF',cost:{}},{id:'t_bordir',nama:'Bordir',cost:{}},{id:'t_sublim',nama:'Sublim',cost:{}}],
-  rushPct:15, leadTimeStd:14, kapasitasBulanan:1000, batasInvestasiBulanan:0,
+  rushPct:15, pembulatan:500, warnaKatalog:['Hitam','Putih','Navy','Abu-abu','Merah','Maroon','Biru','Kuning','Hijau','Coklat'], kaosSup:[{id:'s_default',nama:'Kaos polos supplier',ongkir:0,warna:[],harga:{pendek:{},panjang:{}}}], leadTimeStd:14, kapasitasBulanan:1000, batasInvestasiBulanan:0,
   margin:{reguler:{min:30,target:40},A:{min:15,target:15},B:{min:20,target:25},C:{min:25,target:25},D:{min:30,target:40}},
   diskonMax:{reguler:10,A:10,B:7,C:5,D:0},
   dp:{normal:50,ab:30,floor:30},
@@ -18852,7 +18654,7 @@ const COST_P = [['bahan','Bahan'],['produksi','Produksi/jahit'],['sample','Sampl
 const COST_T = [['dasar','Cetak dasar (1 warna, 1 titik)'],['perWarna','Tambah / warna'],['perTitik','Tambah / titik'],['setup','Setup tetap / order']];
 
 const S = { cfg:null, draft:null, events:[], quotes:[], cfgLog:[], notifs:[], projects:[], emps:[], custs:[], ready:{}, err:{},
-  tab:'dashboard', evId:'', evTab:'intake', filter:'semua', q:'', setTab:'tier', setProd:'', setTech:'', booted:false, calc:null, qEdit:'', seen:0 };
+  tab:'dashboard', evId:'', evTab:'intake', filter:'semua', q:'', setTab:'tier', setProd:'', setTech:'', setSup:'', booted:false, calc:null, qEdit:'', seen:0 };
 
 const $ = id => document.getElementById(id);
 const E = v => { try{ return escapeHtml(String(v==null?'':v)); }catch(e){ return String(v==null?'':v); } };
@@ -18892,13 +18694,35 @@ const moqOf = c => c.tiers.length ? n0(c.tiers[0].min) : 0;
 function daysTo(dateStr){ if(!dateStr) return null; const d = new Date(dateStr+'T00:00:00'); if(isNaN(d)) return null; const t = new Date(); t.setHours(0,0,0,0); return Math.round((d-t)/86400000); }
 function sizesQty(sz){ return SIZES.reduce((s,k)=> s + (parseInt(sz && sz[k])||0), 0); }
 
+
+/* ---------- kaos polos dari supplier: harga acuan per ukuran & lengan ---------- */
+const normW = v => String(v||'').trim().toLowerCase();
+function supHasWarna(sup, w){ return (sup && sup.warna || []).some(x=>normW(x)===normW(w)); }
+function supPrice(sup, lengan, size){ return n0(sup && sup.harga && sup.harga[lengan==='panjang'?'panjang':'pendek'] && sup.harga[lengan==='panjang'?'panjang':'pendek'][size]); }
+function supAvgAll(sup, lengan){ const v = SUP_SIZES.map(z=>supPrice(sup, lengan, z)).filter(x=>x>0); return v.length ? v.reduce((a,b)=>a+b,0)/v.length : 0; }
+/* rata-rata tertimbang harga kaos berdasarkan sebaran ukuran; tanpa sebaran = rata semua ukuran yang berharga */
+function supAvg(sup, lengan, sizes){
+  if(!sup) return { avg:0, missing:true };
+  let tot = 0, q = 0, missing = false; const lain = supAvgAll(sup, lengan);
+  SIZES.forEach(z=>{ const n = parseInt(sizes && sizes[z])||0; if(n<=0) return; const pr = z==='Lain' ? lain : supPrice(sup, lengan, z); if(!(pr>0)) missing = true; tot += n*pr; q += n; });
+  if(!q) return { avg:lain, missing: !(lain>0) };
+  return { avg:tot/q, missing };
+}
+
 /* Hitung HPP penuh/pcs = bahan + produksi + cetak + setup/qty + sample + QC + packing + ongkir + reject + overhead */
 function hppCalc(c, cf){
   const qty = sizesQty(c.sizes), tier = tierFor(qty, cf);
   const prod = cf.products.find(p=>p.id===c.productId), tech = cf.techs.find(t=>t.id===c.techId);
   const pc = (prod && tier && prod.cost && prod.cost[tier.id]) || {}, tc = (tech && tier && tech.cost && tech.cost[tier.id]) || {};
   const warna = Math.max(1, parseInt(c.warna)||1), titik = Math.max(1, parseInt(c.titik)||1);
-  const bahan = n0(pc.bahan), produksi = n0(pc.produksi);
+  const supMode = c.sumber==='supplier';
+  let sup = null, supMissing = false, warnaNo = false, bahan, produksi;
+  if(supMode){ sup = (cf.kaosSup||[]).find(x=>x.id===c.supId) || null;
+    if(c.bahanOverride!=null){ bahan = n0(c.bahanOverride); supMissing = !!c.supMissing; }
+    else { const r = supAvg(sup, c.lengan, c.sizes); bahan = r.avg; supMissing = r.missing; }
+    bahan += n0(sup && sup.ongkir); produksi = 0;
+    warnaNo = !!(String(c.kaosWarna||'').trim() && sup && (sup.warna||[]).length && !supHasWarna(sup, c.kaosWarna)); }
+  else { bahan = n0(pc.bahan); produksi = n0(pc.produksi); }
   const cetak = n0(tc.dasar) + n0(tc.perWarna)*(warna-1) + n0(tc.perTitik)*(titik-1);
   const setupTotal = n0(tc.setup), setupPer = qty>0 ? setupTotal/qty : 0;
   const sample = n0(pc.sample), qc = n0(pc.qc), packing = n0(pc.packing), ongkir = n0(pc.ongkir), overhead = n0(pc.overhead);
@@ -18909,8 +18733,8 @@ function hppCalc(c, cf){
   const rushOn = !!c.rush || underLead;
   const rush = rushOn ? base*n0(cf.rushPct)/100 : 0;
   const hpp = base + rush;
-  const filled = !!(prod && tech && tier && bahan>0 && produksi>0 && n0(tc.dasar)>0);
-  return { qty, tier, prod, tech, warna, titik, bahan, produksi, cetak, setupTotal, setupPer, sample, qc, packing, ongkir, reject, overhead, base, rush, rushOn, hpp, total:hpp*qty, lead, dl, underLead, belowMoq: qty>0 && qty<moqOf(cf), filled };
+  const filled = supMode ? !!(prod && tech && tier && sup && !supMissing && !warnaNo && bahan>0 && n0(tc.dasar)>0) : !!(prod && tech && tier && bahan>0 && produksi>0 && n0(tc.dasar)>0);
+  return { supMode, sup, supMissing, warnaNo, lengan:(c.lengan==='panjang'?'panjang':'pendek'), qty, tier, prod, tech, warna, titik, bahan, produksi, cetak, setupTotal, setupPer, sample, qc, packing, ongkir, reject, overhead, base, rush, rushOn, hpp, total:hpp*qty, lead, dl, underLead, belowMoq: qty>0 && qty<moqOf(cf), filled };
 }
 const isRegulerSkema = s => s==='beli' || s==='po';
 function ruleKey(skema, kelas){ if(kelas==='D') return 'D'; if(isRegulerSkema(skema) || !kelas) return 'reguler'; return kelas; }
@@ -18951,7 +18775,7 @@ function evaluate(c, ev, cf, h){
   const ownerItems = items.filter(i=>!i.ok);
   let status = 'auto'; if(ownerItems.length) status = 'owner'; if(blockedHpp) status = 'blok';
   if(!h.filled || qty<=0 || harga<=0 && c.skema!=='barter' && c.skema!=='sample') status = status==='blok' ? 'blok' : 'incomplete';
-  return { kelas, key, mr, harga, disk, dp, eff, rev, net, netPcs, margin, invest, lim, overLimit, items, ownerItems, belowHpp, blockedHpp, barterOK, status, subsidi, sg, hargaEU:h.hpp/(1-cf.margin.reguler.min/100), hargaEUTarget:h.hpp/(1-cf.margin.reguler.target/100), hargaSponsor: kelas ? h.hpp/(1-(cf.margin[kelas]||cf.margin.reguler).min/100) : 0 };
+  return { kelas, key, mr, harga, disk, dp, eff, rev, net, netPcs, margin, invest, lim, overLimit, items, ownerItems, belowHpp, blockedHpp, barterOK, status, subsidi, sg, hargaEU:hargaDariMargin(h.hpp, n0(cf.margin.reguler.min), cf), hargaEUTarget:hargaDariMargin(h.hpp, n0(cf.margin.reguler.target), cf), hargaSponsor: kelas ? hargaDariMargin(h.hpp, n0((cf.margin[kelas]||cf.margin.reguler).min), cf) : 0 };
 }
 
 /* ---------- skoring otomatis ---------- */
@@ -19068,9 +18892,10 @@ function onFieldEvt(e){
     if(/^skor\.ov\./.test(t.dataset.path)) setTimeout(()=>{ const b = $('evSkorBox'); if(b) b.innerHTML = skorInner(evById(S.evId)); },30);
     else if(/^invest\./.test(t.dataset.path)) setTimeout(()=>{ const ev = evById(S.evId), el = $('evInvLimit'); if(ev && el) el.textContent = R(investLimit(ev, cfg()).limit); },30);
   }
+  else if(t.dataset.hj){ hjSet(t.dataset.hj, t.type==='checkbox' ? t.checked : t.value); }
   else if(t.dataset.calc){ if(t.classList.contains('miss')) t.classList.remove('miss'); calcSet(t.dataset.calc, t.type==='checkbox' ? t.checked : t.value, t.dataset.sz); }
   else if(t.dataset.cfg && S.draft){ setP(S.draft, t.dataset.cfg, t.type==='checkbox' ? t.checked : (t.dataset.type==='text' ? t.value : (t.value===''?'':n0(t.value)))); }
-  else if(t.dataset.cfglines && S.draft){ S.draft[t.dataset.cfglines] = t.value.split('\n').map(s=>s.trim()).filter(Boolean); }
+  else if(t.dataset.cfglines && S.draft){ setP(S.draft, t.dataset.cfglines, t.value.split('\n').map(s=>s.trim()).filter(Boolean)); }
 }
 /* sinkron realtime: perbarui kolom yang tidak sedang diketik */
 function patchEvent(){
@@ -19259,17 +19084,18 @@ window.evDecide = async function(aksi){
 };
 
 /* ===================== MODUL A: KALKULATOR & PENAWARAN ===================== */
-function parseUkuran(s){ const o = {}; String(s||'').split(/[,;\n]/).forEach(p=>{ const m = p.trim().match(/^(S|M|L|XL|XXL|3XL|2XL|XXXL)\s*[:=x-]?\s*(\d+)/i); if(m){ let k = m[1].toUpperCase(); if(k==='2XL') k = 'XXL'; if(k==='XXXL') k = '3XL'; o[k] = (o[k]||0) + parseInt(m[2]); } }); return o; }
+function parseUkuran(s){ const o = {}; String(s||'').split(/[,;\n]/).forEach(p=>{ const m = p.trim().match(/^(S|M|L|XL|XXL|3XL|4XL|5XL|2XL|XXXL)\s*[:=x-]?\s*(\d+)/i); if(m){ let k = m[1].toUpperCase(); if(k==='2XL') k = 'XXL'; if(k==='XXXL') k = '3XL'; o[k] = (o[k]||0) + parseInt(m[2]); } }); return o; }
 function initCalc(ev){
   const c = cfg(), C = (ev.intake||{}).C||{}, D = (ev.intake||{}).D||{}, B = (ev.intake||{}).B||{};
   const match = (arr, name) => { const n = String(name||'').toLowerCase(); return (arr.find(x=>x.nama.toLowerCase()===n) || arr.find(x=>n && (n.indexOf(x.nama.toLowerCase())>=0 || x.nama.toLowerCase().indexOf(n)>=0)) || {}).id || ''; };
   const sk = (SKEMA.find(s=>s[1]===D.skema) || [])[0] || 'beli';
   const sz = parseUkuran(C.ukuran); if(!sizesQty(sz) && n0(C.totalQty)>0) sz.Lain = n0(C.totalQty);
-  return { eventId:ev.id, productId:match(c.products, C.jenisProduk), techId:match(c.techs, C.teknik), warna:n0(C.warna)||1, titik:n0(C.titik)||1, sizes:sz, deadline:C.tanggalButuh||'', skema:sk, harga:'', diskon:0, dp:n0(D.dpRencana)||c.dp.normal, rush:false, subsidi:0, sampleGratis:0, barterNilai:0, benefitNilai:0, benefitDesc:'', alasan:'', catatan:'' };
+  return { eventId:ev.id, productId:match(c.products, C.jenisProduk), techId:match(c.techs, C.teknik), warna:n0(C.warna)||1, titik:n0(C.titik)||1, sizes:sz, deadline:C.tanggalButuh||'', sumber:'produksi', supId:((c.kaosSup||[])[0]||{}).id||'', lengan:'pendek', kaosWarna:'', skema:sk, harga:'', diskon:0, dp:n0(D.dpRencana)||c.dp.normal, rush:false, subsidi:0, sampleGratis:0, barterNilai:0, benefitNilai:0, benefitDesc:'', alasan:'', catatan:'' };
 }
 window.calcSet = function(k, v, sz){
   if(!S.calc) return; if(sz){ S.calc.sizes[sz] = parseInt(v)||0; const t = $('evCalcQty'); if(t) t.textContent = sizesQty(S.calc.sizes); }
   else S.calc[k] = (k==='rush') ? !!v : v;
+  if(k==='sumber'){ render(); return; }
   const o = $('evCalcOut'); if(o) o.innerHTML = calcOutInner();
 };
 function calcView(){
@@ -19278,12 +19104,75 @@ function calcView(){
   const opts = (arr, cur) => '<option value="">— pilih —</option>'+arr.map(a=>'<option value="'+EA(a.id)+'" '+(a.id===cur?'selected':'')+'>'+E(a.nama)+'</option>').join('');
   return '<div class="ev-two" style="align-items:start"><div class="ev-card"><h3 style="margin-top:0">1. Produk &amp; jumlah</h3>'+(S.qEdit?'<div class="ev-note">Mengedit penawaran yang sudah ada. <a href="#" onclick="evCalcReset();return false">Batal / hitung baru</a></div>':'')+
     '<div class="ev-two"><div><label>Produk</label><select data-calc="productId">'+opts(c.products, x.productId)+'</select></div><div><label>Teknik cetak</label><select data-calc="techId">'+opts(c.techs, x.techId)+'</select></div>'+num('warna','Jumlah warna','1','1')+num('titik','Titik desain','1','1')+'</div>'+
+    supplierFields(x, 'data-calc')+
     '<label>Jumlah per ukuran — total <b id="evCalcQty">'+sizesQty(x.sizes)+'</b> pcs</label><div class="ev-three">'+SIZES.map(s=>'<div><label style="margin-top:0">'+s+'</label><input type="number" min="0" inputmode="numeric" data-calc="size" data-sz="'+s+'" value="'+EA(x.sizes[s]||'')+'"></div>').join('')+'</div>'+
     '<div class="ev-two"><div><label>Deadline / tanggal butuh</label><input type="date" data-calc="deadline" value="'+EA(x.deadline)+'"></div><div><label>&nbsp;</label><div class="ev-chk"><input type="checkbox" id="evRush" data-calc="rush" '+(x.rush?'checked':'')+'><label for="evRush">Pakai biaya percepatan (rush) '+c.rushPct+'%</label></div></div></div>'+
     '<h3>2. Penawaran</h3><div class="ev-two"><div><label>Skema</label><select data-calc="skema">'+SKEMA.map(s=>'<option value="'+s[0]+'" '+(x.skema===s[0]?'selected':'')+'>'+s[1]+'</option>').join('')+'</select></div>'+num('harga','Harga penawaran / pcs (Rp)')+num('diskon','Diskon (%)')+num('dp','DP (%)')+'</div>'+
     '<h3>Skema khusus (investasi Tenx)</h3><div class="ev-two">'+num('subsidi','Subsidi / cash sponsorship (Rp)')+num('sampleGratis','Sample gratis (pcs)','0','1')+num('barterNilai','Nilai barang untuk barter (Rp)')+num('benefitNilai','Nilai benefit terukur yang diterima Tenx (Rp)')+'</div><label>Deskripsi benefit barter / sponsorship (tertulis)</label><textarea rows="2" data-calc="benefitDesc">'+E(x.benefitDesc)+'</textarea>'+
     '<label>Alasan (wajib bila di luar batas)</label><textarea rows="2" data-calc="alasan">'+E(x.alasan)+'</textarea><label>Catatan untuk PIC (tampil di PDF)</label><textarea rows="2" data-calc="catatan">'+E(x.catatan)+'</textarea></div>'+
     '<div id="evCalcOut">'+calcOutInner()+'</div></div>';
+}
+
+/* ---------- rekomendasi sumber kaos (produksi sendiri vs supplier) berdasarkan warna ---------- */
+function recSumber(mk, c, x){
+  const w = String(x.kaosWarna||'').trim(), opts = [];
+  const hp = mk({ sumber:'produksi' });
+  opts.push({ label:'Produksi sendiri (kain + jahit)', ok:hp.filled, why:hp.filled?'':'master biaya produk belum lengkap', h:hp, set:{ sumber:'produksi' }, cur: x.sumber!=='supplier' });
+  (c.kaosSup||[]).forEach(sp=>{
+    const h = mk({ sumber:'supplier', supId:sp.id }), cat = (sp.warna||[]).length>0;
+    let ok = h.filled, why = '';
+    if(w && cat && !supHasWarna(sp, w)){ ok = false; why = 'warna '+w+' tidak tersedia di supplier ini'; }
+    else if(!h.filled) why = 'harga kaos / biaya cetak belum lengkap';
+    opts.push({ label:'Supplier: '+sp.nama+' ('+(x.lengan==='panjang'?'lengan panjang':'lengan pendek')+')', ok, why, h, set:{ sumber:'supplier', supId:sp.id }, cur: x.sumber==='supplier' && x.supId===sp.id, note: (w && !cat) ? 'katalog warna belum diisi' : '' });
+  });
+  const valid = opts.filter(o=>o.ok).sort((a,b)=>a.h.hpp-b.h.hpp);
+  return { opts, best: valid[0]||null, w, cur: opts.find(o=>o.cur) };
+}
+function recHtml(r, c, qty, harga, fn){
+  if(r.opts.length<2) return '';
+  const mn = n0(c.margin.reguler.min), best = r.best;
+  let o = '<div class="ev-card"><h3 style="margin-top:0">Rekomendasi sumber kaos'+(r.w?' — warna '+E(r.w):'')+'</h3>';
+  if(!r.w) o += '<div class="ev-note">Isi <b>Warna kaos</b> supaya rekomendasi memperhitungkan warna yang tersedia di supplier (saat ini semua warna dianggap tersedia).</div>';
+  if(!best) return o + '<div class="ev-note red">Belum ada sumber yang bisa dihitung lengkap untuk warna ini. Lengkapi master biaya atau harga kaos supplier.</div></div>';
+  o += '<div class="ev-scroll"><table class="ev-tbl"><thead><tr><th>Sumber</th><th class="n">HPP / pcs</th><th class="n">Harga min ('+mn+'%)</th>'+(harga>0?'<th class="n">Laba / pcs @'+R(harga)+'</th>':'')+'<th></th></tr></thead><tbody>'+
+    r.opts.map(op=>{ const isBest = op===best;
+      if(!op.ok) return '<tr style="opacity:.6"><td>'+E(op.label)+(op.cur?' <span class="ev-chip">dipilih</span>':'')+'</td><td colspan="'+(harga>0?3:2)+'" class="ev-guide">'+E(op.why)+'</td><td></td></tr>';
+      return '<tr'+(isBest?' style="background:#E7F3EA"':'')+'><td>'+E(op.label)+(isBest?' <span class="ev-chip ok">★ paling untung</span>':'')+(op.cur?' <span class="ev-chip">dipilih</span>':'')+(op.note?'<div class="ev-guide">'+E(op.note)+'</div>':'')+'</td><td class="n">'+R(op.h.hpp)+'</td><td class="n"><b>'+R(hargaDariMargin(op.h.hpp, mn, c))+'</b></td>'+(harga>0?'<td class="n"><b style="color:'+(harga-op.h.hpp<0?'var(--rust)':'var(--green)')+'">'+R(harga-op.h.hpp)+'</b></td>':'')+'<td>'+(op.cur?'':'<button class="ev-btn ghost sm" onclick="'+fn+'('+J(op.set)+')">Pakai</button>')+'</td></tr>'; }).join('')+'</tbody></table></div>';
+  const cur = r.cur;
+  if(cur && cur.ok && cur!==best){ const sv = cur.h.hpp-best.h.hpp; o += '<div class="ev-note green" style="margin:8px 0 0">Pindah ke <b>'+E(best.label)+'</b> menghemat HPP <b>'+R(sv)+'</b> / pcs'+(qty>0?' (±<b>'+R(sv*qty)+'</b> untuk '+qty+' pcs)':'')+' dibanding pilihan sekarang. Dengan harga jual yang sama, laba bertambah sebesar itu.</div>'; }
+  else if(cur && cur.ok && cur===best) o += '<div class="ev-note green" style="margin:8px 0 0">Pilihan sekarang sudah yang paling murah untuk warna ini.</div>';
+  else if(cur && !cur.ok) o += '<div class="ev-note" style="margin:8px 0 0">Pilihan sekarang tidak bisa dipakai ('+E(cur.why||'belum lengkap')+'). Rekomendasi: <b>'+E(best.label)+'</b> dengan HPP '+R(best.h.hpp)+' / pcs.</div>';
+  o += '<div class="ev-guide" style="margin-top:6px">Perbandingan memakai jumlah &amp; sebaran ukuran, teknik cetak, dan tier yang sama. HPP produksi sendiri mengikuti master produk (tidak membedakan lengan). Waktu produksi / lead time belum ikut dibandingkan.</div></div>';
+  return o;
+}
+window.evPakaiSumber = function(set){ if(!S.calc) return; Object.assign(S.calc, set); render(); };
+window.hjPakaiSumber = function(set){ Object.assign(hjInit(), set); render(); };
+
+function supplierFields(x, attr){
+  const c = cfg(), sup = (c.kaosSup||[]).find(z=>z.id===x.supId);
+  let o = '<div class="ev-two"><div><label>Sumber kaos / bahan</label><select '+attr+'="sumber"><option value="produksi" '+(x.sumber!=='supplier'?'selected':'')+'>Produksi sendiri (kain + jahit)</option><option value="supplier" '+(x.sumber==='supplier'?'selected':'')+'>Beli kaos polos jadi dari supplier</option></select></div>';
+  if(x.sumber==='supplier'){
+    o += '<div><label>Supplier / jenis kaos</label><select '+attr+'="supId">'+(c.kaosSup||[]).map(z=>'<option value="'+EA(z.id)+'" '+(z.id===x.supId?'selected':'')+'>'+E(z.nama)+'</option>').join('')+'</select></div><div><label>Lengan</label><select '+attr+'="lengan">'+LENGAN.map(l=>'<option value="'+l[0]+'" '+(x.lengan===l[0]?'selected':'')+'>'+l[1]+'</option>').join('')+'</select></div>';
+  }
+  const pabrik = window.tpWarnaPabrik ? tpWarnaPabrik() : [];
+  const sumberWarna = x.sumber==='supplier' ? ((sup&&sup.warna&&sup.warna.length) ? sup.warna : (c.warnaKatalog||[])) : pabrik.map(p=>p.w).concat(c.warnaKatalog||[]);
+  const wl = []; sumberWarna.forEach(w=>{ if(w && wl.map(normW).indexOf(normW(w))<0) wl.push(w); });
+  o += '<div><label>Warna kaos</label><input type="text" list="evWarnaList" '+attr+'="kaosWarna" value="'+EA(x.kaosWarna||'')+'" placeholder="mis. Navy — isi untuk dapat rekomendasi sumber"><datalist id="evWarnaList">'+wl.map(w=>'<option value="'+EA(w)+'">').join('')+'</datalist></div></div>';
+  if(x.sumber!=='supplier' && String(x.kaosWarna||'').trim()){ const ada = pabrik.filter(p=>normW(p.w)===normW(x.kaosWarna));
+    o += '<div class="ev-guide" style="margin-bottom:6px">'+(ada.length ? 'Tersedia di pabrik: '+E(ada.slice(0,8).map(p=>p.k+' ('+(window.tkiNama?tkiNama(p.sup):p.sup)+(p.hg?', '+R(p.hg)+'/kg':'')+')').join('; '))+(ada.length>8?'; dan '+(ada.length-8)+' lainnya':'') : 'Warna ini belum ada di katalog pabrik.')+'</div>'; }
+  if(isOwner()) o += '<button class="ev-btn ghost sm" onclick="tkiOpen()">Impor warna &amp; harga</button>';
+  if(x.sumber==='supplier') o += '<div class="ev-guide" style="margin-bottom:6px">Harga kaos polos mengikuti ukuran S–5XL &amp; lengan (master di Pengaturan → Kaos supplier). Kaos jadi = tanpa biaya jahit; bahan = harga kaos polos rata-rata tertimbang sesuai jumlah per ukuran.</div>';
+  return o;
+}
+function hppRowsHtml(h, c){
+  const L = (l,v,b)=>'<tr><td>'+l+'</td><td class="n">'+(b?'<b>':'')+R(v)+(b?'</b>':'')+'</td></tr>';
+  const bahanLbl = h.supMode ? 'Kaos polos '+E(h.sup?h.sup.nama:'?')+' ('+(h.lengan==='panjang'?'lengan panjang':'lengan pendek')+')'+(h.sup && n0(h.sup.ongkir)>0?' + ongkir '+R(h.sup.ongkir):'') : 'Bahan';
+  return '<table class="ev-tbl ev-hpp"><tbody>'+L(bahanLbl,h.bahan)+(h.supMode?'':L('Produksi / jahit',h.produksi))+L('Cetak ('+h.warna+' warna, '+h.titik+' titik)',h.cetak)+L('Setup '+R(h.setupTotal)+' ÷ '+h.qty,h.setupPer)+L('Sample',h.sample)+L('QC',h.qc)+L('Packing',h.packing)+L('Ongkir',h.ongkir)+L('Cadangan reject',h.reject)+L('Overhead',h.overhead)+(h.rushOn?L('Rush '+c.rushPct+'%',h.rush):'')+L('HPP penuh / pcs',h.hpp,1)+L('Total HPP ('+h.qty+' pcs)',h.total,1)+'</tbody></table>';
+}
+function hppNotFilled(h){
+  if(h.supMode && h.warnaNo) return '<div class="ev-note red">Warna kaos tidak tersedia di <b>'+E(h.sup.nama)+'</b>. Pilih supplier lain, atau ganti sumber kaos ke produksi sendiri (semua warna ready) — lihat rekomendasi di bawah.</div>';
+  if(h.supMode && (!h.sup || h.supMissing || !(h.bahan>0))) return '<div class="ev-note red">Harga kaos polos supplier belum lengkap'+(h.sup?' untuk <b>'+E(h.sup.nama)+'</b> ('+(h.lengan==='panjang'?'lengan panjang':'lengan pendek')+') — ada ukuran yang dipakai tapi harganya masih 0':'')+'. '+(isOwner()?'Isi di Pengaturan → Kaos supplier.':'Minta owner mengisinya di Pengaturan.')+'</div>';
+  return '<div class="ev-note red">Master biaya untuk <b>'+E(h.prod.nama)+' / '+E(h.tech.nama)+'</b> tier '+h.tier.id+' belum lengkap ('+(h.supMode?'cetak':'bahan, produksi, atau cetak')+' masih 0). '+(isOwner()?'Isi di Pengaturan → Master biaya produk / Biaya cetak.':'Minta owner mengisinya di Pengaturan.')+'</div>';
 }
 function calcOutInner(){
   const ev = evById(S.evId), c = cfg(), x = S.calc; if(!ev || !x) return '';
@@ -19292,12 +19181,12 @@ function calcOutInner(){
   if(!h.tier) o += '<div class="ev-note red">Tier belum diatur. Owner perlu mengisi tier di Pengaturan.</div>';
   else { o += '<div class="ev-row" style="margin-bottom:4px"><span class="ev-chip">Tier '+h.tier.id+' · '+h.tier.min+(h.tier.max?'–'+h.tier.max:'+')+' pcs</span><span class="ev-guide">'+h.qty+' pcs terpilih otomatis</span></div>';
     if(!h.prod || !h.tech) o += '<div class="ev-note">Pilih produk dan teknik cetak untuk menghitung HPP.</div>';
-    else if(!h.filled) o += '<div class="ev-note red">Master biaya untuk <b>'+E(h.prod.nama)+' / '+E(h.tech.nama)+'</b> tier '+h.tier.id+' belum lengkap (bahan, produksi, atau cetak masih 0). Minta owner mengisinya di Pengaturan → Produk / Teknik.</div>';
-    const L = (l,v,b)=>'<tr><td>'+l+'</td><td class="n">'+(b?'<b>':'')+R(v)+(b?'</b>':'')+'</td></tr>';
-    o += '<table class="ev-tbl ev-hpp"><tbody>'+L('Bahan',h.bahan)+L('Produksi / jahit',h.produksi)+L('Cetak ('+h.warna+' warna, '+h.titik+' titik)',h.cetak)+L('Setup '+R(h.setupTotal)+' ÷ '+h.qty,h.setupPer)+L('Sample',h.sample)+L('QC',h.qc)+L('Packing',h.packing)+L('Ongkir',h.ongkir)+L('Cadangan reject',h.reject)+L('Overhead',h.overhead)+(h.rushOn?L('Rush '+c.rushPct+'%',h.rush):'')+L('HPP penuh / pcs',h.hpp,1)+L('Total HPP ('+h.qty+' pcs)',h.total,1)+'</tbody></table>'; }
+    else if(!h.filled) o += hppNotFilled(h);
+    o += hppRowsHtml(h, c); }
   o += '</div>';
+  o += recHtml(recSumber(oo=>hppCalc(Object.assign({}, x, oo), c), c, x), c, h.qty, n0(x.harga), 'evPakaiSumber');
   if(h.filled){
-    o += '<div class="ev-card"><h3 style="margin-top:0">Harga acuan</h3><table class="ev-tbl"><tbody><tr><td>Harga end user (margin '+c.margin.reguler.min+'%)</td><td class="n"><b>'+R(r.hargaEU)+'</b></td></tr><tr><td>End user, margin target '+c.margin.reguler.target+'%</td><td class="n">'+R(r.hargaEUTarget)+'</td></tr>'+(r.kelas?'<tr><td>Minimum sponsorship kelas '+r.kelas+' (margin '+(c.margin[r.kelas]||{}).min+'%)</td><td class="n"><b>'+R(r.hargaSponsor)+'</b></td></tr>':'<tr><td colspan="2" class="ev-guide">Harga minimum sponsorship muncul setelah owner menetapkan skor & kelas event.</td></tr>')+'</tbody></table></div>';
+    o += '<div class="ev-card"><h3 style="margin-top:0">Harga acuan</h3><table class="ev-tbl"><tbody><tr><td>Harga end user (margin '+c.margin.reguler.min+'%)</td><td class="n"><b>'+R(r.hargaEU)+'</b> <button class="ev-btn ghost sm" onclick="evPakaiHarga('+r.hargaEU+')">Pakai</button></td></tr><tr><td>End user, margin target '+c.margin.reguler.target+'%</td><td class="n">'+R(r.hargaEUTarget)+' <button class="ev-btn ghost sm" onclick="evPakaiHarga('+r.hargaEUTarget+')">Pakai</button></td></tr>'+(r.kelas?'<tr><td>Minimum sponsorship kelas '+r.kelas+' (margin '+(c.margin[r.kelas]||{}).min+'%)</td><td class="n"><b>'+R(r.hargaSponsor)+'</b></td></tr>':'<tr><td colspan="2" class="ev-guide">Harga minimum sponsorship muncul setelah owner menetapkan skor & kelas event.</td></tr>')+'</tbody></table></div>';
     const cls = r.status==='blok' ? 'red' : r.status==='auto' ? 'green' : '';
     o += '<div class="ev-card"><h3 style="margin-top:0">Hasil & persetujuan</h3><table class="ev-tbl"><tbody><tr><td>Harga setelah diskon / pcs</td><td class="n">'+R(r.eff)+'</td></tr><tr><td>Omzet bersih ('+h.qty+' pcs'+(r.subsidi?', dikurangi subsidi':'')+')</td><td class="n">'+R(r.net)+'</td></tr><tr><td>Margin hasil</td><td class="n"><b style="color:'+(r.margin>=r.mr.min?'var(--green)':'var(--rust)')+'">'+r.margin.toFixed(1)+'%</b> <span class="ev-guide">min '+r.mr.min+'%</span></td></tr><tr><td>Total investasi Tenx</td><td class="n">'+R(r.invest)+' <span class="ev-guide">/ batas '+R(r.lim.limit)+'</span></td></tr></tbody></table>';
     o += '<div style="margin-top:8px">'+r.items.map(i=>'<div class="ev-chk"><span class="ev-chip '+(i.ok?'ok':'own')+'">'+(i.ok?'Auto':'Owner')+'</span><span><b>'+i.jenis+'</b> — '+E(i.why)+'</span></div>').join('')+'</div>';
@@ -19449,7 +19338,7 @@ function ensureDraft(){ if(!S.draft) S.draft = clone(cfg()); return S.draft; }
 const dInp = (path, v, o) => { o = o||{}; return '<input '+(o.t?'':'type="number" step="any" ')+'data-cfg="'+path+'" '+(o.t?'data-type="text" ':'')+'value="'+EA(v==null?'':v)+'"'+(o.ph?' placeholder="'+EA(o.ph)+'"':'')+'>'; };
 function tabSetting(){
   if(!isOwner()) return '<div class="ev-note">Pengaturan hanya dapat diubah oleh Owner.</div>';
-  const d = ensureDraft(), ST = [['tier','Tier & MOQ'],['produk','Master biaya produk'],['teknik','Biaya cetak'],['aturan','Aturan & batas'],['riwayat','Riwayat perubahan']];
+  const d = ensureDraft(), ST = [['tier','Tier & MOQ'],['produk','Master biaya produk'],['teknik','Biaya cetak'],['supplier','Kaos supplier'],['aturan','Aturan & batas'],['riwayat','Riwayat perubahan']];
   let b = '';
   if(S.setTab==='tier'){
     b = '<div class="ev-sub">Tier default bisa diubah, ditambah, atau dikurangi. MOQ = batas bawah tier pertama ('+moqOf(d)+' pcs). Order di bawah MOQ memunculkan peringatan dan butuh persetujuan owner.</div><div class="ev-scroll"><table class="ev-tbl"><thead><tr><th>Tier</th><th>Dari (pcs)</th><th>Sampai (pcs, kosong = tak terbatas)</th><th></th></tr></thead><tbody>'+d.tiers.map((t,i)=>'<tr><td><b>'+E(t.id)+'</b></td><td>'+dInp('tiers.'+i+'.min',t.min)+'</td><td>'+dInp('tiers.'+i+'.max',t.max)+'</td><td><button class="ev-btn ghost sm" onclick="evDraftDel(\'tiers\','+i+')">Hapus</button></td></tr>').join('')+'</tbody></table></div><div class="ev-row" style="margin-top:8px"><button class="ev-btn ghost sm" onclick="evDraftAddTier()">+ Tambah tier</button></div>';
@@ -19463,10 +19352,18 @@ function tabSetting(){
     const ti = d.techs.findIndex(p=>p.id===S.setTech), p = d.techs[ti];
     b = '<div class="ev-row"><select style="max-width:240px" onchange="evSetTech(this.value)">'+d.techs.map(x=>'<option value="'+EA(x.id)+'" '+(x.id===S.setTech?'selected':'')+'>'+E(x.nama)+'</option>').join('')+'</select><button class="ev-btn ghost sm" onclick="evDraftAddItem(\'techs\')">+ Teknik</button>'+(p?'<button class="ev-btn ghost sm" onclick="evDraftDel(\'techs\','+ti+')">Hapus teknik ini</button>':'')+'</div>';
     if(p) b += '<div class="ev-two" style="margin-bottom:8px"><div><label>Nama teknik</label>'+dInp('techs.'+ti+'.nama',p.nama,{t:1})+'</div></div><div class="ev-sub">Cetak/pcs = dasar + tambahan per warna ekstra + tambahan per titik ekstra. Setup tetap (screen, desain, mockup) dibagi jumlah pcs order.</div><div class="ev-scroll"><table class="ev-tbl"><thead><tr><th>Tier</th>'+COST_T.map(c=>'<th>'+c[1]+'</th>').join('')+'</tr></thead><tbody>'+d.tiers.map(t=>'<tr><td><b>'+t.id+'</b><div class="ev-guide">'+t.min+(t.max?'–'+t.max:'+')+'</div></td>'+COST_T.map(c=>'<td>'+dInp('techs.'+ti+'.cost.'+t.id+'.'+c[0], getP(p,'cost.'+t.id+'.'+c[0]))+'</td>').join('')+'</tr>').join('')+'</tbody></table></div><div class="ev-row" style="margin-top:8px"><button class="ev-btn ghost sm" onclick="evCopyT1(\'techs\','+ti+')">Salin biaya T1 ke tier yang masih kosong</button></div>';
+  } else if(S.setTab==='supplier'){
+    d.kaosSup = d.kaosSup || [];
+    if(!S.setSup || !d.kaosSup.some(z=>z.id===S.setSup)) S.setSup = (d.kaosSup[0]||{}).id || '';
+    const si = d.kaosSup.findIndex(z=>z.id===S.setSup), sp = d.kaosSup[si];
+    b = '<div class="ev-sub">Harga acuan kaos polos jadi yang dibeli langsung dari supplier, per ukuran S–5XL dan jenis lengan. Dipakai di Kalkulator &amp; HPP &amp; Harga Jual bila sumber kaos = “Beli kaos polos jadi dari supplier” (tanpa biaya jahit).</div><div class="ev-row"><select style="max-width:260px" onchange="evSetSup(this.value)">'+d.kaosSup.map(z=>'<option value="'+EA(z.id)+'" '+(z.id===S.setSup?'selected':'')+'>'+E(z.nama)+'</option>').join('')+'</select><button class="ev-btn ghost sm" onclick="evDraftAddSup()">+ Supplier / jenis kaos</button><button class="ev-btn sm" onclick="tkiOpen()">Impor warna &amp; harga</button>'+(sp?'<button class="ev-btn ghost sm" onclick="evDraftDel(\'kaosSup\','+si+')">Hapus ini</button>':'')+'</div>';
+    if(sp){ sp.harga = sp.harga || {}; sp.harga.pendek = sp.harga.pendek || {}; sp.harga.panjang = sp.harga.panjang || {};
+      b += '<div class="ev-two" style="margin-bottom:8px"><div><label>Nama supplier / jenis kaos (mis. Cotton Combed 30s — Toko X)</label>'+dInp('kaosSup.'+si+'.nama',sp.nama,{t:1})+'</div><div><label>Ongkir / tambahan per pcs (Rp, opsional)</label>'+dInp('kaosSup.'+si+'.ongkir',sp.ongkir)+'</div></div><div class="ev-scroll"><table class="ev-tbl"><thead><tr><th>Ukuran</th><th>Lengan pendek (Rp/pcs)</th><th>Lengan panjang (Rp/pcs)</th></tr></thead><tbody>'+SUP_SIZES.map(z=>'<tr><td><b>'+z+'</b></td><td>'+dInp('kaosSup.'+si+'.harga.pendek.'+z, sp.harga.pendek[z])+'</td><td>'+dInp('kaosSup.'+si+'.harga.panjang.'+z, sp.harga.panjang[z])+'</td></tr>').join('')+'</tbody></table></div><div class="ev-row" style="margin-top:8px"><button class="ev-btn ghost sm" onclick="evSupPanjang('+si+')">Isi lengan panjang = lengan pendek + selisih…</button></div><label>Warna yang tersedia di supplier ini (satu per baris; kosongkan bila belum diketahui)</label><textarea rows="5" data-cfglines="kaosSup.'+si+'.warna">'+E((sp.warna||[]).join('\n'))+'</textarea><div class="ev-guide">Bila warna yang diminta tidak ada di daftar ini, supplier tidak direkomendasikan dan HPP dari supplier itu tidak dihitung.</div>'; }
+    b += '<div class="ev-card" style="margin-top:12px"><h3 style="margin-top:0">Katalog warna sendiri (bahan all warna ready)</h3><div class="ev-sub">Hanya untuk saran pengisian kolom Warna kaos. Produksi sendiri dianggap bisa semua warna.</div><textarea rows="5" data-cfglines="warnaKatalog">'+E((d.warnaKatalog||[]).join('\n'))+'</textarea></div>';
   } else if(S.setTab==='aturan'){
     const K = ['reguler','A','B','C','D'], KL = { reguler:'Order end user / reguler', A:'Kelas A (event besar)', B:'Kelas B', C:'Kelas C', D:'Kelas D' };
     b = '<div class="ev-card"><h3 style="margin-top:0">Margin &amp; batas per jenis</h3><div class="ev-scroll"><table class="ev-tbl"><thead><tr><th>Jenis kerja sama</th><th>Margin minimum %</th><th>Margin target %</th><th>Batas diskon %</th><th>Sample gratis maks (pcs)</th></tr></thead><tbody>'+K.map(k=>'<tr><td>'+KL[k]+'</td><td>'+dInp('margin.'+k+'.min',d.margin[k].min)+'</td><td>'+dInp('margin.'+k+'.target',d.margin[k].target)+'</td><td>'+dInp('diskonMax.'+k,d.diskonMax[k])+'</td><td>'+dInp('sampleMax.'+k,d.sampleMax[k])+'</td></tr>').join('')+'</tbody></table></div></div>'+
-    '<div class="ev-card"><h3 style="margin-top:0">DP, rush, kapasitas &amp; investasi</h3><div class="ev-two"><div><label>DP minimum order reguler / kelas C-D (%)</label>'+dInp('dp.normal',d.dp.normal)+'</div><div><label>DP minimum kelas A &amp; B (%)</label>'+dInp('dp.ab',d.dp.ab)+'</div><div><label>DP di bawah ini selalu ke owner (%)</label>'+dInp('dp.floor',d.dp.floor)+'</div><div><label>Biaya percepatan / rush (%)</label>'+dInp('rushPct',d.rushPct)+'</div><div><label>Lead time standar (hari)</label>'+dInp('leadTimeStd',d.leadTimeStd)+'</div><div><label>Kapasitas produksi bulanan (pcs)</label>'+dInp('kapasitasBulanan',d.kapasitasBulanan)+'</div><div><label>Batas investasi bulanan (Rp)</label>'+dInp('batasInvestasiBulanan',d.batasInvestasiBulanan)+'</div><div><label>Konversi default (%)</label>'+dInp('konversi',d.konversi)+'</div><div><label>Profit per pembeli default (Rp)</label>'+dInp('profitPerBuyer',d.profitPerBuyer)+'</div><div><label>Faktor repeat default</label><select data-cfg="faktorRepeat"><option value="1" '+(d.faktorRepeat==1?'selected':'')+'>1,0</option><option value="1.5" '+(d.faktorRepeat==1.5?'selected':'')+'>1,5</option></select></div></div></div>'+
+    '<div class="ev-card"><h3 style="margin-top:0">DP, rush, kapasitas &amp; investasi</h3><div class="ev-two"><div><label>DP minimum order reguler / kelas C-D (%)</label>'+dInp('dp.normal',d.dp.normal)+'</div><div><label>DP minimum kelas A &amp; B (%)</label>'+dInp('dp.ab',d.dp.ab)+'</div><div><label>DP di bawah ini selalu ke owner (%)</label>'+dInp('dp.floor',d.dp.floor)+'</div><div><label>Biaya percepatan / rush (%)</label>'+dInp('rushPct',d.rushPct)+'</div><div><label>Lead time standar (hari)</label>'+dInp('leadTimeStd',d.leadTimeStd)+'</div><div><label>Kapasitas produksi bulanan (pcs)</label>'+dInp('kapasitasBulanan',d.kapasitasBulanan)+'</div><div><label>Batas investasi bulanan (Rp)</label>'+dInp('batasInvestasiBulanan',d.batasInvestasiBulanan)+'</div><div><label>Pembulatan harga jual ke atas (Rp, 0 = tanpa)</label>'+dInp('pembulatan',d.pembulatan)+'</div><div><label>Konversi default (%)</label>'+dInp('konversi',d.konversi)+'</div><div><label>Profit per pembeli default (Rp)</label>'+dInp('profitPerBuyer',d.profitPerBuyer)+'</div><div><label>Faktor repeat default</label><select data-cfg="faktorRepeat"><option value="1" '+(d.faktorRepeat==1?'selected':'')+'>1,0</option><option value="1.5" '+(d.faktorRepeat==1.5?'selected':'')+'>1,5</option></select></div></div></div>'+
     '<div class="ev-card"><h3 style="margin-top:0">Ambang kelas event</h3><div class="ev-three"><div><label>Kelas A mulai skor</label>'+dInp('kelas.A',d.kelas.A)+'</div><div><label>Kelas B mulai skor</label>'+dInp('kelas.B',d.kelas.B)+'</div><div><label>Kelas C mulai skor</label>'+dInp('kelas.C',d.kelas.C)+'</div></div><div class="ev-guide">Di bawah ambang C = kelas D.</div></div>'+
     '<div class="ev-card"><h3 style="margin-top:0">Hak karyawan</h3><div class="ev-sub">Matikan untuk memperketat: jenis persetujuan itu akan selalu masuk ke owner.</div>'+Object.keys(HAK_LABEL).map(k=>'<div class="ev-chk"><input type="checkbox" id="hk_'+k+'" data-cfg="hak.'+k+'" '+(d.hak[k]!==false?'checked':'')+'><label for="hk_'+k+'">Karyawan boleh '+HAK_LABEL[k].toLowerCase()+' dalam batas</label></div>').join('')+'</div>'+
     '<div class="ev-card"><h3 style="margin-top:0">Checklist screening awal (satu per baris)</h3><textarea rows="9" data-cfglines="screening">'+E(d.screening.join('\n'))+'</textarea></div>';
@@ -19477,6 +19374,9 @@ function tabSetting(){
   return '<div class="ev-tabs">'+ST.map(s=>'<button class="'+(S.setTab===s[0]?'on':'')+'" onclick="evSetTabS('+J(s[0])+')">'+s[1]+'</button>').join('')+'</div>'+b+
     (S.setTab!=='riwayat'?'<div class="ev-card" style="margin-top:14px"><div class="ev-two"><div><label>Berlaku mulai</label><input type="date" id="evBerlaku" value="'+EA(d.berlaku||ymd(new Date()))+'"></div><div><label>Alasan perubahan</label><input id="evAlasanCfg" placeholder="mis. harga bahan naik"></div></div><div class="ev-row" style="margin-top:10px"><button class="ev-btn green" onclick="evSaveCfg()">Simpan semua perubahan</button><button class="ev-btn ghost" onclick="evCfgReset()">Batalkan perubahan</button></div><div class="ev-guide">Perubahan dicatat (siapa, kapan, apa) dan hanya berlaku untuk penawaran berikutnya.</div></div>':'');
 }
+window.evSetSup = v => { S.setSup = v; render(); };
+window.evDraftAddSup = function(){ const n = prompt('Nama supplier / jenis kaos:'); if(!n||!n.trim()) return; const d = ensureDraft(); d.kaosSup = d.kaosSup||[]; const id = 's_'+Date.now().toString(36); d.kaosSup.push({ id, nama:n.trim(), ongkir:0, harga:{ pendek:{}, panjang:{} } }); S.setSup = id; render(); };
+window.evSupPanjang = function(i){ const d = ensureDraft(), sp = d.kaosSup[i]; if(!sp) return; const v = prompt('Selisih harga lengan panjang dibanding lengan pendek (Rp per pcs):', '5000'); if(v===null) return; const add = n0(v); sp.harga.panjang = sp.harga.panjang||{}; SUP_SIZES.forEach(z=>{ const a = n0((sp.harga.pendek||{})[z]); if(a>0 && !(n0(sp.harga.panjang[z])>0)) sp.harga.panjang[z] = a+add; }); render(); toast('Terisi untuk ukuran yang masih kosong — cek lalu simpan.'); };
 window.evSetTabS = t => { S.setTab = t; render(); };
 window.evSetProd = v => { S.setProd = v; render(); }; window.evSetTech = v => { S.setTech = v; render(); };
 window.evDraftDel = function(col, i){ const d = ensureDraft(); const it = d[col][i]; if(!it || !confirm('Hapus '+(it.nama||it.id)+'?')) return; d[col].splice(i,1); render(); };
@@ -19493,6 +19393,100 @@ window.evSaveCfg = async function(){
   catch(e){ alert('Gagal menyimpan: '+e.message); }
 };
 
+/* ===================== HPP & HARGA JUAL END USER (acuan admin) ===================== */
+/* Memakai master biaya yang sama (evConfig) dan fungsi hppCalc yang sama dengan Kalkulator di dalam event,
+   sehingga angka di sini selalu sama dengan angka "Harga acuan" saat membuat penawaran event. */
+function roundHarga(v, cf){ const b = n0((cf||cfg()).pembulatan); return b>0 ? Math.ceil(v/b - 1e-9)*b : Math.round(v); }
+function hargaDariMargin(hpp, m, cf){ return (hpp>0 && m>=0 && m<100) ? roundHarga(hpp/(1-m/100), cf) : 0; }
+function hjInit(){
+  if(S.hj) return S.hj; const c = cfg();
+  S.hj = { productId:(c.products[0]||{}).id||'', techId:(c.techs[0]||{}).id||'', warna:1, titik:1, qty:moqOf(c)||12, rush:false, margin:'', harga:'', sumber:'produksi', supId:((c.kaosSup||[])[0]||{}).id||'', lengan:'pendek', kaosWarna:'', sizes:{} };
+  return S.hj;
+}
+const hjSizeSum = x => SUP_SIZES.reduce((a,z)=>a+(parseInt(x.sizes && x.sizes[z])||0),0);
+const hjQty = x => (x.sumber==='supplier' && hjSizeSum(x)>0) ? hjSizeSum(x) : (parseInt(x.qty)||0);
+function hjHpp(x, c, qty, onlySize){
+  const o = { productId:x.productId, techId:x.techId, warna:x.warna, titik:x.titik, sizes:{ Lain:qty }, deadline:'', rush:!!x.rush, sumber:x.sumber, supId:x.supId, lengan:x.lengan, kaosWarna:x.kaosWarna };
+  if(x.sumber==='supplier'){
+    const sup = (c.kaosSup||[]).find(z=>z.id===x.supId);
+    if(onlySize){ o.sizes = { [onlySize]:qty }; }
+    else if(hjSizeSum(x)>0){ const r = supAvg(sup, x.lengan, x.sizes); o.bahanOverride = r.avg; o.supMissing = r.missing; }
+  }
+  return o.sumber==='supplier' || true ? hppCalc(o, c) : null;
+}
+const pctOf = (laba, harga) => harga>0 ? laba/harga*100 : 0;
+function hjOut(){
+  const c = cfg(), x = hjInit(), qty = hjQty(x), h = hjHpp(x, c, qty), mr = c.margin.reguler, dmax = n0(c.diskonMax.reguler);
+  let o = '<div class="ev-card"><h3 style="margin-top:0">HPP per pcs</h3>';
+  if(!h.tier) o += '<div class="ev-note red">Tier belum diatur. Owner perlu mengisi tier di Pengaturan.</div>';
+  else {
+    o += '<div class="ev-row" style="margin-bottom:4px"><span class="ev-chip">Tier '+h.tier.id+' · '+h.tier.min+(h.tier.max?'–'+h.tier.max:'+')+' pcs</span><span class="ev-guide">'+qty+' pcs</span></div>';
+    if(qty<=0) o += '<div class="ev-note">Isi jumlah order (pcs) untuk menghitung HPP.</div>';
+    else if(!h.prod || !h.tech) o += '<div class="ev-note">Pilih produk dan teknik cetak.</div>';
+    else if(!h.filled) o += hppNotFilled(h);
+    if(h.belowMoq) o += '<div class="ev-note">Jumlah di bawah MOQ ('+moqOf(c)+' pcs). Order seperti ini perlu persetujuan owner.</div>';
+    if(h.prod && h.tech && qty>0){
+      o += hppRowsHtml(h, c);
+    }
+  }
+  o += '</div>';
+  o += recHtml(recSumber(oo=>hjHpp(Object.assign({}, x, oo), c, qty), c, x), c, qty, n0(x.harga), 'hjPakaiSumber');
+  if(!h.filled) return o;
+  const hMin = hargaDariMargin(h.hpp, n0(mr.min), c), hTgt = hargaDariMargin(h.hpp, n0(mr.target), c);
+  const cm = (x.margin!=='' && x.margin!=null) ? n0(x.margin) : null, hCus = cm!=null ? hargaDariMargin(h.hpp, cm, c) : 0;
+  const row = (label, harga) => '<tr><td>'+label+'</td><td class="n"><b>'+R(harga)+'</b></td><td class="n">'+R(harga-h.hpp)+'</td><td class="n">'+pctOf(harga-h.hpp, harga).toFixed(1)+'%</td><td><button class="ev-btn ghost sm" onclick="evHjPakai('+harga+')">Pakai</button></td></tr>';
+  o += '<div class="ev-card"><h3 style="margin-top:0">Harga jual end user (acuan)</h3><div class="ev-guide" style="margin-bottom:6px">Harga = HPP ÷ (1 − margin), dibulatkan ke atas'+(n0(c.pembulatan)>0?' ke '+R(c.pembulatan):'')+'. Margin minimum &amp; target diatur owner di Pengaturan → Aturan &amp; batas.</div><div class="ev-scroll"><table class="ev-tbl"><thead><tr><th>Acuan</th><th class="n">Harga / pcs</th><th class="n">Laba / pcs</th><th class="n">Margin</th><th></th></tr></thead><tbody>'+
+    row('Margin minimum '+mr.min+'% <span class="ev-guide">(batas bawah)</span>', hMin)+row('Margin target '+mr.target+'% <span class="ev-guide">(disarankan)</span>', hTgt)+(cm!=null && cm>=0 && cm<100 ? row('Margin kustom '+cm+'%', hCus) : '')+'</tbody></table></div>';
+  if(dmax>0 && hMin>0){ const lst = roundHarga(hMin/(1-dmax/100), c), aft = lst*(1-dmax/100); o += '<div class="ev-note" style="margin:8px 0 0"><b>Kalau mau beri diskon sampai '+dmax+'%:</b> pasang harga normal minimal <b>'+R(lst)+'</b> / pcs. Setelah diskon '+dmax+'% jadi '+R(aft)+' (margin '+pctOf(aft-h.hpp, aft).toFixed(1)+'%), masih di atas margin minimum.</div>'; }
+  o += '</div>';
+  const hg = n0(x.harga);
+  o += '<div class="ev-card"><h3 style="margin-top:0">Cek harga yang Anda tetapkan</h3>';
+  if(hg<=0) o += '<div class="ev-guide">Isi “Harga jual yang ditetapkan” di kolom input, atau klik <b>Pakai</b> pada salah satu acuan di atas.</div>';
+  else {
+    const laba = hg-h.hpp, mg = pctOf(laba, hg), st = hg < h.hpp-0.5 ? ['bad','RUGI — di bawah HPP'] : mg < n0(mr.min)-0.001 ? ['own','Di bawah margin minimum'] : mg < n0(mr.target)-0.001 ? ['ok','Aman (di atas minimum)'] : ['ok','Mencapai target margin'];
+    o += '<table class="ev-tbl"><tbody><tr><td>Harga jual / pcs</td><td class="n"><b>'+R(hg)+'</b></td></tr><tr><td>Laba / pcs</td><td class="n"><b style="color:'+(laba<0?'var(--rust)':'var(--green)')+'">'+R(laba)+'</b></td></tr><tr><td>Margin</td><td class="n"><b>'+mg.toFixed(1)+'%</b> <span class="ev-guide">min '+mr.min+'% · target '+mr.target+'%</span></td></tr><tr><td>Omzet ('+qty+' pcs)</td><td class="n">'+R(hg*qty)+'</td></tr><tr><td>Total laba kotor</td><td class="n"><b>'+R(laba*qty)+'</b></td></tr></tbody></table><div style="margin-top:8px"><span class="ev-chip '+st[0]+'">'+st[1]+'</span></div>';
+  }
+  return o + '</div>';
+}
+function hjMore(){
+  const c = cfg(), x = hjInit(), qty = hjQty(x), cur = tierFor(qty, c), mr = c.margin.reguler, mn = n0(mr.min), tg = n0(mr.target);
+  const prod = c.products.find(p=>p.id===x.productId), tech = c.techs.find(t=>t.id===x.techId);
+  let o = '<h3 style="margin-top:0">Harga acuan per tier — '+E(prod?prod.nama:'?')+' / '+E(tech?tech.nama:'?')+'</h3><div class="ev-guide" style="margin-bottom:6px">HPP dihitung pada jumlah terendah tiap tier ('+x.warna+' warna, '+x.titik+' titik). Semakin besar tier, biaya setup per pcs semakin kecil.</div>';
+  o += '<table class="ev-tbl"><thead><tr><th>Tier</th><th>Jumlah</th><th class="n">HPP / pcs</th><th class="n">Harga min ('+mn+'%)</th><th class="n">Harga target ('+tg+'%)</th><th class="n">Laba / pcs @min</th></tr></thead><tbody>'+
+    c.tiers.map(t=>{ const q = n0(t.min), h = hjHpp(x, c, q), on = cur && cur.id===t.id; const hm = hargaDariMargin(h.hpp, mn, c), ht = hargaDariMargin(h.hpp, tg, c);
+      return '<tr'+(on?' style="background:var(--canvas-2)"':'')+'><td><b>'+E(t.id)+'</b>'+(on?' <span class="ev-chip ok">dipilih</span>':'')+'</td><td>'+t.min+(t.max?'–'+t.max:'+')+' pcs</td>'+(h.filled ? '<td class="n">'+R(h.hpp)+'</td><td class="n"><b>'+R(hm)+'</b></td><td class="n">'+R(ht)+'</td><td class="n">'+R(hm-h.hpp)+'</td>' : '<td colspan="4" class="ev-guide">master biaya tier ini belum lengkap</td>')+'</tr>'; }).join('')+'</tbody></table>';
+  if(x.sumber==='supplier' && qty>0){
+    const sup = (c.kaosSup||[]).find(z=>z.id===x.supId);
+    o += '<h3>Harga per ukuran — kaos '+E(sup?sup.nama:'?')+' ('+(x.lengan==='panjang'?'lengan panjang':'lengan pendek')+') pada '+qty+' pcs</h3><div class="ev-guide" style="margin-bottom:6px">Harga jual per ukuran supaya margin tiap ukuran tetap terjaga (ukuran besar harga kaosnya lebih mahal).</div><table class="ev-tbl"><thead><tr><th>Ukuran</th><th class="n">Harga kaos polos</th><th class="n">HPP / pcs</th><th class="n">Harga min ('+mn+'%)</th><th class="n">Harga target ('+tg+'%)</th></tr></thead><tbody>'+
+      SUP_SIZES.map(z=>{ const pr = supPrice(sup, x.lengan, z); if(!(pr>0)) return '<tr><td><b>'+z+'</b></td><td colspan="4" class="ev-guide">harga belum diisi</td></tr>'; const h = hjHpp(x, c, qty, z);
+        return '<tr><td><b>'+z+'</b></td><td class="n">'+R(pr)+'</td>'+(h.filled?'<td class="n">'+R(h.hpp)+'</td><td class="n"><b>'+R(hargaDariMargin(h.hpp, mn, c))+'</b></td><td class="n">'+R(hargaDariMargin(h.hpp, tg, c))+'</td>':'<td colspan="3" class="ev-guide">master cetak belum lengkap</td>')+'</tr>'; }).join('')+'</tbody></table>';
+  }
+  if(qty>0){
+    o += '<h3>Semua produk × teknik pada '+qty+' pcs'+(cur?' (Tier '+cur.id+')':'')+'</h3><table class="ev-tbl"><thead><tr><th>Produk</th><th>Teknik</th><th class="n">HPP / pcs</th><th class="n">Harga min ('+mn+'%)</th><th class="n">Harga target ('+tg+'%)</th></tr></thead><tbody>';
+    c.products.forEach(p=>{ c.techs.forEach(t=>{ const h = hjHpp(Object.assign({}, x, { productId:p.id, techId:t.id }), c, qty);
+      o += '<tr><td>'+E(p.nama)+'</td><td>'+E(t.nama)+'</td>'+(h.filled ? '<td class="n">'+R(h.hpp)+'</td><td class="n"><b>'+R(hargaDariMargin(h.hpp, mn, c))+'</b></td><td class="n">'+R(hargaDariMargin(h.hpp, tg, c))+'</td>' : '<td colspan="3" class="ev-guide">master biaya belum lengkap</td>')+'</tr>'; }); });
+    o += '</tbody></table>';
+  }
+  return o;
+}
+function hjRefresh(){ const a = $('evHjOut'), b = $('evHjMore'); if(a) a.innerHTML = hjOut(); if(b) b.innerHTML = hjMore(); }
+function hjSet(k, v){ const x = hjInit(); if(k.indexOf('size:')===0){ x.sizes[k.slice(5)] = parseInt(v)||0; hjRefresh(); return; } x[k] = (k==='rush') ? !!v : v; if(k==='sumber'){ render(); return; } if(k==='warna'||k==='titik') x[k] = Math.max(1, parseInt(v)||1); hjRefresh(); }
+window.evHjPakai = function(v){ const x = hjInit(); x.harga = Math.round(v); render(); };
+window.evPakaiHarga = function(v){ if(!S.calc) return; S.calc.harga = Math.round(v); render(); toast('Harga penawaran diisi '+R(v)+' / pcs'); };
+function tabHargaJual(){
+  const c = cfg(), x = hjInit();
+  if(!c.products.some(p=>p.id===x.productId)) x.productId = (c.products[0]||{}).id || '';
+  if(!c.techs.some(t=>t.id===x.techId)) x.techId = (c.techs[0]||{}).id || '';
+  const opts = (arr, cur) => arr.map(a=>'<option value="'+EA(a.id)+'" '+(a.id===cur?'selected':'')+'>'+E(a.nama)+'</option>').join('');
+  const inp = (k,l,st,ph) => '<div><label>'+l+'</label><input type="number" inputmode="decimal" min="0" step="'+(st||'any')+'" data-hj="'+k+'" value="'+EA(x[k]==null?'':x[k])+'"'+(ph?' placeholder="'+EA(ph)+'"':'')+'></div>';
+  return (S.ready.cfg ? '' : '<div class="ev-note">Memuat pengaturan…</div>')+
+    '<div class="ev-sub">Acuan admin untuk menetapkan harga jual end user dari HPP. Biaya diambil langsung dari master Pengaturan (versi '+c.version+(c.berlaku?', berlaku '+fmtD(c.berlaku):'')+') — sama persis dengan Kalkulator di dalam event, jadi saat owner mengubah biaya, angka di sini dan di event ikut berubah.</div>'+
+    '<div class="ev-two" style="align-items:start"><div class="ev-card"><h3 style="margin-top:0">Input</h3><div class="ev-two"><div><label>Produk</label><select data-hj="productId">'+opts(c.products, x.productId)+'</select></div><div><label>Teknik cetak</label><select data-hj="techId">'+opts(c.techs, x.techId)+'</select></div>'+
+    (x.sumber==='supplier' && hjSizeSum(x)>0 ? '<div><label>Jumlah order (pcs)</label><input value="'+hjSizeSum(x)+' (dari sebaran ukuran)" disabled></div>' : inp('qty','Jumlah order (pcs)','1'))+inp('warna','Jumlah warna','1')+inp('titik','Titik desain','1')+'<div><label>&nbsp;</label><div class="ev-chk"><input type="checkbox" id="evHjRush" data-hj="rush" '+(x.rush?'checked':'')+'><label for="evHjRush">Biaya percepatan (rush) '+c.rushPct+'%</label></div></div></div>'+
+    '</div>'+supplierFields(x, 'data-hj')+(x.sumber==='supplier' ? '<label>Sebaran ukuran (opsional) — kosong = harga kaos dirata-rata semua ukuran</label><div class="ev-three">'+SUP_SIZES.map(z=>'<div><label style="margin-top:0">'+z+'</label><input type="number" min="0" inputmode="numeric" data-hj="size:'+z+'" value="'+EA(x.sizes[z]||'')+'"></div>').join('')+'</div>' : '')+'<div><h3>Penetapan harga</h3><div class="ev-two">'+inp('margin','Margin kustom (%) — opsional','any','mis. 35')+inp('harga','Harga jual yang ditetapkan / pcs (Rp)','any','atau klik “Pakai”')+'</div></div></div><div id="evHjOut">'+hjOut()+'</div></div>'+
+    '<div class="ev-card ev-scroll" id="evHjMore">'+hjMore()+'</div>';
+}
+
 /* ===================== AUDIT (TAHAP 0) ===================== */
 function tabAudit(){
   if(!isOwner()) return '<div class="ev-note">Hanya owner.</div>';
@@ -19504,7 +19498,7 @@ function tabAudit(){
     row('Order produksi (Alur Kerja)','<span class="ev-chip ok">Dipakai ulang</span>','Koleksi projects dibaca (tidak diubah): event Deal dihubungkan ke order lewat tab Status &amp; Hasil; deadline order dihitung ke kapasitas bulanan.')+
     row('Karyawan (Workspace)','<span class="ev-chip ok">Dipakai ulang</span>','Daftar wspEmployees untuk kolom Penerima intake.')+
     row('Pelanggan (Pusat Bisnis)','<span class="ev-chip ok">Dipakai ulang</span>','bizCustomers dipakai sebagai saran nama PIC.')+
-    row('Kalkulator &amp; penawaran Pusat Bisnis','<span class="ev-chip own">Terpisah</span>','Penawaran lama (bizQuotes) tetap berjalan. Penawaran baru per tier &amp; per event disimpan di evQuotes agar tidak mengubah data lama.')+
+    row('Kalkulator &amp; penawaran Pusat Bisnis','<span class="ev-chip bad">Dihapus</span>','Tab Penawaran &amp; HPP di Pusat Bisnis sudah dihapus; semua perhitungan HPP &amp; harga jual kini hanya di Event &amp; HPP. Data lama (bizQuotes) tidak dihapus dari database.')+
     row('Notifikasi','<span class="ev-chip own">Baru (dalam aplikasi)</span>','Lonceng + badge di menu. Email opsional belum dibuat (butuh layanan email / Cloud Function).')+
     row('Unggah dokumen','<span class="ev-chip ok">Dipakai ulang</span>','Cloudinary yang sudah dikonfigurasi.')+
     row('Realtime, audit log, PDF, Excel','<span class="ev-chip ok">Dipakai ulang</span>','Firestore onSnapshot, jsPDF, SheetJS yang sudah termuat.')+
@@ -19518,19 +19512,19 @@ window.evBell = function(){
   S.seen = Date.now(); try{ localStorage.setItem('ev_seen_'+r, String(S.seen)); }catch(e){} updateBadge(); setTimeout(()=>{ const b = $('evBellN'); if(b) b.remove(); }, 50);
 };
 
-/* ===================== RENDER UTAMA ===================== */ 
+/* ===================== RENDER UTAMA ===================== */
 function render(){
   const app = $('evApp'); if(!app) return;
   const own = isOwner(), pend = S.quotes.filter(q=>q.status==='menunggu_owner').length, un = unreadCount();
-  const T = [['dashboard','Dashboard',own?pend:0],['event','Event',0],['kalkulator','Kalkulator',0],['penawaran','Penawaran',0],['laporan','Laporan',0]]; if(own){ T.push(['setting','Pengaturan',0]); T.push(['audit','Audit IT',0]); }
+  const T = [['dashboard','Dashboard',own?pend:0],['event','Event',0],['kalkulator','Kalkulator',0],['hargajual','HPP & Harga Jual',0],['penawaran','Penawaran',0],['laporan','Laporan',0]]; if(own){ T.push(['setting','Pengaturan',0]); T.push(['audit','Audit IT',0]); }
   if(T.every(t=>t[0]!==S.tab) && S.tab!=='event') S.tab = 'dashboard';
   let body = '';
   const errs = Object.keys(S.err);
   try{
     if(S.evId) body = detail();
-    else body = ({ dashboard:tabDashboard, event:()=>'<div id="evListHost">'+tabEvents()+'</div>', kalkulator:tabKalkPick, penawaran:tabQuotes, laporan:tabLaporan, setting:tabSetting, audit:tabAudit })[S.tab]();
+    else body = ({ dashboard:tabDashboard, event:()=>'<div id="evListHost">'+tabEvents()+'</div>', kalkulator:tabKalkPick, hargajual:tabHargaJual, penawaran:tabQuotes, laporan:tabLaporan, setting:tabSetting, audit:tabAudit })[S.tab]();
   }catch(e){ console.error(e); body = '<div class="ev-note red">Terjadi kesalahan: '+E(e.message)+'</div>'; }
-  app.innerHTML = '<div class="ev-wrap"><div class="ev-head"><div><h2>EVENT &amp; HPP</h2><div class="ev-sub">Kalkulator HPP per tier · persetujuan berbatas · intake PIC event · skoring owner</div></div><button class="ev-btn ghost" onclick="evBell()">🔔 Notifikasi'+(un?' <span class="ev-n" id="evBellN">'+un+'</span>':'')+'</button></div>'+
+  app.innerHTML = '<div class="ev-wrap"><div class="ev-head"><div><h2>EVENT &amp; HPP</h2><div class="ev-sub">Kalkulator HPP per tier · harga jual end user · persetujuan berbatas · intake PIC event · skoring owner</div></div><button class="ev-btn ghost" onclick="evBell()">🔔 Notifikasi'+(un?' <span class="ev-n" id="evBellN">'+un+'</span>':'')+'</button></div>'+
     '<div class="ev-tabs">'+T.map(t=>'<button class="'+((S.tab===t[0]||(t[0]==='event'&&S.evId&&S.tab==='event'))&&!(S.evId&&t[0]!=='event')?'on':'')+'" onclick="evTab('+J(t[0])+')">'+t[1]+(t[2]?'<span class="ev-n">'+t[2]+'</span>':'')+'</button>').join('')+'</div>'+
     (errs.length?'<div class="ev-note red"><b>Akses data ditolak untuk: '+errs.map(E).join(', ')+'.</b> Tambahkan aturan Firestore untuk koleksi ev* (lihat tab Audit IT).</div>':'')+
     (!S.ready.events?'<div class="ev-note">Memuat data…</div>':'')+body+'</div>';
@@ -19552,6 +19546,215 @@ try{ if(typeof authSession!=='undefined' && authSession && authSession.role!=='r
 console.log('[ev] Modul Event & HPP siap');
 })();
 
+</script>
+<script id="tki-module">
+/* ===================== IMPOR WARNA & HARGA (file / chat) ===================== */
+(function(){
+const SZ=['S','M','L','XL','XXL','3XL','4XL','5XL'];
+const PAB={anugerah:'Anugerah Fabric',karunia:'Karunia Tekstil'};
+const $=id=>document.getElementById(id), E=v=>escapeHtml(String(v==null?'':v));
+const norm=v=>String(v||'').toLowerCase().replace(/\s+/g,' ').trim();
+const num=v=>{ if(typeof v==='number') return v>0?Math.round(v):0; let s=String(v||'').toLowerCase().replace(/rp|\s/g,''); const m=/(rb|k)$/.test(s)?1000:/(jt)$/.test(s)?1e6:1;
+  s=s.replace(/(rb|k|jt)$/,''); s=m>1?s.replace(',','.'):s.replace(/[.,](?=\d{3}(\D|$))/g,'').replace(',','.'); const n=parseFloat(s)*m; return n>0?Math.round(n):0; };
+const owner=()=>{ try{ return !!(authIsOwner()||wspIsOwnerAuthed()); }catch(e){ return false; } };
+const who=()=>{ try{ return (authSession&&authSession.nama)||'Owner'; }catch(e){ return 'Owner'; } };
+const pabKey=n=>{ const s=norm(n); if(!s||/anugerah/.test(s)) return 'anugerah'; if(/karunia/.test(s)) return 'karunia'; return s.replace(/[^a-z0-9]+/g,'_'); };
+
+/* ---------- katalog bahan di cloud (dipakai Tech Pack & kalkulator) ---------- */
+let cloud={items:[],hargaKain:[],pabrik:{}}, cfgMain=null, listening=false;
+function listen(){
+  if(listening||typeof db==='undefined'||!db) return; listening=true;
+  db.collection('evConfig').doc('katalogKain').onSnapshot(d=>{ cloud=Object.assign({items:[],hargaKain:[],pabrik:{}}, d.exists?d.data():{}); if(window.tpCloud) tpCloud(); }, e=>console.warn('[katalog]',e));
+  db.collection('evConfig').doc('main').onSnapshot(d=>{ cfgMain=d.exists?d.data():{}; }, e=>console.warn('[katalog]',e));
+}
+window.tkiCloud=()=>cloud;
+window.tkiNama=k=>PAB[k]||(cloud.pabrik||{})[k]||k;
+window.tkiHargaKain=(sup,it)=>{ if(it.hg) return it.hg; const x=(cloud.hargaKain||[]).find(h=>h.sup===sup&&norm(h.k)===norm(it.k)); return x?x.hg:0; };
+
+/* ---------- state & modal ---------- */
+const T={files:[],text:'',busy:false,err:'',info:'',res:null,log:[]};
+window.tkiOpen=function(res){
+  if(!owner()){ alert('Impor warna & harga hanya untuk Owner.'); return; }
+  listen();
+  if(res){ T.res=bersih(res); T.info=''; T.err=''; }
+  let o=$('tkiOv'); if(!o){ o=document.createElement('div'); o.id='tkiOv'; document.body.appendChild(o); }
+  draw();
+};
+window.tkiClose=()=>{ const o=$('tkiOv'); if(o) o.remove(); };
+
+function bersih(r){
+  const out={supplier:[],bahan:[]};
+  ((r&&r.supplier)||[]).forEach(s=>{
+    const x={on:true,ganti:false,nama:String(s.nama||'').trim()||'Kaos polos supplier',ongkir:num(s.ongkir),warna:[],pendek:{},panjang:{}};
+    (s.warna||[]).forEach(w=>{ w=String(w||'').trim(); if(w&&!x.warna.some(y=>norm(y)===norm(w))) x.warna.push(w); });
+    SZ.forEach(z=>{ const a=num((s.pendek||{})[z]); let b=num((s.panjang||{})[z]); if(a) x.pendek[z]=a; if(!b&&a&&num(s.selisihPanjang)) b=a+num(s.selisihPanjang); if(b) x.panjang[z]=b; });
+    if(x.warna.length||x.ongkir||Object.keys(x.pendek).length||Object.keys(x.panjang).length) out.supplier.push(x);
+  });
+  ((r&&r.bahan)||[]).forEach(b=>{
+    const k=String(b.kain||'').trim(), w=String(b.warna||'*').trim().toUpperCase(), hg=num(b.hargaKg);
+    if(!k||((w==='*'||!w)&&!hg)) return;
+    out.bahan.push({on:true,pabrik:String(b.pabrik||'Anugerah Fabric').trim(),k,w:w||'*',hg,h:/^#[0-9a-f]{6}$/i.test(b.hex||'')?b.hex:''});
+  });
+  return out;
+}
+
+/* ---------- baca template Excel/CSV tanpa AI ---------- */
+window.tkiTemplate=function(){
+  const head=['Tipe (bahan/supplier)','Pabrik / Supplier','Jenis Kain','Warna','Harga per Kg','Lengan (pendek/panjang)'].concat(SZ,['Ongkir per pcs']);
+  const rows=[head,
+    ['bahan','Anugerah Fabric','Combed 30S','*',0,''],
+    ['supplier','Nama Toko Kaos','','Hitam, Putih, Navy','','pendek',0,0,0,0,0,0,0,0,0],
+    ['supplier','Nama Toko Kaos','','','','panjang',0,0,0,0,0,0,0,0,0]];
+  const wb=XLSX.utils.book_new(), ws=XLSX.utils.aoa_to_sheet(rows); ws['!cols']=head.map((h,i)=>({wch:i<4?22:12}));
+  XLSX.utils.book_append_sheet(wb,ws,'Warna & Harga'); XLSX.writeFile(wb,'template-warna-harga-TENX.xlsx');
+};
+async function bacaTemplate(f){
+  if(!/\.(xlsx|xls|csv)$/i.test(f.name)) return null;
+  const wb=XLSX.read(await f.arrayBuffer(),{type:'array'}), out={supplier:[],bahan:[]}; let cocok=false;
+  wb.SheetNames.forEach(sn=>{
+    const g=XLSX.utils.sheet_to_json(wb.Sheets[sn],{header:1,defval:''}); if(!g.length) return;
+    const h=g[0].map(norm), col=re=>h.findIndex(x=>re.test(x));
+    const cT=col(/^tipe/), cP=col(/^pabrik/), cK=col(/kain/), cW=col(/^warna/), cH=col(/harga/), cL=col(/^lengan/), cO=col(/ongkir/);
+    if(cT<0||cW<0) return; cocok=true;
+    g.slice(1).forEach(r=>{
+      const t=norm(r[cT]); if(t==='bahan') out.bahan.push({pabrik:r[cP],kain:r[cK],warna:r[cW]||'*',hargaKg:r[cH]});
+      else if(t==='supplier'){
+        const nama=String(r[cP]||'').trim(); let s=out.supplier.find(x=>norm(x.nama)===norm(nama)); if(!s){ s={nama,warna:[],pendek:{},panjang:{}}; out.supplier.push(s); }
+        s.warna.push(...String(r[cW]||'').split(/[,;\n]/)); if(cO>=0&&r[cO]) s.ongkir=r[cO];
+        const l=norm(r[cL])==='panjang'?'panjang':'pendek'; SZ.forEach(z=>{ const i=h.indexOf(z.toLowerCase()); if(i>=0&&num(r[i])) s[l][z]=num(r[i]); });
+      }
+    });
+  });
+  return cocok?out:null;
+}
+
+/* ---------- proses ---------- */
+window.tkiPick=el=>{ Array.from(el.files||[]).forEach(f=>{ if(T.files.length<8) T.files.push(f); }); el.value=''; draw(); };
+window.tkiDrop=i=>{ T.files.splice(i,1); draw(); };
+window.tkiText=v=>{ T.text=v; };
+window.tkiRun=async function(){
+  if(T.busy) return; const text=T.text.trim();
+  if(!text&&!T.files.length){ T.err='Ketik daftar warna & harga, atau lampirkan file.'; draw(); return; }
+  T.busy=true; T.err=''; T.info=''; draw();
+  try{
+    const tpl=[], sisa=[];
+    for(const f of T.files){ const r=await bacaTemplate(f); if(r) tpl.push(r); else sisa.push(f); }
+    let res={supplier:[],bahan:[]}; const prev=T.res;
+    if(text||sisa.length){
+      const sups=((cfgMain&&cfgMain.kaosSup)||[]).map(s=>s.nama);
+      const prompt='Kamu asisten konveksi TENX Apparel. Ubah PESAN dan/atau LAMPIRAN menjadi data katalog warna & harga. Balas HANYA JSON valid:\n'
+        +'{"supplier":[{"nama":"","ongkir":null,"warna":["Hitam"],"pendek":{"S":32000},"panjang":{},"selisihPanjang":null}],"bahan":[{"pabrik":"","kain":"Combed 30S","warna":"NAVY","hargaKg":115000,"hex":"#RRGGBB"}]}\n'
+        +'"supplier" = kaos polos JADI yang dibeli per pcs. "bahan" = KAIN dari pabrik, harga per kg.\n'
+        +'Ukuran hanya: '+SZ.join(', ')+'. Rentang "S-XL 32rb" diisi ke S,M,L,XL. Harga rupiah bulat. "panjang +5rb" => selisihPanjang 5000.\n'
+        +'Harga kain yang berlaku untuk semua warna suatu jenis: warna "*". Jika hargaKg tidak disebut: null. Jangan mengarang warna atau harga.\n'
+        +'Supplier yang sudah ada (pakai nama persis bila sama): '+(sups.join('; ')||'-')+'\n'
+        +(prev?'HASIL SEBELUMNYA (terapkan koreksi dari pesan lalu kembalikan SELURUH data): '+JSON.stringify({supplier:prev.supplier,bahan:prev.bahan.map(b=>({pabrik:b.pabrik,kain:b.k,warna:b.w,hargaKg:b.hg,hex:b.h}))})+'\n':'')
+        +'PESAN: '+(text||'(baca lampiran)');
+      res=await plAiCall([{text:prompt}].concat(await plAiFileParts(sisa)));
+      res={supplier:(res&&res.supplier)||[],bahan:(res&&res.bahan)||[]};
+    }
+    tpl.forEach(r=>{ res.supplier=res.supplier.concat(r.supplier); res.bahan=res.bahan.concat(r.bahan); });
+    const b=bersih(res);
+    if(!b.supplier.length&&!b.bahan.length) throw new Error('Tidak ada warna atau harga yang terbaca.');
+    if(prev&&!(text||sisa.length)){ b.supplier=prev.supplier.concat(b.supplier); b.bahan=prev.bahan.concat(b.bahan); }
+    T.res=b; if(text) T.log.push(text); T.text=''; T.files=[];
+  }catch(e){ console.error(e); T.err=e.message; }
+  T.busy=false; draw();
+};
+
+/* ---------- pratinjau ---------- */
+window.tkiSet=(jenis,i,key,v)=>{ const x=T.res&&T.res[jenis][i]; if(!x) return; if(key==='on'||key==='ganti') x[key]=v; else if(key==='hg') x.hg=num(v); else if(key==='nama') x.nama=v.trim()||x.nama; draw(); };
+window.tkiHarga=(i,l,z,v)=>{ const x=T.res.supplier[i], n=num(v); if(n) x[l][z]=n; else delete x[l][z]; };
+function preview(){
+  const r=T.res; if(!r) return '';
+  let h='<h4>Pratinjau — cek dulu, belum tersimpan</h4>';
+  r.supplier.forEach((s,i)=>{
+    h+='<div class="tki-box"><label class="tki-chk"><input type="checkbox" '+(s.on?'checked':'')+' onchange="tkiSet(\'supplier\','+i+',\'on\',this.checked)"> Kaos supplier</label>'
+      +'<input list="tkiSups" value="'+E(s.nama)+'" aria-label="Nama supplier" onchange="tkiSet(\'supplier\','+i+',\'nama\',this.value)">'
+      +'<div class="tki-scroll"><table><tr><th></th>'+SZ.map(z=>'<th>'+z+'</th>').join('')+'</tr>'
+      +['pendek','panjang'].map(l=>'<tr><td>'+l+'</td>'+SZ.map(z=>'<td><input inputmode="numeric" value="'+(s[l][z]||'')+'" aria-label="'+l+' '+z+'" onchange="tkiHarga('+i+',\''+l+'\',\''+z+'\',this.value)"></td>').join('')+'</tr>').join('')+'</table></div>'
+      +(s.warna.length?'<div><b>'+s.warna.length+' warna:</b> '+E(s.warna.join(', '))+'</div><label class="tki-chk"><input type="checkbox" '+(s.ganti?'checked':'')+' onchange="tkiSet(\'supplier\','+i+',\'ganti\',this.checked)"> Ganti daftar warna lama (kalau tidak dicentang: ditambahkan)</label>':'')
+      +(s.ongkir?'<div>Ongkir/pcs: Rp'+s.ongkir.toLocaleString('id-ID')+'</div>':'')+'<div class="tki-mut">Kotak harga kosong = harga lama tidak diubah.</div></div>';
+  });
+  if(r.bahan.length){
+    h+='<div class="tki-box"><b>Bahan kain pabrik ('+r.bahan.length+')</b><div class="tki-scroll tki-tall"><table><tr><th></th><th>Pabrik</th><th>Kain</th><th>Warna</th><th>Rp/kg</th></tr>'
+      +r.bahan.map((b,i)=>'<tr><td><input type="checkbox" '+(b.on?'checked':'')+' onchange="tkiSet(\'bahan\','+i+',\'on\',this.checked)"></td><td>'+E(b.pabrik)+'</td><td>'+E(b.k)+'</td><td>'+(b.w==='*'?'semua warna':E(b.w))+'</td><td><input inputmode="numeric" value="'+(b.hg||'')+'" onchange="tkiSet(\'bahan\','+i+',\'hg\',this.value)"></td></tr>').join('')+'</table></div></div>';
+  }
+  h+='<datalist id="tkiSups">'+((cfgMain&&cfgMain.kaosSup)||[]).map(s=>'<option value="'+E(s.nama)+'">').join('')+'</datalist>';
+  return h+'<div class="tki-row"><button class="tki-main" '+(T.busy?'disabled':'')+' onclick="tkiApply()">Simpan yang dicentang</button><button onclick="tkiBatal()">Buang pratinjau</button></div>';
+}
+window.tkiBatal=()=>{ T.res=null; T.log=[]; draw(); };
+
+window.tkiApply=async function(){
+  if(T.busy||!T.res||!owner()) return;
+  const sup=T.res.supplier.filter(x=>x.on), bhn=T.res.bahan.filter(x=>x.on);
+  if(!sup.length&&!bhn.length){ T.err='Belum ada yang dicentang.'; draw(); return; }
+  if(typeof db==='undefined'||!db){ T.err='Database belum terhubung.'; draw(); return; }
+  T.busy=true; T.err=''; draw();
+  try{
+    if(sup.length){
+      const ref=db.collection('evConfig').doc('main'); let ver=1;
+      await db.runTransaction(async tx=>{
+        const d=await tx.get(ref), cur=d.exists?d.data():{};
+        const list=JSON.parse(JSON.stringify(cur.kaosSup||[{id:'s_default',nama:'Kaos polos supplier',ongkir:0,warna:[],harga:{pendek:{},panjang:{}}}]));
+        sup.forEach((s,i)=>{
+          let t=list.find(x=>norm(x.nama)===norm(s.nama));
+          if(!t){ t={id:'s_'+Date.now().toString(36)+i,nama:s.nama,ongkir:0,warna:[],harga:{pendek:{},panjang:{}}}; list.push(t); }
+          t.harga=t.harga||{}; t.harga.pendek=Object.assign({},t.harga.pendek,s.pendek); t.harga.panjang=Object.assign({},t.harga.panjang,s.panjang);
+          if(s.ongkir) t.ongkir=s.ongkir;
+          if(s.warna.length){ const base=s.ganti?[]:(t.warna||[]).slice(); s.warna.forEach(w=>{ if(!base.some(y=>norm(y)===norm(w))) base.push(w); }); t.warna=base; }
+        });
+        ver=(cur.version||1)+1;
+        tx.set(ref,{kaosSup:list,version:ver,updatedAt:Date.now(),updatedBy:who()},{merge:true});
+      });
+      try{ await db.collection('evConfigLog').add({at:Date.now(),by:who(),version:ver,berlaku:new Date().toISOString().slice(0,10),alasan:'Impor warna & harga',changed:sup.map(s=>s.nama)}); }catch(e){ console.warn(e); }
+      try{ if(window.evCfgReset) evCfgReset(); }catch(e){}
+    }
+    if(bhn.length){
+      const ref=db.collection('evConfig').doc('katalogKain');
+      await db.runTransaction(async tx=>{
+        const d=await tx.get(ref), c=Object.assign({items:[],hargaKain:[],pabrik:{}}, d.exists?d.data():{});
+        bhn.forEach(b=>{
+          const k=pabKey(b.pabrik); if(!PAB[k]) c.pabrik[k]=b.pabrik;
+          if(b.w==='*'){ c.hargaKain=c.hargaKain.filter(x=>!(x.sup===k&&norm(x.k)===norm(b.k))); c.hargaKain.push({sup:k,k:b.k,hg:b.hg});
+            c.items.forEach(x=>{ if(x.sup===k&&norm(x.k)===norm(b.k)) delete x.hg; }); }
+          else { let t=c.items.find(x=>x.sup===k&&norm(x.k)===norm(b.k)&&x.w===b.w); if(!t){ t={sup:k,k:b.k,w:b.w}; c.items.push(t); } if(b.hg) t.hg=b.hg; if(b.h) t.h=b.h; }
+        });
+        c.updatedAt=Date.now(); c.by=who(); tx.set(ref,c);
+      });
+    }
+    T.info='Tersimpan: '+[sup.length?sup.length+' supplier kaos':'', bhn.length?bhn.length+' baris bahan':''].filter(Boolean).join(' dan ')+'. Tersinkron ke semua perangkat.';
+    T.res=null; T.log=[];
+  }catch(e){ console.error(e); T.err='Gagal menyimpan: '+e.message; }
+  T.busy=false; draw();
+};
+
+function draw(){
+  const o=$('tkiOv'); if(!o) return;
+  o.innerHTML='<div class="tki-md" role="dialog" aria-label="Impor warna dan harga"><div class="tki-row" style="justify-content:space-between;margin:0"><h3>Impor Warna &amp; Harga</h3><button onclick="tkiClose()">Tutup</button></div>'
+    +'<p class="tki-mut">Ketik seperti chat, tempel daftar harga, atau lampirkan Excel, CSV, PDF, atau foto. Template Excel dibaca tanpa AI.</p>'
+    +T.log.map(m=>'<div class="tki-msg">'+E(m)+'</div>').join('')
+    +(T.info?'<div class="tki-ok">'+E(T.info)+'</div>':'')+preview()
+    +'<textarea rows="3" aria-label="Pesan" oninput="tkiText(this.value)" placeholder="'+(T.res?'Koreksi lewat chat, mis. XXL jadi 40rb, tambah warna maroon':'mis. Kaos 30s Toko Jaya: S-XL 32rb, XXL 37rb, panjang +5rb, warna hitam, putih, navy. Kain combed 30s Anugerah 115rb/kg')+'">'+E(T.text)+'</textarea>'
+    +T.files.map((f,i)=>'<span class="tki-file">'+E(f.name)+' <button onclick="tkiDrop('+i+')" aria-label="Hapus">×</button></span>').join('')
+    +(T.err?'<div class="tki-err">'+E(T.err)+'</div>':'')
+    +'<div class="tki-row"><label class="tki-btn">Lampirkan file<input type="file" hidden multiple accept="image/*,.pdf,.xlsx,.xls,.csv,.txt" onchange="tkiPick(this)"></label><button onclick="tkiTemplate()">Unduh template Excel</button><button class="tki-main" '+(T.busy?'disabled':'')+' onclick="tkiRun()">'+(T.busy?'Memproses…':'Proses')+'</button></div></div>';
+}
+
+/* ---------- dari Asisten AI ---------- */
+window.tkiFromAksi=(key,mi,ai)=>{ const a=aixGet(key,mi,ai).a; if(a) tkiOpen(a.data); };
+
+const css=document.createElement('style');
+css.textContent='#tkiOv{position:fixed;inset:0;background:#0009;z-index:100000;display:flex;align-items:flex-start;justify-content:center;overflow:auto;padding:20px 10px;font:14px/1.5 "Segoe UI",Arial,sans-serif;color:#1a1a1a}'
++'#tkiOv .tki-md{background:#fff;border-radius:12px;max-width:720px;width:100%;padding:16px}#tkiOv h3{margin:0;color:#152452}#tkiOv h4{margin:10px 0 6px;color:#152452}'
++'#tkiOv textarea,#tkiOv input:not([type=checkbox]){width:100%;box-sizing:border-box;border:1px solid #cfd5e3;border-radius:8px;padding:8px;font:inherit;font-size:16px;margin:4px 0;background:#fff;color:#1a1a1a}'
++'#tkiOv button,#tkiOv .tki-btn{border:1px solid #152452;background:#fff;color:#152452;border-radius:8px;padding:8px 12px;font-weight:700;cursor:pointer}#tkiOv .tki-main{background:#152452;color:#fff}#tkiOv button:disabled{opacity:.5}'
++'#tkiOv .tki-row{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}#tkiOv .tki-box{border:1px solid #e3e6ee;border-radius:10px;padding:10px;margin-bottom:8px}#tkiOv .tki-chk{display:flex;gap:6px;align-items:center;font-weight:700}'
++'#tkiOv .tki-scroll{overflow:auto}#tkiOv .tki-tall{max-height:280px}#tkiOv table{border-collapse:collapse;width:100%}#tkiOv td,#tkiOv th{padding:2px 4px;font-size:12.5px;text-align:left}#tkiOv td input:not([type=checkbox]){min-width:74px;font-size:14px;padding:5px}'
++'#tkiOv .tki-mut{color:#667;font-size:12.5px;margin:4px 0}#tkiOv .tki-msg{background:#e8edf9;border-radius:10px;padding:6px 10px;margin:4px 0 4px 40px;white-space:pre-wrap}#tkiOv .tki-ok{background:#e4f3ea;border-radius:8px;padding:8px}#tkiOv .tki-err{color:#a3321c;margin-top:6px}#tkiOv .tki-file{display:inline-block;background:#eef1f8;border-radius:8px;padding:2px 8px;margin-right:6px}';
+document.head.appendChild(css);
+listen(); window.addEventListener('load',listen);
+})();
 </script>
 </body>
 </html>
