@@ -11,6 +11,65 @@
 <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Work+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
 <script src="https://www.gstatic.com/firebasejs/10.13.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.13.2/firebase-firestore-compat.js"></script>
+<script>
+/* ===== HEMAT BACA FIRESTORE =====
+   1) Listener identik (koleksi + urutan + filter sama) dibagi satu koneksi: modul Pusat Bisnis, Event & HPP, dan inti aplikasi
+      tidak lagi membaca ulang koleksi yang sama (dulu projects/pegawai/absensi terbaca 2-3 kali tiap aplikasi dibuka).
+   2) tenxCutoff(): batas tanggal untuk koleksi harian (absensi, progres marketing) agar yang dibaca hanya N hari terakhir. */
+window.TENX_READ_WINDOW_DAYS = 150;
+/* Penghitung baca: ketik tenxReadStats() di Console untuk melihat koleksi mana yang paling banyak membaca dokumen sejak halaman dibuka. */
+window.__tenxReads = {};
+window.__tenxStat = function(q, snap){
+  let name = '?';
+  try{ name = (q._query && q._query.path && q._query.path.canonicalString()) || (q._delegate && q._delegate._query && q._delegate._query.path.canonicalString()) || '?'; }catch(e){}
+  const n = snap.docChanges().length || 0;
+  const r = window.__tenxReads[name] || (window.__tenxReads[name] = { baca:0, kali:0 });
+  r.baca += n; r.kali++;
+};
+window.tenxReadStats = function(){
+  const o = window.__tenxReads, rows = Object.keys(o).map(k=>({ koleksi:k, dokumen_dibaca:o[k].baca, jumlah_update:o[k].kali })).sort((a,b)=>b.dokumen_dibaca-a.dokumen_dibaca);
+  try{ console.table(rows); }catch(e){}
+  return rows;
+};
+window.tenxCutoff = function(days){
+  const d = new Date(); d.setDate(d.getDate() - (days || window.TENX_READ_WINDOW_DAYS));
+  return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+};
+(function(){
+  try{
+    const Q = firebase.firestore.Query;
+    if(!Q || !Q.prototype || Q.prototype.__tenxShared) return;
+    const orig = Q.prototype.onSnapshot, reg = [];
+    Q.prototype.onSnapshot = function(a, b){
+      if(typeof a!=='function' || (b!==undefined && typeof b!=='function')) return orig.apply(this, arguments);
+      const q = this, sub = { n:a, e:b };
+      let e = null;
+      for(const x of reg){ try{ if(x.q===q || x.q.isEqual(q)){ e = x; break; } }catch(err){} }
+      if(!e){
+        e = { q:q, subs:[sub], last:null, off:null };
+        reg.push(e);
+        e.off = orig.call(q, snap=>{
+          e.last = snap;
+          try{ window.__tenxStat(q, snap); }catch(_e){}
+          e.subs.slice().forEach(s=>{ try{ s.n(snap); }catch(err){ console.error(err); } });
+        }, err=>{
+          const i = reg.indexOf(e); if(i>=0) reg.splice(i,1);
+          const L = e.subs.slice(); e.subs = [];
+          L.forEach(s=>{ try{ if(s.e) s.e(err); else console.error(err); }catch(x){} });
+        });
+      } else {
+        e.subs.push(sub);
+        if(e.last) setTimeout(()=>{ if(e.subs.indexOf(sub)>=0){ try{ sub.n(e.last); }catch(err){ console.error(err); } } }, 0);
+      }
+      return function(){
+        const i = e.subs.indexOf(sub); if(i>=0) e.subs.splice(i,1);
+        if(!e.subs.length){ const j = reg.indexOf(e); if(j>=0) reg.splice(j,1); try{ if(e.off) e.off(); }catch(err){} }
+      };
+    };
+    Q.prototype.__tenxShared = true;
+  }catch(err){ console.warn('[hemat-baca]', err); }
+})();
+</script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.3/chart.umd.min.js"></script>
@@ -3444,10 +3503,10 @@ function arStatus(){const e=$('woArSync');if(!e)return;
   else if(arMetaReady){e.style.background='#EEF6EE';e.style.borderColor='#BFD9BF';e.innerHTML='☁ <b>Tersinkron otomatis</b> — '+arCache.length+' work order, terlihat &amp; bisa diunduh dari semua perangkat.';}
   else{e.style.background='#F5F3EC';e.style.borderColor='#DDD';e.textContent='Menyambungkan ke cloud…';}}
 function arListen(){if(arUnsub)return;
-  try{arUnsub=arDb().collection(AR_COL).onSnapshot(sn=>{arCache=sn.docs.map(arMetaOf);arMetaReady=true;arErr='';arStatus();
+  try{arUnsub=arDb().collection(AR_COL).orderBy('updatedAt','desc').limit(200).onSnapshot(sn=>{arCache=sn.docs.map(arMetaOf);arMetaReady=true;arErr='';arStatus();
       const b=$('woArCnt');if(b)b.textContent=arCache.length;
       const pg=$('woPageArsip');if(pg&&pg.style.display!=='none')woArRender();},
-    e=>{console.error(e);arUnsub=null;arMetaReady=false;arErr=e.code==='permission-denied'?'Firestore menolak akses ke koleksi "workorders". Buka Firebase Console → Firestore → Rules, lalu izinkan read/write untuk "workorders" dan sub-koleksi "parts" (lihat catatan dari Claude).':(e.message||String(e));arStatus();setTimeout(arListen,15000);});}
+    e=>{console.error(e);arUnsub=null;arMetaReady=false;arErr=e.code==='permission-denied'?'Firestore menolak akses ke koleksi "workorders". Buka Firebase Console → Firestore → Rules, lalu izinkan read/write untuk "workorders" dan sub-koleksi "parts" (lihat catatan dari Claude).':(e.message||String(e));arStatus();setTimeout(arListen,(window.__arRt=Math.min((window.__arRt||15000)*2,600000)));});}
   catch(e){console.error(e);arErr=e.message||String(e);arStatus();}}
 async function arMigrate(){if(arMigrating)return;arMigrating=true;
   try{let loc=[];try{loc=(await arTx('readonly',st=>st.getAll()))||[];}catch(e){return;}
@@ -3535,7 +3594,7 @@ window.initWorkOrder=()=>{if(!inited){inited=true;fill();}arCount().then(arMigra
 window.woArSyncNow=async()=>{arErr='';arStatus();if(arUnsub){try{arUnsub();}catch(e){}arUnsub=null;}arMetaReady=false;
   await arCount();await arMigrate();arListen();woArRender();toast(arErr?'Sinkron gagal — lihat pesan di atas':'Sinkron selesai');};
 /* mulai sinkron otomatis begitu Firebase siap (tanpa perlu membuka tab Arsip dulu) */
-(function boot(n){if(typeof db!=='undefined'&&db){arListen();arMigrate();}else if(n<60)setTimeout(()=>boot(n+1),500);})(0);
+(function boot(n){if(typeof db!=='undefined'&&db){arMigrate();}else if(n<60)setTimeout(()=>boot(n+1),500);})(0);
 window.addEventListener('resize',scale);
 })();
 </script>
@@ -3820,8 +3879,8 @@ function tpStatus(){const e=$('tpArSync');if(!e)return;
  else if(tpReady){e.style.background='#EEF6EE';e.style.borderColor='#BFD9BF';e.innerHTML='☁ <b>Tersinkron otomatis</b> — '+tpArC.length+' tech pack, terlihat, bisa diedit &amp; diunduh dari semua perangkat.'}
  else{e.style.background='#F5F3EC';e.style.borderColor='#DDD';e.textContent='Menyambungkan ke cloud…'}}
 function tpListen(){if(tpUn)return;
- try{tpUn=tpDb().collection(TA).onSnapshot(sn=>{tpArC=sn.docs.map(x=>x.data());tpReady=true;tpErr='';tpStatus();const b=$('tpArCnt');if(b)b.textContent=tpArC.length;const pg=$('tpPageArsip');if(pg&&pg.style.display!=='none')tpArRender()},
-  e=>{console.error(e);tpUn=null;tpReady=false;tpErr=e.code==='permission-denied'?'Firestore menolak akses ke koleksi "techpacks". Buka Firebase Console → Firestore → Rules, lalu izinkan read/write untuk "techpacks" dan sub-koleksi "parts" (sama seperti "workorders").':(e.message||String(e));tpStatus();setTimeout(tpListen,15000)})}
+ try{tpUn=tpDb().collection(TA).orderBy('updatedAt','desc').limit(200).onSnapshot(sn=>{tpArC=sn.docs.map(x=>x.data());tpReady=true;tpErr='';tpStatus();const b=$('tpArCnt');if(b)b.textContent=tpArC.length;const pg=$('tpPageArsip');if(pg&&pg.style.display!=='none')tpArRender()},
+  e=>{console.error(e);tpUn=null;tpReady=false;tpErr=e.code==='permission-denied'?'Firestore menolak akses ke koleksi "techpacks". Buka Firebase Console → Firestore → Rules, lalu izinkan read/write untuk "techpacks" dan sub-koleksi "parts" (sama seperti "workorders").':(e.message||String(e));tpStatus();setTimeout(tpListen,(window.__tpRt=Math.min((window.__tpRt||15000)*2,600000)))})}
  catch(e){tpErr=e.message||String(e);tpStatus()}}
 window.tpArRender=()=>{tpListen();tpStatus();const q=(($('tpArQ')||{}).value||'').toLowerCase().trim(),so=($('tpArSort')||{}).value;
  let a=tpArC.filter(r=>!q||[r.title,r.pj,r.createdBy,r.updatedBy,r.id].join(' ').toLowerCase().includes(q));
@@ -3851,7 +3910,6 @@ window.tpCatd=(()=>{let t;return()=>{clearTimeout(t);t=setTimeout(tpCat,200)}})(
 window.addEventListener('resize',tpFitSoon);window.addEventListener('orientationchange',tpFitSoon);
 (function(){const a=$('techpackApp');if(!a)return;a.addEventListener('focusin',e=>{if(/INPUT|TEXTAREA|SELECT/.test(e.target.tagName))a.classList.add('tp-typing')});a.addEventListener('focusout',()=>setTimeout(()=>{if(!/INPUT|TEXTAREA|SELECT/.test((document.activeElement||{}).tagName||''))a.classList.remove('tp-typing')},150))})();
 window.initTechpack=()=>{load();tpCat();tpR();tpCurInfo();tpListen();setTimeout(tpFit,60)};
-(function boot(n){if(typeof db!=='undefined'&&db)tpListen();else if(n<60)setTimeout(()=>boot(n+1),500)})(0);
 })();
 </script>
 
@@ -3970,6 +4028,7 @@ let db = null;
 if(CONFIG_READY){
   firebase.initializeApp(firebaseConfig);
   db = firebase.firestore();
+  try{ db.enablePersistence({ synchronizeTabs:true }).catch(e=>console.warn('[cache lokal]', e && e.code)); }catch(e){}
 }
 
 /* ===================== UPLOAD GAMBAR KE CLOUDINARY ===================== */
@@ -10052,11 +10111,11 @@ function subscribeWspRealtime(){
     wspState.loading = false;
     renderAbsensi();
   }, err=>{ console.error('Realtime wspEmployees error', err); wspState.loading=false; renderAbsensi(); });
-  db.collection('wspAttendance').orderBy('date','desc').onSnapshot(snap=>{
+  db.collection('wspAttendance').where('date','>=',tenxCutoff()).orderBy('date','desc').onSnapshot(snap=>{
     wspAttendanceCache = snap.docs.map(d=>d.data());
     renderAbsensi();
   }, err=>console.error('Realtime wspAttendance error', err));
-  db.collection('wspMarketingProgress').orderBy('date','desc').onSnapshot(snap=>{
+  db.collection('wspMarketingProgress').where('date','>=',tenxCutoff()).orderBy('date','desc').onSnapshot(snap=>{
     wspMarketingCache = snap.docs.map(d=>d.data());
     renderAbsensi();
   }, err=>console.error('Realtime wspMarketingProgress error', err));
@@ -11420,7 +11479,6 @@ function renderOwnerView(){
       <button class="${wspState.ownerTab==='kpi'?'active':''}" onclick="wspSetOwnerTab('kpi')">Pengaturan KPI &amp; Jam</button>
       <button class="${wspState.ownerTab==='gaji'?'active':''}" onclick="wspSetOwnerTab('gaji')">Penggajian</button>
       <button class="${wspState.ownerTab==='bizset'?'active':''}" onclick="wspSetOwnerTab('bizset')">Pengaturan Bisnis</button>
-      <button class="${wspState.ownerTab==='notif'?'active':''}" onclick="wspSetOwnerTab('notif')">Notifikasi</button>
       <button onclick="wspSetRole('laporan')">Laporan Produksi</button>
       <button onclick="showMode('sop')">SOP</button>
     </div>
@@ -11432,7 +11490,6 @@ function renderOwnerView(){
     ${wspState.ownerTab==='kpi' ? renderOwnerKpi() : ''}
     ${wspState.ownerTab==='gaji' ? (window.bizOwnerPane ? bizOwnerPane('gaji') : '') : ''}
     ${wspState.ownerTab==='bizset' ? (window.bizOwnerPane ? bizOwnerPane('bizset') : '') : ''}
-    ${wspState.ownerTab==='notif' ? (window.tenxPushOwnerHtml ? tenxPushOwnerHtml() : '') : ''}
   `;
 }
 function wspSetOwnerTab(tab){ wspState.ownerTab = tab; renderAbsensi(); }
@@ -14661,10 +14718,18 @@ let rsRecBusy = false;
 async function rsReconcile(manual){
   if(rsRecBusy || !CONFIG_READY) return;
   if(!manual && !invoicesCache.length) return;
+  /* HEMAT BACA: otomatis cukup sekali per 6 jam per perangkat (dulu tiap aplikasi dibuka); tombol manual tetap bebas */
+  if(!manual){
+    try{ if(Date.now() - Number(localStorage.getItem('tenx_rs_rec_at')||0) < 6*36e5) return; }catch(e){}
+    if(!wfsProjLoaded) return;
+  }
   rsRecBusy = true;
   try{
-    const res = await Promise.all([ db.collection('resellerOrders').get(), db.collection('projects').where('via','==','Reseller').get() ]);
-    const projIds = new Set(res[1].docs.map(d=>d.id));
+    if(!manual){ try{ localStorage.setItem('tenx_rs_rec_at', String(Date.now())); }catch(e){} }
+    /* HEMAT BACA: hanya pesanan terbaru (bukan seluruh riwayat) & daftar project diambil dari memori, tidak query ulang */
+    const _since = Date.now() - (manual ? 180 : 45)*864e5;
+    const res = [ await db.collection('resellerOrders').where('createdAt','>=',_since).get() ];
+    const projIds = new Set((projectsCache||[]).map(p=>p.id));
     let nInv = 0, nProj = 0, nFix = 0;
     for(const d of res[0].docs){
       const o = d.data(); if(o.rsAck || !o.items || !o.invNo) continue;   // yang sudah diterima admin tidak dipulihkan (bisa jadi sengaja dihapus)
@@ -15353,7 +15418,7 @@ function authEnter(){
   authApply();
   try{ if(window.TENX_PUSH) TENX_PUSH.sync(); }catch(e){ console.warn('push sync', e); }
   try{ authWatch(); }catch(e){ console.warn('authWatch', e); }
-  try{ if(!authIsReseller()) logiSubscribe(); }catch(e){ console.warn('logiSubscribe', e); }
+  /* HEMAT BACA: logiSubscribe() kini dipanggil saat tab Logistik dibuka (renderLogistik), bukan tiap login */
   showMode(authIsReseller() ? 'pricelist' : 'landing');
   if(!authIsReseller()){ try{ initKeuangan(); }catch(e){ console.warn(e); } setTimeout(()=>{ rsReconcile(false); wfsReconcile(false); }, 8000); }
 }
@@ -16759,7 +16824,7 @@ function logiRender(){
 function logiSubscribe(){
   if(logiUnsub || typeof CONFIG_READY==='undefined' || !CONFIG_READY || typeof db==='undefined' || !db) return;
   try{
-    logiUnsub = db.collection('logistikPaket').orderBy('createdAt','desc').limit(1500).onSnapshot(sn=>{
+    logiUnsub = db.collection('logistikPaket').orderBy('createdAt','desc').limit(500).onSnapshot(sn=>{
       logiCache = sn.docs.map(d=>d.data());
       try{ localStorage.setItem('tenx_logi_cache', JSON.stringify(logiCache.slice(0,300))); }catch(e){}
       logiRender();
@@ -17477,7 +17542,7 @@ function stokSubscribe(){
       try{ localStorage.setItem('tenx_stok_cache', JSON.stringify(stokCache)); }catch(e){}
       stokRefresh();
     }, e=>{ console.warn('stokBarang', e); stokUnsub = null; stokErr = 'Akses data stok ditolak. Tambahkan aturan Firestore untuk koleksi stokBarang dan stokLog.'; stokRefresh(); });
-    if(!stokUnsubLog) stokUnsubLog = db.collection('stokLog').orderBy('at','desc').limit(200).onSnapshot(sn=>{
+    if(!stokUnsubLog) stokUnsubLog = db.collection('stokLog').orderBy('at','desc').limit(60).onSnapshot(sn=>{
       stokLog = sn.docs.map(d=>d.data());
       try{ localStorage.setItem('tenx_stoklog_cache', JSON.stringify(stokLog.slice(0,60))); }catch(e){}
       stokRefresh();
@@ -17851,77 +17916,6 @@ window.TENX_PUSH = (function(){
            onChange:f=>st.listeners.push(f) };
 })();
 
-/* ---------- Panel Notifikasi di Workspace → OWNER / ADMIN ---------- */
-(function(){
-  const O = { loaded:false, loading:false, devs:[], hist:[], err:'', target:'semua', orang:'', title:'', body:'', busy:false };
-  const esc = v => { try{ return escapeHtml(String(v==null?'':v)); }catch(e){ return String(v==null?'':v).replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); } };
-  const tgl = t => { const d = new Date(t); return isNaN(d) ? '-' : d.toLocaleString('id-ID',{day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'}); };
-  const onTab = () => { try{ return currentMode==='absensi' && wspState.role==='owner' && wspState.ownerTab==='notif'; }catch(e){ return false; } };
-  const rerender = () => { if(onTab()){ try{ renderAbsensi(); }catch(e){} } };
-  async function load(){
-    if(O.loading || typeof db==='undefined' || !db) return;
-    O.loading = true;
-    try{
-      const [dv, hq] = await Promise.all([
-        db.collection('pushDevices').get(),
-        db.collection('pushQueue').orderBy('createdAt','desc').limit(20).get().catch(e=>{ O.err = 'Riwayat tidak bisa dibaca (cek aturan Firestore untuk pushQueue).'; return null; })
-      ]);
-      O.devs = dv.docs.map(d=>d.data()).filter(d=>d.role!=='reseller').sort((a,b)=>String(a.nama||'').localeCompare(String(b.nama||'')));
-      O.hist = hq ? hq.docs.map(d=>Object.assign({id:d.id}, d.data())) : [];
-    }catch(e){ O.err = 'Gagal memuat: '+(e.message||e)+' (cek aturan Firestore untuk pushDevices).'; }
-    O.loaded = true; O.loading = false; rerender();
-  }
-  const people = () => { const m = {}; O.devs.forEach(d=>{ const k = String(d.nama||'').trim(); if(k) m[k.toLowerCase()] = k; }); return Object.values(m); };
-  window.tenxPushSet = (k, v, re) => { O[k] = v; if(re) rerender(); };
-  window.tenxPushReload = () => { O.loaded = false; O.err = ''; load(); rerender(); };
-  window.tenxPushSendForm = async function(){
-    const title = O.title.trim() || 'Pengumuman TENX', body = O.body.trim();
-    if(!body){ alert('Isi pesan dulu.'); return; }
-    let to, lbl;
-    if(O.target==='orang'){ if(!O.orang){ alert('Pilih nama penerima.'); return; } to = { names:[O.orang] }; lbl = O.orang; }
-    else if(O.target==='karyawan'){ to = { roles:['karyawan'] }; lbl = 'Semua karyawan'; }
-    else { to = { roles:['owner','karyawan'] }; lbl = 'Semua tim'; }
-    if(!confirm('Kirim notifikasi ke: '+lbl+'?')) return;
-    O.busy = true; rerender();
-    try{
-      const s = (typeof authSession!=='undefined' && authSession) || {};
-      await db.collection('pushQueue').add({ status:'baru', title:title.slice(0,120), body:body.slice(0,400), to, toLabel:lbl,
-        excludeSender:O.target!=='orang', by:(window.TENX_PUSH && TENX_PUSH.uid()) || ('owner:'+String((typeof wspState!=='undefined' && wspState.ownerEmail)||'').toLowerCase()),
-        byNama:s.nama || (typeof wspState!=='undefined' ? wspState.ownerEmail : '') || 'Owner', createdAt:Date.now() });
-      window.tenxPushPing();
-      O.body = ''; O.title = '';
-      try{ toast('Notifikasi dikirim ke '+lbl); }catch(e){}
-      setTimeout(window.tenxPushReload, 2500);
-    }catch(e){ alert('Gagal mengirim: '+(e.message||e)); }
-    O.busy = false; rerender();
-  };
-  window.tenxPushOwnerHtml = function(){
-    if(!O.loaded) load();
-    const P = people();
-    const opt = (v,l) => '<option value="'+v+'" '+(O.target===v?'selected':'')+'>'+l+'</option>';
-    let h = '<div class="ab-card"><div class="display" style="font-size:20px;margin-bottom:4px;">Kirim notifikasi ke tim</div>'+
-      '<div style="font-size:12.5px;color:var(--ab-muted);margin-bottom:12px;">Masuk ke HP karyawan yang memakai aplikasi TENX dan sudah mengizinkan notifikasi, walau aplikasinya sedang ditutup.</div>'+
-      '<div class="ab-row2"><div><label>Penerima</label><select onchange="tenxPushSet(\'target\',this.value,true)">'+opt('semua','Semua tim (owner + karyawan)')+opt('karyawan','Semua karyawan')+opt('orang','Satu orang')+'</select></div>'+
-      (O.target==='orang' ? '<div><label>Nama</label><select onchange="tenxPushSet(\'orang\',this.value)"><option value="">— pilih —</option>'+P.map(n=>'<option '+(O.orang===n?'selected':'')+'>'+esc(n)+'</option>').join('')+'</select></div>' : '<div></div>')+'</div>'+
-      '<label>Judul (opsional)</label><input type="text" maxlength="120" placeholder="Pengumuman TENX" value="'+esc(O.title)+'" oninput="tenxPushSet(\'title\',this.value)">'+
-      '<label>Pesan</label><textarea rows="3" maxlength="400" placeholder="cth. Besok masuk jam 08.00, ada stock opname" oninput="tenxPushSet(\'body\',this.value)">'+esc(O.body)+'</textarea>'+
-      '<div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap;"><button class="btn" '+(O.busy?'disabled':'')+' onclick="tenxPushSendForm()">'+(O.busy?'Mengirim…':'Kirim notifikasi')+'</button>'+
-      (window.TENX_PUSH && TENX_PUSH.hasBridge() ? '<button class="btn ghost" onclick="TENX_PUSH.test()">Kirim uji ke HP ini</button>' : '')+'</div></div>';
-
-    h += '<div class="ab-card"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;"><div class="display" style="font-size:20px;">HP terdaftar ('+O.devs.length+')</div><button class="btn ghost small" onclick="tenxPushReload()">Muat ulang</button></div>';
-    if(O.err) h += '<div style="font-size:12.5px;color:var(--ab-rust);margin-bottom:8px;">'+esc(O.err)+'</div>';
-    if(!O.loaded) h += '<div class="ab-empty">Memuat…</div>';
-    else if(!O.devs.length) h += '<div class="ab-empty">Belum ada HP terdaftar. Minta karyawan membuka aplikasi TENX, masuk dengan kode aksesnya, lalu izinkan notifikasi.</div>';
-    else h += O.devs.map(d=>'<div style="display:flex;justify-content:space-between;gap:10px;padding:9px 0;border-bottom:1px solid var(--ab-line);font-size:13px;"><div><b>'+esc(d.nama||'-')+'</b> · '+esc(d.role||'')+'<br><span style="color:var(--ab-muted);font-size:12px;">'+esc([d.model,d.os].filter(Boolean).join(' '))+' · '+tgl(d.updatedAt)+'</span></div><div style="font-size:12px;font-weight:700;color:'+(d.optedIn?'var(--ab-green)':'var(--ab-amber)')+'">'+(d.optedIn?'Aktif':'Izin belum diberi')+'</div></div>').join('');
-    h += '</div>';
-
-    if(O.hist.length){
-      h += '<div class="ab-card"><div class="display" style="font-size:20px;margin-bottom:8px;">Riwayat kiriman manual</div>'+
-        O.hist.map(q=>'<div style="padding:9px 0;border-bottom:1px solid var(--ab-line);font-size:13px;"><b>'+esc(q.title||'')+'</b> → '+esc(q.toLabel || (q.to&&q.to.uids?'Uji coba':'-'))+'<br>'+esc(q.body||'')+'<br><span style="color:var(--ab-muted);font-size:12px;">'+tgl(q.createdAt)+' · '+(q.status==='terkirim'?'terkirim':q.status==='gagal'?'gagal: '+esc(q.error||''):'menunggu server')+'</span></div>').join('')+'</div>';
-    }
-    return h;
-  };
-})();
 </script>
 
 <script id="biz-module">
@@ -17982,17 +17976,25 @@ function storeInfo(){ const g = id => { const el = $(id); return el ? el.value :
 function docHead(title, no){ const s = storeInfo(); return '<div class="meta"><div><h1>TENX APPAREL</h1><div>'+E(s.alamat)+'<br>'+E(s.tel)+(s.ig?' · '+E(s.ig):'')+'</div></div><div style="text-align:right"><b style="font-size:16px">'+E(title)+'</b><br>'+E(no)+'</div></div>'; }
 
 /* ---------------- langganan data realtime ---------------- */
-function subCol(col, key, mapFn){
-  try{ db.collection(col).onSnapshot(sn=>{ B[key] = sn.docs.map(mapFn || (d=>d.data())); B.ready[key]=true; refresh(); }, err=>{ console.warn('[biz] '+col, err.code||err); B.ready[key]=true; B['err_'+key] = String(err.code||err); refresh(); }); }catch(e){ console.warn(e); }
+function subCol(col, key, mapFn, q){
+  try{ (q || db.collection(col)).onSnapshot(sn=>{ B[key] = sn.docs.map(mapFn || (d=>d.data())); B.ready[key]=true; refresh(); }, err=>{ console.warn('[biz] '+col, err.code||err); B.ready[key]=true; B['err_'+key] = String(err.code||err); refresh(); }); }catch(e){ console.warn(e); }
 }
 function boot(){
   if(Z.booted || !dbOK()) return; Z.booted = true;
-  subCol('projects','projects'); subCol('invoices','invoices'); subCol('wspEmployees','emps');
-  subCol('wspAttendance','att'); subCol('wspMarketingProspects','pros'); subCol('komisiClaims','claims');
-  subCol('bizQuotes','quotes'); subCol('bizCustomers','custs'); subCol('bizComplaints','comps');
-  subCol('bizLeave','leaves'); subCol('bizOut','outs'); subCol('bizPayroll','pays');
+  const C = n => db.collection(n);
+  subCol('projects','projects',null,C('projects').orderBy('createdAt','desc')); subCol('invoices','invoices',null,C('invoices').orderBy('createdAt','desc')); subCol('wspEmployees','emps',null,C('wspEmployees').orderBy('createdAt','asc'));
+  subCol('wspAttendance','att',null,C('wspAttendance').where('date','>=',tenxCutoff()).orderBy('date','desc')); subCol('wspMarketingProspects','pros',null,C('wspMarketingProspects').orderBy('createdAt','desc'));
+  /* HEMAT BACA: izin/sakit dibatasi 150 hari terakhir; data berat (pelanggan, komplain, penawaran, gaji, dll) baru dimuat saat tab Pusat Bisnis / panel Owner dibuka -> lihat bootFull() */
+  subCol('bizLeave','leaves',null,C('bizLeave').where('date','>=',tenxCutoff()).orderBy('date','desc'));
   try{ db.collection('bizSettings').doc('config').onSnapshot(d=>{ B.cfg = d.exists ? d.data() : {}; B.ready.cfg = true; refresh(); }, e=>console.warn('[biz] settings', e)); }catch(e){}
-  setTimeout(notifyTick, 9000); setInterval(notifyTick, 5*60*1000);
+}
+function bootFull(){
+  if(Z.bootedFull || !dbOK()) return; Z.bootedFull = true;
+  const C = n => db.collection(n);
+  subCol('komisiClaims','claims',null,C('komisiClaims').orderBy('createdAt','desc'));
+  subCol('bizQuotes','quotes',null,C('bizQuotes').orderBy('createdAt','desc').limit(300));
+  subCol('bizCustomers','custs'); subCol('bizComplaints','comps'); subCol('bizPayroll','pays');
+  subCol('bizOut','outs',null,C('bizOut').where('date','>=',tenxCutoff()).orderBy('date','desc'));
 }
 let rt = null;
 function refresh(){
@@ -18189,58 +18191,35 @@ function updateBadge(){
   let s = b.querySelector('.biz-badge');
   if(n>0){ if(!s){ s = document.createElement('span'); s.className='biz-badge'; b.appendChild(s); } s.textContent = n>99?'99+':n; } else if(s) s.remove();
 }
-function notifyTick(){
-  try{
-    if(window.TENX_PUSH && TENX_PUSH.inMedian()) return;   // di APK, pengingat dikirim server lewat push
-    if(!('Notification' in window) || Notification.permission!=='granted') return;
-    if(typeof authSession!=='undefined' && (!authSession || authSession.role==='reseller')) return;
-    const r = reminders(), items = [];
-    r.deadline.forEach(x=>items.push(['dl|'+x.p.id, (x.dl<0?'TELAT '+(-x.dl)+' hr: ':x.dl===0?'HARI INI: ':'H-'+x.dl+': ')+(x.p.namaKlien||x.p.id)]));
-    r.piutang.slice(0,10).forEach(x=>items.push(['pi|'+x.i.invNo, 'Piutang #'+x.i.invNo+' '+(x.i.custName||'')+' '+R(x.s)]));
-    r.fu.slice(0,10).forEach(x=>items.push(['fu|'+(x.pr?x.pr.id:x.q.id), 'Follow-up '+(x.pr?(x.pr.namaPic||x.pr.namaEvent):x.q.custName)+' ('+x.days+' hr)']));
-    r.absen.forEach(e=>items.push(['ab|'+e.id, e.name+' belum absen']));
-    const key = 'tenx_biz_notif_'+todayS(); let sent = []; try{ sent = JSON.parse(localStorage.getItem(key)||'[]'); }catch(e){}
-    const fresh = items.filter(x=>sent.indexOf(x[0])<0); if(!fresh.length) return;
-    new Notification('TENX · '+fresh.length+' pengingat baru', { body: fresh.slice(0,4).map(x=>x[1]).join('\n')+(fresh.length>4?'\n+'+(fresh.length-4)+' lainnya':''), tag:'tenx-biz' });
-    try{ localStorage.setItem(key, JSON.stringify(sent.concat(fresh.map(x=>x[0])))); }catch(e){}
-  }catch(e){ console.warn('notif', e); }
-}
-function askNotif(){
-  if(window.TENX_PUSH && TENX_PUSH.inMedian()){ TENX_PUSH.enable().then(()=>render()); return; }
-  if(!('Notification' in window)){ alert('Browser ini tidak mendukung notifikasi.'); return; }
-  Notification.requestPermission().then(p=>{ toast(p==='granted' ? 'Notifikasi browser aktif' : 'Izin notifikasi ditolak'); render(); if(p==='granted') notifyTick(); });
-}
 function digestText(){
   const r = reminders(), L = ['*RINGKASAN HARIAN TENX APPAREL*', fmtD(new Date()), ''];
-  L.push('*Deadline dekat / telat ('+r.deadline.length+')*'); r.deadline.slice(0,12).forEach(x=>L.push('- '+(x.p.namaKlien||x.p.id)+' · '+pcsOf(x.p)+' pcs · '+(x.dl<0?'telat '+(-x.dl)+' hr':x.dl===0?'hari ini':'H-'+x.dl)));
-  L.push(''); L.push('*Piutang belum lunas ('+r.piutang.length+')*'); r.piutang.slice(0,12).forEach(x=>L.push('- #'+x.i.invNo+' '+(x.i.custName||'')+' · '+R(x.s)+' · '+x.age+' hr'));
-  L.push(''); L.push('*Follow-up lewat '+cfg().remFuHari+' hari ('+r.fu.length+')*'); r.fu.slice(0,12).forEach(x=>L.push('- '+(x.pr?(x.pr.namaPic||x.pr.namaEvent):x.q.custName)+' · '+x.days+' hr'));
+  L.push('*Project mendekati deadline ('+r.deadline.length+')*');
+  if(r.deadline.length){
+    r.deadline.slice(0,15).forEach(x=>L.push('- '+(x.p.namaKlien||x.p.id)+' · '+pcsOf(x.p)+' pcs · '+(x.dl<0?'TELAT '+(-x.dl)+' hr':x.dl===0?'HARI INI':'H-'+x.dl)+' ('+fmtD(x.p.deadline)+')'+(x.p.namaProduksi?' · Produksi: '+x.p.namaProduksi:'')));
+    if(r.deadline.length>15) L.push('+'+(r.deadline.length-15)+' project lainnya');
+  } else L.push('Tidak ada.');
   if(r.absen.length){ L.push(''); L.push('*Belum absen hari ini ('+r.absen.length+')*'); L.push(r.absen.map(e=>e.name).join(', ')); }
   return L.join('\n');
 }
-function openDigest(){ const n = waNum(cfg().waOwner||''); window.open('https://wa.me/'+n+'?text='+encodeURIComponent(digestText()), '_blank'); }
+function openDigest(owner){ const n = owner===1 ? waNum(cfg().waOwner||'') : ''; window.open('https://wa.me/'+n+'?text='+encodeURIComponent(digestText()), '_blank'); }
+function copyDigest(){
+  const t = digestText(), done = ()=>toast('Teks ringkasan disalin');
+  function fallback(){ const a = document.createElement('textarea'); a.value = t; a.style.cssText = 'position:fixed;opacity:0;'; document.body.appendChild(a); a.select(); try{ document.execCommand('copy'); done(); }catch(e){ toast('Gagal menyalin teks'); } a.remove(); }
+  try{ if(navigator.clipboard && navigator.clipboard.writeText){ navigator.clipboard.writeText(t).then(done, fallback); return; } }catch(e){}
+  fallback();
+}
 
 function tabRingkasan(){
   const r = reminders(), c = cfg();
-  const inApp = !!(window.TENX_PUSH && TENX_PUSH.inMedian());
-  const notifOn = inApp ? !!TENX_PUSH.state().optedIn : (('Notification' in window) && Notification.permission==='granted');
   let h = '<div class="bz-grid">'+
     '<div class="bz-stat '+(r.deadline.length?'warn':'ok')+'"><b>'+r.deadline.length+'</b><span>Deadline ≤ H-'+c.remDeadlineHari+' / telat</span></div>'+
     '<div class="bz-stat '+(r.piutang.length?'warn':'ok')+'"><b>'+r.piutang.length+'</b><span>Piutang belum lunas · '+R(r.piutang.reduce((a,x)=>a+x.s,0))+'</span></div>'+
     '<div class="bz-stat '+(r.fu.length?'warn':'ok')+'"><b>'+r.fu.length+'</b><span>Follow-up lewat '+c.remFuHari+' hari</span></div>'+
     '<div class="bz-stat '+(r.absen.length?'warn':'ok')+'"><b>'+r.absen.length+'</b><span>Belum absen hari ini</span></div></div>';
-  if(inApp){
-    h += '<div class="bz-card"><div class="bz-row"><b>Notifikasi HP</b></div>'+
-      '<div class="bz-row">'+(notifOn ? '<span class="bz-tag g">Notifikasi HP aktif</span>' : '<button class="bz-btn sm" onclick="bizAskNotif()">Aktifkan notifikasi HP</button>')+
-      '<button class="bz-btn sm ghost" onclick="TENX_PUSH.test()">Kirim notifikasi uji</button>'+
-      '<button class="bz-btn sm ghost" onclick="bizDigest()">Kirim ringkasan harian ke WhatsApp</button></div>'+
-      '<div class="bz-note">Notifikasi masuk walau aplikasi ditutup: order baru, perubahan status, tugas desain/produksi, pembayaran masuk, pendaftaran reseller, dan ringkasan pengingat tiap pagi (deadline &amp; piutang). Kalau tidak muncul, cek izin notifikasi TENX di pengaturan HP.</div></div>';
-  } else {
-  h += '<div class="bz-card"><div class="bz-row"><b>Cara pengingat dikirim</b></div>'+
-    '<div class="bz-row">'+(notifOn ? '<span class="bz-tag g">Notifikasi browser aktif</span>' : '<button class="bz-btn sm" onclick="bizAskNotif()">Aktifkan notifikasi browser</button>')+
-    '<button class="bz-btn sm ghost" onclick="bizDigest()">Kirim ringkasan harian ke WhatsApp</button></div>'+
-    '<div class="bz-note">Notifikasi browser muncul selama aplikasi terbuka (termasuk tab di latar belakang), dicek tiap 5 menit, dan tiap item hanya diberi notifikasi sekali per hari. Untuk pengingat saat aplikasi tertutup sepenuhnya diperlukan server penjadwal (mis. Firebase Cloud Functions + FCM/WhatsApp API) — tombol WhatsApp di tiap baris di bawah memakai wa.me sehingga cukup satu ketukan untuk mengirim.</div></div>';
-  }
+  h += '<div class="bz-card"><div class="bz-row"><b>Ringkasan harian ke WhatsApp</b></div>'+
+    '<div class="bz-note" style="white-space:pre-wrap;background:#FAF7EF;border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin:8px 0;">'+E(digestText())+'</div>'+
+    '<div class="bz-row"><button class="bz-btn sm green" onclick="bizDigest()">Kirim ke WhatsApp</button><button class="bz-btn sm ghost" onclick="bizCopyDigest()">Salin teks</button>'+(waNum(c.waOwner||'')?'<button class="bz-btn sm ghost" onclick="bizDigest(1)">Kirim ke nomor owner</button>':'')+'</div>'+
+    '<div class="bz-note">Isi: project yang mendekati deadline (H-'+c.remDeadlineHari+' atau sudah telat) dan karyawan yang belum absen hari ini. Setelah WhatsApp terbuka, pilih grup karyawan atau kontak tujuan lalu tekan kirim. Daftar belum absen hanya terisi saat jam kerja, setelah jam masuk ditambah toleransi.</div></div>';
   h += remBlock('Deadline H-'+c.remDeadlineHari+' &amp; telat', r.deadline.map(x=>'<div class="bz-rem"><div><b>'+E(x.p.namaKlien||x.p.id)+'</b> · '+pcsOf(x.p)+' pcs · '+E(STATUS_LABEL[x.p.status]||x.p.status)+'<br><small>Deadline '+fmtD(x.p.deadline)+(x.p.namaProduksi?' · Produksi: '+E(x.p.namaProduksi):'')+'</small></div><div><span class="bz-tag '+(x.dl<0?'r':x.dl<=1?'y':'b')+'">'+(x.dl<0?'Telat '+(-x.dl)+' hr':x.dl===0?'Hari ini':'H-'+x.dl)+'</span> <button class="bz-btn sm ghost" onclick="bizOpenProject('+J(x.p.id)+')">Buka</button></div></div>'));
   h += remBlock('Piutang belum lunas', r.piutang.slice(0,40).map(x=>{ const msg = 'Selamat '+(new Date().getHours()<15?'siang':'sore')+', Kak '+(x.i.custName||'')+'. Kami dari TENX Apparel, mengingatkan nota #'+x.i.invNo+' masih ada sisa pembayaran '+R(x.s)+'. Mohon konfirmasi jadwal pelunasannya ya Kak. Terima kasih.';
     return '<div class="bz-rem"><div><b>#'+E(x.i.invNo)+' · '+E(x.i.custName||'')+'</b><br><small>Total '+R(x.i.total)+' · sisa <b>'+R(x.s)+'</b> · umur '+x.age+' hr'+(x.over!=null&&x.over>=0?' · lewat jatuh tempo '+x.over+' hr':'')+'</small></div><div>'+(x.i.custPhone?'<a class="bz-btn sm green" target="_blank" href="'+EA(waUrl(x.i.custPhone,msg))+'">WA tagih</a>':'<span class="bz-tag">tanpa HP</span>')+'</div></div>'; }));
@@ -18703,7 +18682,7 @@ function tabPengaturan(){
   return '<div class="bz-card"><h3 style="margin-top:0">Penawaran &amp; kapasitas</h3><div class="bz-two">'+f('minMargin','Margin minimal (%)','Di bawah ini penawaran diberi peringatan')+f('quoteValidDays','Masa berlaku penawaran (hari)')+f('bufferHari','Buffer QC/packing/kirim (hari kerja)')+f('kapProduksi','Kapasitas default produksi (pcs/hari/orang)')+f('kapDesain','Kapasitas default desainer (pcs/hari/orang)')+
     '<div><label>Hari libur (tanggal, pisahkan koma)</label><textarea id="bzS_libur" rows="2" placeholder="2026-12-25, 2026-12-31">'+E((c.libur||[]).join(', '))+'</textarea></div></div></div>'+
     '<div class="bz-card"><h3 style="margin-top:0">Pengingat</h3><div class="bz-two">'+f('remDeadlineHari','Deadline: ingatkan mulai H-')+f('remPiutangHari','Piutang: ingatkan jika umur nota ≥ (hari)')+f('remFuHari','Follow-up: ingatkan jika tanpa aktivitas ≥ (hari)')+f('tolTelatMenit','Toleransi telat absen (menit)')+
-    '<div><label>No. WA Owner untuk ringkasan harian</label><input id="bzS_waOwner" value="'+EA(c.waOwner||'')+'" placeholder="08xxxxxxxxxx"></div></div></div>'+
+    '<div><label>No. WA Owner (opsional, untuk tombol Kirim ke nomor owner)</label><input id="bzS_waOwner" value="'+EA(c.waOwner||'')+'" placeholder="08xxxxxxxxxx"></div></div></div>'+
     '<div class="bz-card"><h3 style="margin-top:0">Gaji, komisi, bonus &amp; KPI</h3><div class="bz-two">'+f('komisiMkt','Komisi marketing (% dari uang masuk)')+f('bonusPct','Bonus KPI (% pemasukan bulanan, dibagi rata karyawan hijau)')+f('potTelat','Potongan per keterlambatan (Rp)','0 = tidak dipotong')+f('potAlpaDiv','Pembagi gaji harian (alpa/izin)','default 26 hari')+f('lemburDivisor','Pembagi upah lembur per jam','default 173')+f('lemburMult','Pengali lembur','default 1,5×')+f('lemburMinMenit','Lembur dihitung jika ≥ (menit setelah jam selesai)')+
     '<div><label>Izin dipotong gaji?</label><select id="bzS_potIzinPerHari"><option value="gaji" '+(c.potIzinPerHari==='gaji'?'selected':'')+'>Ya, per hari</option><option value="tidak" '+(c.potIzinPerHari!=='gaji'?'selected':'')+'>Tidak</option></select></div>'+
     f('penRingan','Pengurang KPI komplain ringan (poin)')+f('penSedang','Pengurang KPI komplain sedang (poin)')+f('penBerat','Pengurang KPI komplain berat (poin)')+'</div></div>'+
@@ -18748,7 +18727,8 @@ window.bizRender = render;
 window.bizOwnerPane = function(which){
   try{ boot(); }catch(e){}
   if(!isOwner()) return '<div class="bz-embed"><div class="bz-note">Hanya untuk Owner.</div></div>';
-  if(!B.ready.emps || !B.ready.cfg) return '<div class="bz-embed"><div class="bz-note">Memuat data…</div></div>';
+  try{ bootFull(); }catch(e){}
+  if(!B.ready.emps || !B.ready.cfg || (which==='gaji' && !(B.ready.pays && B.ready.claims && B.ready.outs && B.ready.leaves))) return '<div class="bz-embed"><div class="bz-note">Memuat data…</div></div>';
   let h = '';
   try{ h = which==='gaji' ? tabGaji() : tabPengaturan(); }catch(e){ console.error(e); h = '<div class="bz-note">Terjadi kesalahan: '+E(e.message)+'</div>'; }
   return '<div class="bz-embed">'+h+'</div>';
@@ -18757,9 +18737,8 @@ window.bizTab = t => { Z.tab = t; render(); window.scrollTo(0,0); };
 window.bizSet = (k,v) => { Z[k] = v; render(); };
 window.bizClose = close;
 window.bizClosePrint = () => { const o = $('bizPrintOv'); if(o) o.remove(); document.body.classList.remove('biz-printing'); };
-window.bizAskNotif = askNotif;
 window.bizDigest = openDigest;
-try{ if(window.TENX_PUSH) TENX_PUSH.onChange(()=>{ try{ if(Z.tab==='ringkasan' && $('bizApp') && $('bizApp').style.display!=='none') render(); }catch(e){} }); }catch(e){}
+window.bizCopyDigest = copyDigest;
 
 /* ===================== PASANG KE APLIKASI ===================== */
 const _show = window.showMode;
@@ -18769,7 +18748,7 @@ window.showMode = function(mode){
     boot(); hookExisting();
     const cm = (typeof currentMode!=='undefined') ? currentMode : mode, app = $('bizApp');
     if(app) app.style.display = (cm==='bisnis') ? 'block' : 'none';
-    if(cm==='bisnis') render();
+    if(cm==='bisnis'){ try{ bootFull(); }catch(e){ console.warn(e); } render(); }
   }catch(e){ console.error('[biz] showMode', e); }
   return r;
 };
@@ -19120,13 +19099,17 @@ const KELAS_LBL = { A:'A (prioritas)', B:'B (layak)', C:'C (marginal)', D:'D (ti
 function sub(col, key, fn, q){
   try{ (q || db.collection(col)).onSnapshot(sn=>{ S[key] = sn.docs.map(fn || (d=>Object.assign({id:d.id}, d.data()))); S.ready[key] = true; delete S.err[key]; refresh(); }, err=>{ console.warn('[ev] '+col, err); S.ready[key] = true; S.err[key] = String(err.code||err.message||err); refresh(); }); }catch(e){ console.warn(e); }
 }
+function bootLite(){
+  if(S.lite || !dbOK()) return; S.lite = true;
+  try{ S.seen = Number(localStorage.getItem('ev_seen_'+myRole())||0); }catch(e){}
+  sub('evNotif','notifs', null, db.collection('evNotif').orderBy('at','desc').limit(80));
+}
 function boot(){
   if(S.booted || !dbOK()) return; S.booted = true;
-  try{ S.seen = Number(localStorage.getItem('ev_seen_'+myRole())||0); }catch(e){}
+  bootLite();
   sub('evEvents','events'); sub('evQuotes','quotes');
-  sub('evNotif','notifs', null, db.collection('evNotif').orderBy('at','desc').limit(80));
   sub('evConfigLog','cfgLog', null, db.collection('evConfigLog').orderBy('at','desc').limit(40));
-  sub('projects','projects'); sub('wspEmployees','emps'); sub('bizCustomers','custs');
+  sub('projects','projects', null, db.collection('projects').orderBy('createdAt','desc')); sub('wspEmployees','emps', null, db.collection('wspEmployees').orderBy('createdAt','asc')); sub('bizCustomers','custs');
   try{ db.collection('evConfig').doc('main').onSnapshot(d=>{ S.cfg = mergeDef(DEF_CFG, d.exists ? d.data() : null); S.ready.cfg = true; if(!S.draft) S.draft = null; refresh(); }, e=>{ S.ready.cfg = true; S.err.cfg = String(e.code||e); S.cfg = clone(DEF_CFG); refresh(); }); }catch(e){}
 }
 let rt = null;
@@ -19960,13 +19943,14 @@ const _show = window.showMode;
 window.showMode = function(mode){
   const r = _show.apply(this, arguments);
   try{
-    boot(); const cm = (typeof currentMode!=='undefined') ? currentMode : mode, app = $('evApp');
+    const cm = (typeof currentMode!=='undefined') ? currentMode : mode, app = $('evApp');
+    if(cm==='event') boot(); else bootLite();
     if(app) app.style.display = (cm==='event') ? 'block' : 'none';
     if(cm==='event') render();
   }catch(e){ console.error('[ev] showMode', e); }
   return r;
 };
-try{ if(typeof authSession!=='undefined' && authSession && authSession.role!=='reseller') boot(); }catch(e){}
+try{ if(typeof authSession!=='undefined' && authSession && authSession.role!=='reseller') bootLite(); }catch(e){}
 console.log('[ev] Modul Event & HPP siap');
 })();
 
