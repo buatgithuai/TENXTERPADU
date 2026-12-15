@@ -2392,6 +2392,7 @@ body.tx-track #trackApp{display:block !important;}
     <button id="gn-btn-bisnis" onclick="showMode('bisnis')">Pusat Bisnis</button>
     <button id="gn-btn-event" onclick="showMode('event')">Event &amp; HPP</button>
     <button id="gn-btn-logistik" onclick="openLogistik()">Logistik</button>
+    <button id="gn-btn-stok" onclick="showMode('stok')">ADMIN STOK</button>
     <button id="gn-btn-sop" onclick="showMode('sop')">SOP</button>
     <button id="gn-btn-pricelist" onclick="showMode('pricelist')">Harga Reseller</button>
     <span class="gn-user" id="gnUser"></span>
@@ -2443,6 +2444,12 @@ body.tx-track #trackApp{display:block !important;}
       <p>Pantau paket keluar ke customer dengan mengunggah no. resi, dan paket kaos / bahan yang sedang menuju workshop lengkap dengan estimasi tiba. Termasuk absensi masuk dan KPI tim Logistik &amp; Produksi.</p>
       <span class="ls-cta">Buka Logistik →</span>
     </button>
+    <button class="ls-card ls-card-workflow" onclick="showMode('stok')">
+      <div class="ls-icon">12</div>
+      <h2>ADMIN STOK</h2>
+      <p>Catat stok plastik packing, tag brand TENX Apparel hitam &amp; putih, dan kertas cetak Work Order. Stok masuk, pemakaian, hitung ulang, riwayat lengkap, dan peringatan otomatis saat stok menipis.</p>
+      <span class="ls-cta">Buka ADMIN STOK &rarr;</span>
+    </button>
     <button class="ls-card ls-card-workflow" onclick="showMode('bisnis')">
       <div class="ls-icon">10</div>
       <h2>Pusat Bisnis</h2>
@@ -2486,6 +2493,7 @@ body.tx-track #trackApp{display:block !important;}
 
 <div id="bizApp"></div>
 <div id="evApp"></div>
+<div id="stokApp"></div>
 
 <div id="workflowApp" style="display:none;">
   <header class="top">
@@ -17398,6 +17406,251 @@ function openLogistik(){
   document.querySelectorAll('#globalNav .gn-links button').forEach(b=>b.classList.remove('active'));
   const b = document.getElementById('gn-btn-logistik'); if(b) b.classList.add('active');
 }
+</script>
+<style id="stok-style">
+#stokApp{display:none;min-height:100vh;background:var(--canvas);color:var(--ink);font-family:'Work Sans',sans-serif;padding:18px 14px 90px;box-sizing:border-box;}
+#stokApp *{box-sizing:border-box;}
+#stokApp .sk-wrap{max-width:900px;margin:0 auto;}
+#stokApp h2{font-family:'Bebas Neue',sans-serif;letter-spacing:.04em;font-size:30px;margin:0 0 2px;font-weight:400;}
+#stokApp .sk-sub{color:var(--ink-soft);font-size:13px;margin-bottom:12px;}
+#stokApp .sk-sec{font-family:'Bebas Neue',sans-serif;letter-spacing:.06em;font-size:15px;color:var(--ink-soft);margin:18px 0 6px;}
+#stokApp .sk-bar{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0;}
+#stokApp .sk-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin:10px 0;}
+#stokApp .sk-kpi{background:var(--white);border:1.5px solid var(--line);border-radius:12px;padding:11px 13px;}
+#stokApp .sk-kpi .lbl{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-soft);font-weight:700;}
+#stokApp .sk-kpi .val{font-family:'Bebas Neue',sans-serif;font-size:30px;line-height:1.05;margin-top:2px;}
+#stokApp .sk-kpi .sm{font-size:11.5px;color:var(--ink-soft);}
+#stokApp .sk-kpi.warn{border-color:#E6C16A;background:#FFFAEA;}
+#stokApp .sk-kpi.bad{border-color:#E7A88E;background:#FFF8F4;} #stokApp .sk-kpi.bad .val{color:#B0452A;}
+#stokApp .sk-card{background:var(--white);border:1.5px solid var(--line);border-radius:13px;padding:12px 14px;margin:9px 0;}
+#stokApp .sk-card.warn{border-color:#E6C16A;background:#FFFDF3;} #stokApp .sk-card.bad{border-color:#E7A88E;background:#FFFAF7;}
+#stokApp .sk-top{display:flex;gap:10px;justify-content:space-between;align-items:flex-start;}
+#stokApp .sk-nm{font-weight:700;font-size:15px;} #stokApp .sk-mt{font-size:12px;color:var(--ink-soft);margin-top:2px;line-height:1.5;}
+#stokApp .sk-qty{text-align:right;flex:none;} #stokApp .sk-qty b{display:block;font-family:'Bebas Neue',sans-serif;font-size:36px;line-height:1;font-weight:400;}
+#stokApp .sk-flag{display:inline-block;margin-top:6px;font-size:12px;font-weight:700;padding:2px 9px;border-radius:6px;}
+#stokApp .sk-flag.warn{background:#FFF1CC;color:#8a5a00;} #stokApp .sk-flag.bad{background:#FDE7DF;color:#B0452A;}
+#stokApp .sk-acts{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px;}
+#stokApp .sk-btn{flex:1 1 auto;min-height:42px;border:1.5px solid var(--denim-deep,#2F5E8E);background:var(--denim-deep,#2F5E8E);color:#fff;border-radius:10px;padding:8px 14px;font:700 13px 'Work Sans',sans-serif;cursor:pointer;}
+#stokApp .sk-btn.green{background:#2f7d4f;border-color:#2f7d4f;} #stokApp .sk-btn.amber{background:#C98A12;border-color:#C98A12;}
+#stokApp .sk-btn.ghost{background:#fff;color:var(--ink);border-color:var(--line);}
+#stokApp .sk-row{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px solid #EEE8DA;font-size:13.5px;}
+.wpr-md .sk-mt{font-size:12px;color:#7a7060;margin-top:2px;line-height:1.5;}
+.wpr-md .sk-hrow{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px solid #EEE8DA;font-size:13.5px;}
+#stokApp .sk-hint{font-size:13px;color:var(--ink-soft);padding:6px 0;}
+</style>
+<script id="stok-module">
+/* =====================================================================
+   ADMIN STOK — pencatatan stok perlengkapan: plastik packing, tag brand TENX Apparel (hitam & putih),
+   kertas cetak Work Order, + item lain yang ditambah sendiri.
+   Data: Firestore "stokBarang" (saldo per item) dan "stokLog" (riwayat masuk / pakai / koreksi), realtime.
+   ===================================================================== */
+const STOK_DEFAULT = [
+  {id:'plastik-packing',  nama:'Plastik Packing',                 satuan:'pcs',    min:100},
+  {id:'tag-tenx-hitam',   nama:'Tag Brand TENX Apparel — Hitam',  satuan:'pcs',    min:100},
+  {id:'tag-tenx-putih',   nama:'Tag Brand TENX Apparel — Putih',  satuan:'pcs',    min:100},
+  {id:'kertas-workorder', nama:'Kertas Cetak Work Order',         satuan:'lembar', min:100}
+];
+const STOK_SATUAN = ['pcs','lembar','rim','pack','roll','dus','kg','meter'];
+let stokCache = [], stokLog = [], stokUnsub = null, stokUnsubLog = null;
+try{ stokCache = JSON.parse(localStorage.getItem('tenx_stok_cache')||'[]'); if(!Array.isArray(stokCache)) stokCache = []; }catch(e){ stokCache = []; }
+try{ stokLog = JSON.parse(localStorage.getItem('tenx_stoklog_cache')||'[]'); if(!Array.isArray(stokLog)) stokLog = []; }catch(e){ stokLog = []; }
+
+function stokNum(v){ const n = Number(String(v||'').replace(',','.')); return isFinite(n) ? n : 0; }
+function stokFmt(n){ return (Math.round((Number(n)||0)*100)/100).toLocaleString('id-ID'); }
+function stokEsc(s){ return (typeof escapeHtml==='function') ? escapeHtml(String(s==null?'':s)) : String(s==null?'':s).replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function stokTime(t){ try{ return new Date(t).toLocaleString('id-ID',{day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'}); }catch(e){ return ''; } }
+function stokIsOwner(){ try{ return !!(authIsOwner() || authIsKoordinator() || wspIsOwnerAuthed()); }catch(e){ return false; } }
+function stokMe(){
+  try{ const m = logiMe(); if(m && m.nama && m.nama!=='Staf') return m.nama; }catch(e){}
+  try{ if(authSession && authSession.nama) return authSession.nama; }catch(e){}
+  try{ const n = localStorage.getItem('tenx_stok_name'); if(n) return n; }catch(e){}
+  return '';
+}
+function stokRefresh(){
+  try{ if(typeof currentMode!=='undefined' && currentMode==='stok' && !document.getElementById('wprModal')) stokRender(); }catch(e){}
+}
+function stokSubscribe(){
+  if(typeof CONFIG_READY==='undefined' || !CONFIG_READY || typeof db==='undefined' || !db) return;
+  try{
+    if(!stokUnsub) stokUnsub = db.collection('stokBarang').onSnapshot(sn=>{
+      stokCache = sn.docs.map(d=>d.data());
+      try{ localStorage.setItem('tenx_stok_cache', JSON.stringify(stokCache)); }catch(e){}
+      stokRefresh();
+    }, e=>{ console.warn('stokBarang', e); stokUnsub = null; stokErr = 'Akses data stok ditolak. Tambahkan aturan Firestore untuk koleksi stokBarang dan stokLog.'; stokRefresh(); });
+    if(!stokUnsubLog) stokUnsubLog = db.collection('stokLog').orderBy('at','desc').limit(200).onSnapshot(sn=>{
+      stokLog = sn.docs.map(d=>d.data());
+      try{ localStorage.setItem('tenx_stoklog_cache', JSON.stringify(stokLog.slice(0,60))); }catch(e){}
+      stokRefresh();
+    }, e=>{ console.warn('stokLog', e); stokUnsubLog = null; stokErr = 'Akses data stok ditolak. Tambahkan aturan Firestore untuk koleksi stokBarang dan stokLog.'; stokRefresh(); });
+  }catch(e){ console.warn(e); }
+}
+let stokErr = '';
+let stokLimit = 30;
+/* Gabungan item bawaan (walau belum ada datanya → saldo 0) + item tambahan dari server */
+function stokItems(){
+  const byId = {}; stokCache.forEach(x=>{ if(x && x.id) byId[x.id] = x; });
+  const list = STOK_DEFAULT.map(d=>Object.assign({}, d, byId[d.id]||{}, {builtin:true, nama:d.nama}));
+  stokCache.forEach(x=>{ if(x && x.id && !STOK_DEFAULT.some(d=>d.id===x.id)) list.push(Object.assign({}, x)); });
+  return list.map(x=>Object.assign({}, x, {qty:Number(x.qty)||0, min:Number(x.min)||0}));
+}
+
+/* ---------- Tampilan ---------- */
+function stokRender(){
+  const app = document.getElementById('stokApp'); if(!app) return;
+  stokSubscribe();
+  const items = stokItems(), low = items.filter(x=>x.qty<=x.min).length, habis = items.filter(x=>x.qty<=0).length;
+  let h = '<div class="sk-wrap"><h2>ADMIN STOK</h2><div class="sk-sub">Catat stok plastik packing, tag brand TENX Apparel (hitam &amp; putih), kertas cetak Work Order, dan perlengkapan lain. Catat <b>Masuk</b> saat barang datang dan <b>Pakai</b> saat terpakai.</div>';
+  if(stokErr) h += '<div class="sk-card bad"><b>'+stokEsc(stokErr)+'</b></div>';
+  h += '<div class="sk-bar"><button class="sk-btn ghost" style="flex:0 0 auto;" onclick="stokOpenItem()">＋ Item Baru</button></div>'+
+    '<div class="sk-kpis"><div class="sk-kpi"><div class="lbl">Jenis Item</div><div class="val">'+items.length+'</div><div class="sm">perlengkapan dipantau</div></div>'+
+    '<div class="sk-kpi '+(low?'warn':'')+'"><div class="lbl">Menipis</div><div class="val">'+low+'</div><div class="sm">di bawah / sama minimum</div></div>'+
+    '<div class="sk-kpi '+(habis?'bad':'')+'"><div class="lbl">Habis</div><div class="val">'+habis+'</div><div class="sm">stok 0</div></div></div>';
+  h += items.map(x=>{
+    const cls = x.qty<=0 ? 'bad' : (x.qty<=x.min ? 'warn' : '');
+    return '<div class="sk-card '+cls+'"><div class="sk-top"><div><div class="sk-nm">'+stokEsc(x.nama)+'</div><div class="sk-mt">Minimum: '+stokFmt(x.min)+' '+stokEsc(x.satuan)+(x.updatedAt?' · update '+stokTime(x.updatedAt)+(x.updatedBy?' oleh '+stokEsc(x.updatedBy):''):'')+'</div></div>'+
+      '<div class="sk-qty"><b>'+stokFmt(x.qty)+'</b><div class="sk-mt" style="margin:0;">'+stokEsc(x.satuan)+'</div></div></div>'+
+      (cls ? '<span class="sk-flag '+cls+'">'+(cls==='bad'?'Stok habis — segera belanja':'Stok menipis — segera belanja')+'</span>' : '')+
+      '<div class="sk-acts"><button class="sk-btn green" onclick="stokOpenMove(\''+x.id+'\',\'masuk\')">＋ Masuk</button><button class="sk-btn amber" onclick="stokOpenMove(\''+x.id+'\',\'keluar\')">− Pakai</button><button class="sk-btn ghost" onclick="stokOpenMove(\''+x.id+'\',\'koreksi\')">Hitung Ulang</button><button class="sk-btn ghost" onclick="stokOpenHistory(\''+x.id+'\')">Riwayat</button>'+(stokIsOwner()?'<button class="sk-btn ghost" onclick="stokOpenItem(\''+x.id+'\')">Atur</button>':'')+'</div></div>';
+  }).join('');
+  h += '<div class="sk-sec">RIWAYAT TERAKHIR</div>';
+  h += stokLog.length ? stokLog.slice(0, stokLimit).map(l=>stokLogRow(l,'sk-row')).join('') + (stokLog.length>stokLimit ? '<div class="sk-acts"><button class="sk-btn ghost" onclick="stokLimit+=30;stokRender()">Tampilkan lebih banyak</button></div>' : '') : '<div class="sk-hint">Belum ada pencatatan. Tekan “＋ Masuk” saat barang datang, atau “− Pakai” saat dipakai.</div>';
+  app.innerHTML = h + '</div>';
+}
+
+
+function stokLogRow(l, cls){
+  const q = Number(l.qty)||0, t = l.tipe;
+  const lbl = t==='masuk' ? 'Masuk' : (t==='keluar' ? 'Dipakai' : (t==='atur' ? 'Pengaturan' : 'Koreksi'));
+  const sign = t==='masuk' ? '+' : (t==='keluar' ? '−' : (q>=0 ? '+' : '−'));
+  const right = t==='atur' ? '<b>'+lbl+'</b>' : '<b>'+lbl+' '+sign+stokFmt(Math.abs(q))+'</b><div class="sk-mt">sisa '+stokFmt(l.after)+' '+stokEsc(l.satuan||'')+'</div>';
+  return '<div class="'+cls+'"><div style="min-width:0;"><b>'+stokEsc(l.itemNama||'')+'</b><div class="sk-mt">'+stokTime(l.at)+' · oleh <b>'+stokEsc(l.by||'-')+'</b>'+(l.catatan?' · '+stokEsc(l.catatan):'')+'</div></div><div style="text-align:right;white-space:nowrap;">'+right+'</div></div>';
+}
+/* Riwayat lengkap satu item (diambil langsung dari server, tampil sama di semua perangkat) */
+async function stokOpenHistory(id){
+  const it = stokItems().find(x=>x.id===id); if(!it) return;
+  const old = document.getElementById('wprModal'); if(old) old.remove();
+  const ov = document.createElement('div'); ov.className = 'wpr-ov'; ov.id = 'wprModal';
+  ov.addEventListener('click', e=>{ if(e.target===ov) wprCloseReason(); });
+  ov.innerHTML = '<div class="wpr-md" role="dialog" aria-modal="true"><h3>Riwayat — '+stokEsc(it.nama)+'</h3>'+
+    '<div class="sb">Stok sekarang: <b>'+stokFmt(it.qty)+' '+stokEsc(it.satuan)+'</b>'+(it.updatedAt?' · update terakhir '+stokTime(it.updatedAt)+(it.updatedBy?' oleh '+stokEsc(it.updatedBy):''):'')+'</div>'+
+    '<div id="skHist" class="sk-mt">Memuat…</div><div class="acts"><button onclick="wprCloseReason()">Tutup</button></div></div>';
+  document.body.appendChild(ov);
+  let rows = stokLog.filter(l=>l.itemId===id);
+  try{ if(typeof CONFIG_READY!=='undefined' && CONFIG_READY && db){ const sn = await db.collection('stokLog').where('itemId','==',id).limit(300).get(); rows = sn.docs.map(d=>d.data()); } }catch(e){ console.warn('riwayat stok', e); }
+  rows.sort((a,b)=>(b.at||0)-(a.at||0));
+  const el = document.getElementById('skHist'); if(!el) return;
+  el.className = '';
+  el.innerHTML = rows.length ? rows.map(l=>stokLogRow(l,'sk-hrow')).join('') : '<div class="sk-mt">Belum ada pencatatan untuk item ini.</div>';
+}
+
+/* ---------- Catat masuk / pakai / hitung ulang ---------- */
+function stokOpenMove(id, tipe){
+  const it = stokItems().find(x=>x.id===id); if(!it) return;
+  const old = document.getElementById('wprModal'); if(old) old.remove();
+  const ov = document.createElement('div'); ov.className = 'wpr-ov'; ov.id = 'wprModal';
+  ov.addEventListener('click', e=>{ if(e.target===ov) wprCloseReason(); });
+  const ttl = tipe==='masuk' ? 'Stok Masuk' : (tipe==='keluar' ? 'Pemakaian Stok' : 'Hitung Ulang Stok');
+  const lbl = tipe==='koreksi' ? 'Jumlah hasil hitung fisik ('+stokEsc(it.satuan)+')' : 'Jumlah ('+stokEsc(it.satuan)+')';
+  ov.innerHTML = '<div class="wpr-md" role="dialog" aria-modal="true"><h3>'+ttl+' — '+stokEsc(it.nama)+'</h3>'+
+    '<div class="sb">Stok sekarang: <b>'+stokFmt(it.qty)+' '+stokEsc(it.satuan)+'</b>'+(tipe==='koreksi'?'. Isi jumlah yang benar-benar ada di rak; selisihnya dicatat otomatis.':'.')+'</div>'+
+    '<label>'+lbl+'</label><input type="number" id="skQty" inputmode="decimal" min="0" placeholder="0">'+
+    '<label>Catatan (opsional)</label><input type="text" id="skCat" placeholder="'+(tipe==='masuk'?'mis. beli di Toko X':(tipe==='keluar'?'mis. untuk project …':'mis. stok opname'))+'">'+
+    '<label>Dicatat oleh</label><input type="text" id="skBy" value="'+stokEsc(stokMe())+'" placeholder="Nama Anda">'+
+    '<div class="err" id="skErr"></div>'+
+    '<div class="acts"><button onclick="wprCloseReason()">Batal</button><button class="pri" id="skBtn" onclick="stokSaveMove(\''+id+'\',\''+tipe+'\')">Simpan</button></div></div>';
+  document.body.appendChild(ov);
+  setTimeout(()=>{ const q = document.getElementById('skQty'); if(q) q.focus(); }, 60);
+}
+async function stokSaveMove(id, tipe){
+  const err = document.getElementById('skErr'), btn = document.getElementById('skBtn');
+  const raw = (document.getElementById('skQty').value||'').trim(), qty = stokNum(raw), cat = (document.getElementById('skCat').value||'').trim();
+  if(raw==='' || qty<0 || (tipe!=='koreksi' && qty<=0)){ err.textContent = tipe==='koreksi' ? 'Isi jumlah hasil hitung (boleh 0).' : 'Isi jumlah lebih dari 0.'; return; }
+  if(typeof CONFIG_READY==='undefined' || !CONFIG_READY || !db){ err.textContent = 'Belum terhubung ke server.'; return; }
+  const it = stokItems().find(x=>x.id===id); if(!it) return;
+  const by = (document.getElementById('skBy').value||'').trim();
+  if(!by){ err.textContent = 'Isi nama pencatat.'; return; }
+  try{ localStorage.setItem('tenx_stok_name', by); }catch(e){}
+  btn.disabled = true; btn.textContent = 'Menyimpan…';
+  try{
+    const ref = db.collection('stokBarang').doc(id), lref = db.collection('stokLog').doc();
+    await db.runTransaction(async tx=>{
+      const sn = await tx.get(ref);
+      const d = sn.exists ? sn.data() : {id:id, nama:it.nama, satuan:it.satuan, min:it.min, qty:0};
+      const before = Number(d.qty)||0;
+      let after;
+      if(tipe==='masuk') after = before + qty;
+      else if(tipe==='keluar'){ after = before - qty; if(after<0) throw new Error('Stok hanya '+stokFmt(before)+' '+(d.satuan||'')+', tidak cukup untuk dipakai '+stokFmt(qty)+'.'); }
+      else after = qty;
+      tx.set(ref, Object.assign({}, d, {qty:after, updatedAt:Date.now(), updatedBy:by}));
+      tx.set(lref, {id:lref.id, itemId:id, itemNama:d.nama||it.nama, satuan:d.satuan||it.satuan, tipe:tipe, qty:(tipe==='koreksi' ? after-before : qty), before:before, after:after, catatan:cat, by:by, at:Date.now()});
+    });
+    wprCloseReason(); try{ wspToast('Stok tersimpan'); }catch(e){} stokRender();
+  }catch(e){ err.textContent = e.message || String(e); btn.disabled = false; btn.textContent = 'Simpan'; }
+}
+
+/* ---------- Item baru / atur item ---------- */
+function stokOpenItem(id){
+  const it = id ? stokItems().find(x=>x.id===id) : null; if(id && !it) return;
+  const old = document.getElementById('wprModal'); if(old) old.remove();
+  const ov = document.createElement('div'); ov.className = 'wpr-ov'; ov.id = 'wprModal';
+  ov.addEventListener('click', e=>{ if(e.target===ov) wprCloseReason(); });
+  const v = it || {nama:'', satuan:'pcs', min:0};
+  ov.innerHTML = '<div class="wpr-md" role="dialog" aria-modal="true"><h3>'+(it?'Atur Item':'Item Stok Baru')+'</h3>'+
+    '<div class="sb">'+(it ? 'Ubah batas minimum agar peringatan “menipis” muncul tepat waktu.' : 'Tambah perlengkapan lain, mis. “Plastik Packing Besar”, “Lakban”, “Hangtag Kertas”.')+'</div>'+
+    '<label>Nama item</label><input type="text" id="siNama" value="'+stokEsc(v.nama)+'" '+(it&&it.builtin?'disabled':'')+' placeholder="mis. Lakban">'+
+    '<div class="row2"><div><label>Satuan</label><select id="siSat" '+(it&&it.builtin?'disabled':'')+'>'+STOK_SATUAN.map(s=>'<option '+((v.satuan||'pcs')===s?'selected':'')+'>'+s+'</option>').join('')+'</select></div>'+
+    '<div><label>Batas minimum</label><input type="number" id="siMin" inputmode="decimal" min="0" value="'+stokEsc(String(v.min||0))+'"></div></div>'+
+    (it ? '' : '<label>Stok awal</label><input type="number" id="siQty" inputmode="decimal" min="0" value="0">')+
+    '<div class="err" id="siErr"></div>'+
+    '<div class="acts">'+(it && !it.builtin ? '<button onclick="stokDeleteItem(\''+id+'\')" style="color:#B0452A;">Hapus</button>' : '')+'<button onclick="wprCloseReason()">Batal</button><button class="pri" id="siBtn" onclick="stokSaveItem(\''+(id||'')+'\')">Simpan</button></div></div>';
+  document.body.appendChild(ov);
+}
+async function stokSaveItem(id){
+  const err = document.getElementById('siErr'), btn = document.getElementById('siBtn');
+  const it = id ? stokItems().find(x=>x.id===id) : null;
+  const nama = (document.getElementById('siNama').value||'').trim(), sat = document.getElementById('siSat').value, min = stokNum(document.getElementById('siMin').value);
+  if(!nama){ err.textContent = 'Nama item wajib diisi.'; return; }
+  if(typeof CONFIG_READY==='undefined' || !CONFIG_READY || !db){ err.textContent = 'Belum terhubung ke server.'; return; }
+  btn.disabled = true; btn.textContent = 'Menyimpan…';
+  try{
+    if(it){
+      const by = stokMe() || 'Admin', lref = db.collection('stokLog').doc(), batch = db.batch(), chg = [];
+      const nmFinal = it.builtin ? it.nama : nama, satFinal = it.builtin ? it.satuan : sat;
+      if(min!==it.min) chg.push('Batas minimum '+stokFmt(it.min)+' menjadi '+stokFmt(min));
+      if(!it.builtin && nama!==it.nama) chg.push('Nama "'+it.nama+'" menjadi "'+nama+'"');
+      if(!it.builtin && sat!==it.satuan) chg.push('Satuan '+it.satuan+' menjadi '+sat);
+      batch.set(db.collection('stokBarang').doc(id), {id:id, nama:nmFinal, satuan:satFinal, min:min, updatedAt:Date.now(), updatedBy:by}, {merge:true});
+      if(chg.length) batch.set(lref, {id:lref.id, itemId:id, itemNama:nmFinal, satuan:satFinal, tipe:'atur', qty:0, before:it.qty, after:it.qty, catatan:chg.join('; '), by:by, at:Date.now()});
+      await batch.commit();
+    } else {
+      const nid = 'x'+Date.now().toString(36), qty0 = stokNum((document.getElementById('siQty')||{}).value), by = stokMe() || 'Admin';
+      const lref = db.collection('stokLog').doc(), batch = db.batch();
+      batch.set(db.collection('stokBarang').doc(nid), {id:nid, nama:nama, satuan:sat, min:min, qty:qty0, createdAt:Date.now(), updatedAt:Date.now(), updatedBy:by});
+      if(qty0>0) batch.set(lref, {id:lref.id, itemId:nid, itemNama:nama, satuan:sat, tipe:'masuk', qty:qty0, before:0, after:qty0, catatan:'Stok awal', by:by, at:Date.now()});
+      await batch.commit();
+    }
+    wprCloseReason(); stokRender();
+  }catch(e){ err.textContent = 'Gagal menyimpan: '+(e.message||e); btn.disabled = false; btn.textContent = 'Simpan'; }
+}
+async function stokDeleteItem(id){
+  if(!confirm('Hapus item ini beserta saldonya? Riwayat lama tetap tersimpan.')) return;
+  try{ await db.collection('stokBarang').doc(id).delete(); stokCache = stokCache.filter(x=>x.id!==id); wprCloseReason(); stokRender(); }
+  catch(e){ alert('Gagal menghapus: '+(e.message||e)); }
+}
+
+/* ===================== PASANG KE APLIKASI ===================== */
+(function(){
+  const _show = window.showMode;
+  window.showMode = function(mode){
+    const r = _show.apply(this, arguments);
+    try{
+      const cm = (typeof currentMode!=='undefined') ? currentMode : mode, app = document.getElementById('stokApp');
+      if(app) app.style.display = (cm==='stok') ? 'block' : 'none';
+      if(cm==='stok') stokRender();
+    }catch(e){ console.error('[stok] showMode', e); }
+    return r;
+  };
+})();
 </script>
 <style id="biz-style">
 #bizApp{display:none;min-height:100vh;background:var(--canvas);color:var(--ink);font-family:'Work Sans',sans-serif;padding:18px 14px 80px;box-sizing:border-box;}
