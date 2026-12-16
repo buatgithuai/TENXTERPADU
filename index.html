@@ -3671,6 +3671,24 @@ window.addEventListener('resize',scale);
 #techpackApp .tp-empty{text-align:center;color:#778;padding:40px 10px;background:#fff;border:1px dashed #cdd3e3;border-radius:12px}
 #techpackApp #tpCur{font-size:12.5px;background:#fff8dc;border:1px solid #f0dc8a;border-radius:8px;padding:7px 10px;margin-bottom:10px}
 @media(max-width:700px){#techpackApp .tp-row{grid-template-columns:72px 1fr}#techpackApp .tp-th{width:72px;height:90px}#techpackApp .tp-act{grid-column:1/-1;justify-content:flex-start}}
+/* Perbaikan tampilan HP: kolom tidak boleh didorong lebar lembar A4 */
+#techpackApp .tp-lay{grid-template-columns:400px minmax(0,1fr)}
+#techpackApp .tp-lay>div,#techpackApp .g2>*{min-width:0}
+#techpackApp input[type=file]{max-width:100%}
+#tpSlots button{flex:1 1 0!important;min-width:0;overflow-wrap:anywhere}
+#tpZoom{display:none}
+@media(max-width:960px){
+ #techpackApp .tp-lay{grid-template-columns:minmax(0,1fr)}
+ #techpackApp .sw{grid-template-columns:repeat(auto-fill,minmax(84px,1fr))}
+ #techpackApp .sw div{min-width:0;overflow-wrap:anywhere}
+ #techpackApp input[type=file]{font-size:13px;padding:8px}
+ #techpackApp input[type=date]{-webkit-appearance:none;appearance:none;min-height:44px;min-width:0}
+ #techpackApp input[type=checkbox]{flex:none;padding:0;vertical-align:middle;margin-right:6px}
+ #techpackApp .c>div>button{flex:1 1 140px}
+ #tpUrl{min-width:0}
+ #tpZoom{display:block;width:100%;margin-bottom:8px}
+}
+@media(max-width:480px){#techpackApp .tp-lay{padding:8px}#techpackApp .c{padding:10px}}
 </style>
 <div id="techpackApp">
 <div class="tp-head"><h1>TECH PACK</h1><div style="font-size:12px;color:#c6d0ec">Untuk penjahit mitra TENX &middot; mockup &amp; warna kain otomatis</div></div>
@@ -3707,7 +3725,7 @@ window.addEventListener('resize',scale);
 </div><div>
 <div id="tpCur"></div>
 <div class="tp-actrow" style="margin-bottom:10px;display:flex;gap:6px;flex-wrap:wrap"><button class="m" onclick="tpPdfOut(this)">Unduh PDF Tech Pack</button><button class="m" onclick="tpSaveBtn(this)">Simpan ke Arsip</button><button onclick="tpReset()">Tech Pack Baru</button></div>
-<div class="hint" style="margin:0 0 6px">Pratinjau otomatis diperkecil di layar HP &mdash; PDF tetap ukuran A4 penuh.</div><div id="tpStage"><div id="tpSheet"></div></div></div></div></div>
+<div class="hint" style="margin:0 0 6px">Pratinjau otomatis diperkecil di layar HP &mdash; PDF tetap ukuran A4 penuh.</div><button id="tpZoom" onclick="tpZoomTog()">Perbesar pratinjau</button><div id="tpStage"><div id="tpSheet"></div></div></div></div></div>
 <div id="tpDock"><button onclick="document.getElementById('tpStage').scrollIntoView({behavior:'smooth',block:'start'})">Pratinjau</button><button class="m" onclick="tpSaveBtn(this)">Simpan</button><button class="m" onclick="tpPdfOut(this)">Unduh PDF</button></div>
 <div id="tpPageArsip" class="tp-ar" style="display:none">
 <div class="tp-sync" id="tpArSync">Menyambungkan ke cloud…</div>
@@ -3902,8 +3920,9 @@ window.tpArDel=async id=>{const r=tpArC.find(x=>x.id===id);if(!confirm('Hapus "'
  try{const d=tpDb(),ref=d.collection(TA).doc(id),ps=await ref.collection('parts').get();for(let i=0;i<ps.docs.length;i+=20){const bt=d.batch();ps.docs.slice(i,i+20).forEach(x=>bt.delete(x.ref));await bt.commit()}await ref.delete()}
  catch(e){return alert('Gagal menghapus: '+e.message)}if(tpId===id){tpId=null;tpMeta=null;tpCurInfo();tpR()}tpArRender()};
 window.tpFit=()=>{const st=$('tpStage'),sh=$('tpSheet');if(!st||!sh||!st.offsetParent)return;
- sh.style.transform='';sh.style.margin='';st.style.height='';st.style.overflow='';const k=Math.min(1,st.clientWidth/794);
+ sh.style.transform='';sh.style.margin='';st.style.height='';st.style.overflow='';const k=window.tpBesar?1:Math.min(1,st.clientWidth/794);
  if(k<1){sh.style.transformOrigin='0 0';sh.style.transform='scale('+k+')';sh.style.margin='0';st.style.height=Math.ceil(sh.offsetHeight*k)+'px';st.style.overflow='hidden'}};
+window.tpZoomTog=()=>{window.tpBesar=!window.tpBesar;$('tpZoom').textContent=window.tpBesar?'Paskan ke layar':'Perbesar pratinjau';tpFit()};
 let fitT;window.tpFitSoon=()=>{clearTimeout(fitT);fitT=setTimeout(()=>requestAnimationFrame(tpFit),30)};
 window.tpRd=(()=>{let t;return()=>{clearTimeout(t);t=setTimeout(tpR,220)}})();
 window.tpCatd=(()=>{let t;return()=>{clearTimeout(t);t=setTimeout(tpCat,200)}})();
