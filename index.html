@@ -18164,7 +18164,9 @@ function subCol(col, key, mapFn, q){
 function boot(){
   if(Z.booted || !dbOK()) return; Z.booted = true;
   const C = n => db.collection(n);
-  subCol('projects','projects',null,C('projects').orderBy('createdAt','desc')); subCol('invoices','invoices',null,C('invoices').orderBy('createdAt','desc')); subCol('wspEmployees','emps',null,C('wspEmployees').orderBy('createdAt','asc'));
+  subCol('projects','projects',null,C('projects').orderBy('createdAt','desc')); /* HEMAT BACA: pakai query yang SAMA dengan modul Keuangan (batas bulan) supaya dibagi satu koneksi, bukan baca seluruh riwayat nota lagi */
+  let _invCut = null; try{ if(typeof keuCutoffISO==='function' && !(typeof keuFull!=='undefined' && keuFull)) _invCut = keuCutoffISO(); }catch(e){}
+  subCol('invoices','invoices',null,_invCut ? C('invoices').where('createdAt','>=',_invCut).orderBy('createdAt','desc') : C('invoices').orderBy('createdAt','desc')); subCol('wspEmployees','emps',null,C('wspEmployees').orderBy('createdAt','asc'));
   subCol('wspAttendance','att',null,C('wspAttendance').where('date','>=',tenxCutoff()).orderBy('date','desc'));
   /* HEMAT BACA: izin/sakit dibatasi 150 hari terakhir; data berat (pelanggan, komplain, penawaran, gaji, dll) baru dimuat saat tab Pusat Bisnis / panel Owner dibuka -> lihat bootFull() */
   subCol('bizLeave','leaves',null,C('bizLeave').where('date','>=',tenxCutoff()).orderBy('date','desc'));
