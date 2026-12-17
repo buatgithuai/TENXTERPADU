@@ -2772,6 +2772,7 @@ body.tx-track #trackApp{display:block !important;}
   <main>
     <div id="kgResellerInbox"></div>
     <div id="kgWfSync"></div>
+    <div id="kgWindowBar"></div>
     <div class="kg-summary" id="kgSummary"></div>
     <div class="kg-note"><b>Cara hitung:</b> Pemasukan hanya menghitung uang yang <b>sudah benar-benar masuk</b> (DP, pelunasan, atau bayar full langsung) dan transaksi manual. Nota yang <b>belum ada pembayaran sama sekali</b> tidak dihitung, dan nota <b>DP</b> hanya dihitung sebesar DP yang sudah dibayar, sisanya masuk saat dilunasi.</div>
 
@@ -2835,6 +2836,7 @@ body.tx-track #trackApp{display:block !important;}
         </div>
       </div>
 
+      <div id="kgWindowBar2"></div>
       <div class="kg-summary" id="kgLabaSummary"></div>
       <details class="kg-note kg-fold" id="kgLabaNote"><summary>ℹ️ Cara hitung laba &amp; margin</summary> Pemasukan diambil otomatis dari tab Riwayat &amp; Pemasukan — <b>hanya uang yang sudah masuk</b> (DP, pelunasan, bayar full, transaksi manual). Nota yang belum dibayar sama sekali atau sisa tagihan DP yang belum lunas <b>tidak ikut dihitung</b>. <b>Untung Kotor</b> = Pemasukan − Pengeluaran Produksi (HPP). <b>Untung Bersih</b> = Untung Kotor − Pengeluaran Operasional. <b>Margin</b> = Untung ÷ Pemasukan.</details>
 
@@ -3510,7 +3512,7 @@ async function arPut(rec){const d=arDb(),ref=d.collection(AR_COL).doc(rec.id);
     for(let j=i;j<Math.min(n,i+8);j++)bt.set(ref.collection('parts').doc(ver+'_'+String(j).padStart(4,'0')),{ver:ver,i:j,data:payload.slice(j*AR_PART,(j+1)*AR_PART)});
     await bt.commit();}
   await ref.set({id:rec.id,title:rec.title,masuk:rec.masuk||'',deadline:rec.deadline||'',status:rec.status||'',jumlah:rec.jumlah||'',pcs:rec.pcs||0,
-    thumb:thumb,createdAt:rec.createdAt,updatedAt:rec.updatedAt,hasPdf:!!rec.pdf,parts:n,ver:ver});
+    thumb:thumb,createdAt:rec.createdAt,createdBy:(prev.exists?prev.data().createdBy:stokMe())||'',updatedAt:rec.updatedAt,hasPdf:!!rec.pdf,parts:n,ver:ver});
   if(oldVer){try{const os=await ref.collection('parts').where('ver','==',oldVer).get();for(const x of os.docs)await x.ref.delete();}catch(e){console.warn(e);}}}
 async function arDel(id){const d=arDb(),ref=d.collection(AR_COL).doc(id);
   const ps=await ref.collection('parts').get();for(let i=0;i<ps.docs.length;i+=20){const bt=d.batch();ps.docs.slice(i,i+20).forEach(x=>bt.delete(x.ref));await bt.commit();}
@@ -4351,27 +4353,78 @@ async function deleteInvoiceRecord(invNo){
   catch(e){ alert('Gagal menghapus nota: ' + e.message); return false; }
 }
 
+/* ===== HEMAT BACA: Keuangan hanya memuat N bulan terakhir (default 3) =====
+   Data lama TETAP utuh di Firestore; hanya tidak dibaca otomatis. Tombol "Muat semua riwayat" di tab Keuangan/Laba
+   memuat seluruhnya (hanya untuk sesi ini). Ubah angka bulan di bawah bila perlu. */
+window.TENX_KEU_MONTHS = 3;
+let keuFull = false, keuUnsubs = [], keuEnsureBusy = false;
+const keuExtra = {}, keuTried = new Set();
+function keuCutoffISO(){ const d = new Date(); d.setMonth(d.getMonth() - window.TENX_KEU_MONTHS); d.setDate(1); d.setHours(0,0,0,0); return d.toISOString(); }
+function keuMergeExtra(){
+  const have = new Set(invoicesCache.map(i=>String(i.invNo)));
+  Object.keys(keuExtra).forEach(k=>{ if(!have.has(k)) invoicesCache.push(keuExtra[k]); });
+}
+/* Nota lama yang masih terhubung ke project AKTIF diambil satu per satu (cache dulu), supaya badge DP/Lunas tetap benar */
+async function keuEnsureProjInv(){
+  if(keuFull || !CONFIG_READY || keuEnsureBusy) return;
+  const have = new Set(invoicesCache.map(i=>String(i.invNo)));
+  const need = (projectsCache||[]).filter(p=>p.invNo && p.status!=='selesai' && !have.has(String(p.invNo)) && !keuTried.has(String(p.invNo))).map(p=>String(p.invNo));
+  if(!need.length) return;
+  keuEnsureBusy = true; let added = 0;
+  for(const no of need.slice(0,60)){
+    keuTried.add(no);
+    try{
+      const ref = db.collection('invoices').doc(no); let sn;
+      try{ sn = await ref.get({source:'cache'}); if(!sn.exists) sn = await ref.get(); }catch(e){ sn = await ref.get(); }
+      if(sn.exists){ keuExtra[no] = sn.data(); added++; }
+    }catch(e){}
+  }
+  keuEnsureBusy = false;
+  if(added){ keuMergeExtra(); try{ renderKeuangan(); }catch(e){} }
+}
+function keuWindowBarHtml(){
+  if(keuFull) return '<div class="kg-note" style="border-left:4px solid #4C7A5E;display:flex;gap:10px;align-items:center;flex-wrap:wrap;"><span>✅ Menampilkan <b>seluruh riwayat</b> nota, penjualan manual &amp; pengeluaran (sesi ini).</span><button class="btn" onclick="keuSetFull(false)">Kembali ke '+window.TENX_KEU_MONTHS+' bulan</button></div>';
+  const c = keuCutoffISO().slice(0,10);
+  return '<div class="kg-note" style="border-left:4px solid #C98A2C;display:flex;gap:10px;align-items:center;flex-wrap:wrap;"><span>⚡ Mode hemat: data dimuat sejak <b>'+c+'</b> ('+window.TENX_KEU_MONTHS+' bulan terakhir). Angka <b>Tahun Ini</b>, grafik bulanan/tahunan, laba bulan lama, dan sisa tagihan nota lama bisa <b>belum lengkap</b>. Data lama tetap aman di database.</span><button class="btn gold" onclick="keuSetFull(true)">Muat semua riwayat</button></div>';
+}
+function keuRenderWindowBar(){
+  ['kgWindowBar','kgWindowBar2'].forEach(id=>{ const el = document.getElementById(id); if(el) el.innerHTML = keuWindowBarHtml(); });
+}
+window.keuSetFull = function(on){
+  keuFull = !!on;
+  try{ rsToast(on ? 'Memuat seluruh riwayat…' : 'Kembali ke mode hemat'); }catch(e){}
+  subscribeInvoicesRealtime();
+};
+
+/* HEMAT BACA: pengeluaran hanya dimuat untuk Owner, Galih, dan Nur (nama sesuai daftar kode akses) */
+function bolehPengeluaran(){
+  return !!authSession && (authSession.role==='owner' || /\b(galih|nur)\b/i.test(authSession.nama||''));
+}
+
 function subscribeInvoicesRealtime(){
   if(!CONFIG_READY) return;
-  db.collection('invoices').orderBy('createdAt', 'desc')
-    .onSnapshot(snapshot => {
+  keuUnsubs.forEach(u=>{ try{ u(); }catch(e){} }); keuUnsubs = [];
+  const cut = keuFull ? null : keuCutoffISO();
+  const q = name => { let r = db.collection(name); if(cut) r = r.where('createdAt','>=',cut); return r.orderBy('createdAt','desc'); };
+  keuUnsubs.push(q('invoices').onSnapshot(snapshot => {
       invoicesCache = snapshot.docs.map(d => d.data());
+      if(!keuFull) keuMergeExtra();
       wfsInvLoaded = true;
       try{ wfsAutoSoon(); }catch(e){}
       try{ trkSyncSoon(); }catch(e){}
       renderKeuangan();
       if(currentMode==='workflow'){ try{ render(); }catch(e){} }
-    }, err => console.error('Realtime invoices error', err));
-  db.collection('manualSales').orderBy('createdAt', 'desc')
-    .onSnapshot(snapshot => {
+      try{ keuEnsureProjInv(); }catch(e){}
+    }, err => console.error('Realtime invoices error', err)));
+  keuUnsubs.push(q('manualSales').onSnapshot(snapshot => {
       manualSalesCache = snapshot.docs.map(d => d.data());
       renderKeuangan();
-    }, err => console.error('Realtime manualSales error', err));
-  db.collection('expenses').orderBy('createdAt', 'desc')
-    .onSnapshot(snapshot => {
+    }, err => console.error('Realtime manualSales error', err)));
+  if(bolehPengeluaran()) keuUnsubs.push(q('expenses').onSnapshot(snapshot => {
       expensesCache = snapshot.docs.map(d => d.data());
       renderKeuangan();
-    }, err => console.error('Realtime expenses error (cek Firestore Rules untuk koleksi "expenses")', err));
+    }, err => console.error('Realtime expenses error (cek Firestore Rules untuk koleksi "expenses")', err)));
+  try{ renderKgLaba(); }catch(e){}
 }
 
 function initKeuangan(){
@@ -5201,7 +5254,7 @@ async function submitNewProject(){
     namaKlien: nama, noHp: hp, via: via, briefDesain: brief,
     ukuran: ukuranClean, referensi: tempRefImgs,
     namaDesainer, namaProduksi, komisiPerPcs,
-    status: 'baru', createdAt: Date.now(),
+    status: 'baru', createdAt: Date.now(), createdBy: stokMe(),
     desainMulai:null, pedomanDesain:'', pedomanGambar:[], listDesain:'', deadline:'',
     produksiMulai:null, selesaiAt:null
   };
@@ -6408,6 +6461,7 @@ function renderKeuangan(){
   if(!document.getElementById('kgSummary')) return;
   try{ rsRenderInbox(); rsUpdateBadges(); }catch(e){ console.warn('reseller inbox', e); }
   try{ wfsRenderInbox(); }catch(e){ console.warn('sinkron alur kerja', e); }
+  try{ keuRenderWindowBar(); }catch(e){}
   const all = combinedTransactions();
   const entries = kgIncomeEntries(all);
 
@@ -9791,7 +9845,7 @@ async function wspSaveProspect(rec, extraDates){
 
   if(CONFIG_READY){
     try{
-      await db.collection('wspMarketingProspects').doc(rec.id).set(rec);
+      await db.collection('wspMarketingProspects').doc(rec.id).set(PROS.cap(rec));
     }catch(e){
       console.error('Firestore save prospect error:', e);
     }
@@ -9822,7 +9876,7 @@ async function wspSaveProspectsBatch(records){
         const batch = db.batch();
         chunk.forEach(rec=>{
           const ref = db.collection('wspMarketingProspects').doc(rec.id);
-          batch.set(ref, rec);
+          batch.set(ref, PROS.cap(rec));
         });
         await batch.commit();
       }
@@ -9849,7 +9903,7 @@ async function wspDeleteProspect(id){
 
   if(CONFIG_READY){
     try{
-      await db.collection('wspMarketingProspects').doc(id).delete();
+      await db.collection('wspMarketingProspects').doc(id).set(PROS.tanda());
     }catch(e){
       console.error('Firestore delete error:', e);
     }
@@ -10160,8 +10214,54 @@ function subscribeWspRealtime(){
     if(doc.exists) wspSettings = Object.assign({}, wspSettings, doc.data());
     renderAbsensi();
   }, err=>console.error('Realtime wspSettings error', err));
-  db.collection('wspMarketingProspects').orderBy('createdAt','desc').onSnapshot(snap=>{
-    wspProspectsCache = snap.docs.map(d=>d.data());
+}
+
+/* HEMAT BACA: sinkron perubahan saja untuk prospek.
+   Muat penuh sekali (diulang tiap 7 hari), sesudahnya hanya dokumen yang _ubah-nya baru.
+   Hapus = dokumen diganti penanda {_hapus:true} supaya perangkat lain ikut tahu. */
+window.PROS = (function(){
+  const COL='wspMarketingProspects', ULANG=7*864e5, subs=[];
+  let map=null, last=0, full=0, mulai=false;
+  const stamp=()=>firebase.firestore.FieldValue.serverTimestamp();
+  const idb=()=>new Promise((ok,no)=>{ const r=indexedDB.open('tenx_pros',1); r.onupgradeneeded=()=>r.result.createObjectStore('kv'); r.onsuccess=()=>ok(r.result); r.onerror=()=>no(r.error); });
+  const baca=()=>idb().then(d=>new Promise(ok=>{ const q=d.transaction('kv').objectStore('kv').get('pros'); q.onsuccess=()=>ok(q.result); q.onerror=()=>ok(null); })).catch(()=>null);
+  const simpan=()=>idb().then(d=>{ d.transaction('kv','readwrite').objectStore('kv').put({rows:[...map],last:last,full:full},'pros'); }).catch(()=>{});
+  const rows=()=>[...map.values()].sort((a,b)=>String(b.createdAt||'').localeCompare(String(a.createdAt||'')));
+  const kirim=()=>{ const r=rows(); subs.forEach(x=>{ try{ x.ok(r.slice()); }catch(e){ console.error(e); } }); };
+  function terap(d){
+    const x=Object.assign({}, d.data({serverTimestamps:'estimate'})), u=x._ubah; delete x._ubah;
+    if(u && u.toMillis && !d.metadata.hasPendingWrites) last=Math.max(last,u.toMillis());
+    if(x._hapus) map.delete(d.id); else map.set(d.id,x);
+  }
+  async function start(){
+    try{
+      const c=await baca();
+      if(c){ map=new Map(c.rows); last=c.last; full=c.full; kirim(); }
+      if(!c || Date.now()-full>ULANG){
+        const sn=await db.collection(COL).get({source:'server'});
+        map=new Map(); sn.docs.forEach(terap); full=Date.now(); simpan(); kirim();
+      }
+    }catch(e){ if(!map){ mulai=false; subs.splice(0).forEach(x=>x.err&&x.err(e)); return; } console.warn('[pros] muat penuh',e); }
+    const sejak=firebase.firestore.Timestamp.fromMillis(Math.max(0,last-60000));
+    db.collection(COL).where('_ubah','>',sejak).onSnapshot(sn=>{
+      sn.docChanges().forEach(ch=>{ if(ch.type!=='removed') terap(ch.doc); });
+      simpan(); kirim();
+    }, e=>subs.forEach(x=>x.err&&x.err(e)));
+  }
+  return {
+    listen(ok,err){ if(!window.TENX_MARKETING){ ok([]); return; } subs.push({ok:ok,err:err}); if(!mulai){ mulai=true; start(); } else if(map) ok(rows()); },
+    cap:o=>Object.assign({}, o, {_ubah:stamp()}),
+    tanda:()=>({_hapus:true, _ubah:stamp()})
+  };
+})();
+
+/* HEMAT BACA: prospek hanya dimuat saat menu Workspace/Absensi dibuka */
+let wspProsSub = false;
+function subscribeWspProspects(){
+  if(wspProsSub || !CONFIG_READY || !db) return;
+  wspProsSub = true;
+  window.PROS.listen(rows=>{
+    wspProspectsCache = rows;
     try{ localStorage.setItem('tenx_wsp_prospects_cache', JSON.stringify(wspProspectsCache)); }catch(e){}
     // Otomatis sinkronkan KPI untuk karyawan marketing yang sedang aktif
     if(wspState.myEmployeeId){
@@ -10251,6 +10351,13 @@ function renderAbsensiRoleSwitch(){
   `;
 }
 function renderAbsensi(){
+  /* HEMAT BACA: prospek tidak dimuat untuk karyawan non-marketing yang hanya absen */
+  try{
+    if(typeof currentMode!=='undefined' && currentMode==='absensi'){
+      const me = wspState.myEmployeeId ? wspGetEmployee(wspState.myEmployeeId) : null;
+      if(['owner','laporan','papan'].includes(wspState.role) || (me && me.division==='marketing')) subscribeWspProspects();
+    }
+  }catch(e){ console.warn(e); }
   try{ renderAbsensiCore(); }finally{ try{ waiSync(); }catch(e){ console.warn("waiSync",e); } }
 }
 function renderAbsensiCore(){
@@ -11295,7 +11402,7 @@ async function wspRunDelete(kind){
   if(CONFIG_READY){
     try{
       const arr=[...ids];
-      for(let i=0;i<arr.length;i+=400){ const b=db.batch(); arr.slice(i,i+400).forEach(id=>b.delete(db.collection('wspMarketingProspects').doc(id))); await b.commit(); }
+      for(let i=0;i<arr.length;i+=400){ const b=db.batch(); arr.slice(i,i+400).forEach(id=>b.set(db.collection('wspMarketingProspects').doc(id), PROS.tanda())); await b.commit(); }
     }catch(e){ console.error(e); alert('Sebagian data gagal dihapus dari server: '+e.message); }
   }
   const dm={};
@@ -11511,7 +11618,7 @@ function renderOwnerView(){
       <button class="${wspState.ownerTab==='jadwal'?'active':''}" onclick="wspSetOwnerTab('jadwal')">Jadwal Saya</button>
       <button class="${wspState.ownerTab==='rekap'?'active':''}" onclick="wspSetOwnerTab('rekap')">Rekap Absensi</button>
       <button class="${wspState.ownerTab==='karyawan'?'active':''}" onclick="wspSetOwnerTab('karyawan')">Kelola Karyawan</button>
-      <button class="${wspState.ownerTab==='marketing'?'active':''}" onclick="wspSetOwnerTab('marketing')">Kinerja Marketing</button>
+      ${window.TENX_MARKETING ? `<button class="${wspState.ownerTab==='marketing'?'active':''}" onclick="wspSetOwnerTab('marketing')">Kinerja Marketing</button>` : ''}
       <button class="${wspState.ownerTab==='kpiboard'?'active':''}" onclick="wspSetOwnerTab('kpiboard')">KPI Karyawan</button>
       <button class="${wspState.ownerTab==='kpi'?'active':''}" onclick="wspSetOwnerTab('kpi')">Pengaturan KPI &amp; Jam</button>
       <button class="${wspState.ownerTab==='gaji'?'active':''}" onclick="wspSetOwnerTab('gaji')">Penggajian</button>
@@ -11872,11 +11979,12 @@ function wspKpiRows(month){
   const workingDays = wspWorkingDaysInMonth(month);
   const kTarget = Number(wspSettings.kontakTarget) || 10;
   const eTarget = Number(wspSettings.eventTarget) || 10;
-  const activeEmployees = wspEmployeesCache.filter(e=>e.active!==false);
+  const activeEmployees = wspEmployeesCache.filter(e=>e.active!==false && (window.TENX_MARKETING || e.division!=='marketing'));
   const monthAttendance = wspAttendanceCache.filter(a=>a.date && a.date.startsWith(month));
   const rows = activeEmployees.map(e=>{
     let scorePct, detail, metricLabel;
-    if(e.division === 'marketing'){
+    if(wspIsAdminDiv(e.division)){ const r = adminKpi(e, month, workingDays, monthAttendance); scorePct = r.score; detail = r.detail; metricLabel = r.label; }
+    else if(e.division === 'marketing'){
       const mt = wspMonthTotals(e.id, month);
       const targetKontak = workingDays * kTarget;
       const targetEvent = workingDays * eTarget;
@@ -12043,6 +12151,38 @@ function wspOpenKpiDetail(employeeId){
      (indikator + target/hari + batas warna). Realisasi diinput Owner/Admin di halaman divisi itu.
    - Disimpan di Firestore: wspSettings/config.customDivisions, wspSettings/config.divCfg,
      dan realisasi bulanan di wspSettings/divProgress_YYYY-MM. */
+/* ===== KPI ADMIN OTOMATIS ===== (Marketing nonaktif: ubah ke true untuk mengaktifkan lagi) */
+window.TENX_MARKETING = false;
+const ADM_KPI = [['admNota','Nota',3,'invoices'],['admWo','Workorder',2,'workorders'],['admStok','Catat stok',3,'stokLog'],['admPesanan','Pesanan masuk',3,'projects']];
+const admData = {}, admSubs = {};
+function admList(id){ const d = wspDivInfo(id); return d && /stok/i.test(d.name) ? [['admStok2','Catat stok',5,'stokLog']] : ADM_KPI; }
+function admTarget(k){ const v = wspSettings[k[0]]; return v===undefined || v==='' ? k[2] : Number(v)||0; }
+function wspIsAdminDiv(id){ const d = wspDivInfo(id); return !!d && /^admin/i.test(d.name||''); }
+function admLoad(month){
+  if(admSubs[month] || typeof db==='undefined' || !db) return;
+  admSubs[month] = true; admData[month] = {};
+  const p = month.split('-').map(Number), a = new Date(p[0],p[1]-1,1), z = new Date(p[0],p[1],1);
+  ADM_KPI.forEach(k=>{
+    const col = k[3], iso = col==='invoices', f = col==='stokLog' ? 'at' : 'createdAt';
+    db.collection(col).where(f,'>=', iso?a.toISOString():a.getTime()).where(f,'<', iso?z.toISOString():z.getTime())
+      .onSnapshot(sn=>{ admData[month][col] = sn.docs.map(d=>d.data()); renderAbsensi(); }, e=>console.warn('[kpi admin] '+col, e));
+  });
+}
+function adminKpi(e, month, wd, monthAtt){
+  admLoad(month);
+  const norm = n=>String(n||'').toLowerCase().replace(/\s+/g,' ').trim(), me = norm(e.name);
+  const sama = n=>{ n = norm(n); return !!n && (n===me || (n.indexOf(' ')<0 && n===me.split(' ')[0])); };
+  const parts = [], bits = [];
+  admList(e.division).forEach(k=>{
+    const tgtDay = admTarget(k); if(!tgtDay) return;
+    const val = ((admData[month]||{})[k[3]]||[]).filter(x=> k[3]==='invoices' ? x.source!=='reseller' && sama(x.createdBy) : sama(k[3]==='stokLog' ? x.by : x.createdBy)).length;
+    const tgt = wd * tgtDay;
+    parts.push(tgt ? Math.min(120, val/tgt*100) : 0); bits.push(k[1]+' '+val+'/'+tgt);
+  });
+  const hadir = monthAtt.filter(x=>x.employeeId===e.id).length;
+  parts.push(wd ? Math.min(100, hadir/wd*100) : 0); bits.push('Hadir '+hadir+'/'+wd);
+  return { score: Math.round(parts.reduce((t,v)=>t+v,0)/parts.length), detail: bits.join(' · '), label: 'Kinerja ' + wspDivLabel(e.division) };
+}
 var WSP_BUILTIN_DIVS = [
   { id:'marketing', name:'Marketing', color:'#7A6FB0', builtin:true },
   { id:'logistik',  name:'Logistik',  color:'#1f7a8c', builtin:true },
@@ -12050,7 +12190,7 @@ var WSP_BUILTIN_DIVS = [
   { id:'umum',      name:'Umum',      color:'#33507A', builtin:true }
 ];
 function wspCustomDivs(){ return Array.isArray(wspSettings.customDivisions) ? wspSettings.customDivisions : []; }
-function wspDivisions(){ return WSP_BUILTIN_DIVS.concat(wspCustomDivs().map(d=>Object.assign({}, d, {builtin:false}))); }
+function wspDivisions(){ const all = WSP_BUILTIN_DIVS.concat(wspCustomDivs().map(d=>Object.assign({}, d, {builtin:false}))).filter(d=>window.TENX_MARKETING || d.id!=='marketing'); if(!all.some(d=>/^admin(?!.*stok)/i.test(d.name||''))) all.push({ id:'admin', name:'Admin', color:'#33507A', builtin:true }); if(!all.some(d=>/^admin.*stok/i.test(d.name||''))) all.push({ id:'adminstok', name:'Admin Stok', color:'#1f7a8c', builtin:true }); return all; }
 function wspDivInfo(id){ return wspDivisions().find(d=>d.id===id) || null; }
 function wspIsCustomDiv(id){ const d = wspDivInfo(id); return !!(d && !d.builtin); }
 function wspRandId(p){ return p + Date.now().toString(36) + Math.random().toString(36).slice(2,6); }
@@ -12146,7 +12286,10 @@ function renderKpiDivPage(div){
   const cfg = (wspSettings.divCfg && wspSettings.divCfg[div.id]) || {};
   const G = wspTrafficLimits();
   let how = '', fields = '';
-  if(div.id === 'marketing'){
+  if(wspIsAdminDiv(div.id)){
+    how = 'Skor = rata-rata (jumlah ÷ target, maks. 120%) tiap indikator di bawah dan kehadiran. Isi 0 untuk tidak menghitung indikator itu.';
+    fields = admList(div.id).map(k=>'<div><label>Target '+k[1]+' / Hari</label><input type="number" min="0" id="wspCfg_'+k[0]+'" value="'+admTarget(k)+'"></div>').join('');
+  } else if(div.id === 'marketing'){
     how = 'Skor = rata-rata pencapaian target kontak &amp; event (dihitung otomatis dari data prospek).';
     fields = '<div class="ab-row2"><div><label>Target Kontak / Hari</label><input type="number" id="wspCfgKontak" min="0" value="' + (Number(wspSettings.kontakTarget)||10) + '"></div>' +
       '<div><label>Target Event / Hari</label><input type="number" id="wspCfgEvent" min="0" value="' + (Number(wspSettings.eventTarget)||10) + '"></div></div>';
@@ -12176,7 +12319,7 @@ function renderKpiDivPage(div){
   const card = '<div class="ab-card">' + head + fields + th +
     '<div id="wspCfgStatus" style="font-size:12px;color:var(--ab-green);margin-top:8px;"></div>' +
     '<button class="btn block" style="margin-top:14px;" onclick="wspSaveKpiDiv(\'' + div.id + '\')">Simpan KPI ' + escapeHtml(div.name) + '</button></div>';
-  return card + (div.builtin ? '' : renderKpiCustomProgress(div));
+  return card + (div.builtin || wspIsAdminDiv(div.id) ? '' : renderKpiCustomProgress(div));
 }
 function renderKpiCustomProgress(div){
   const month = wspState.kpiMonth || wspCurrentMonthStr();
@@ -12232,7 +12375,8 @@ async function wspSaveKpiDiv(divId){
   const div = wspDivInfo(divId); if(!div) return;
   const num = (id, def)=>{ const el = document.getElementById(id); return el ? (Number(el.value) || def) : def; };
   const cfg = { updatedAt: new Date().toISOString() };
-  if(divId === 'marketing'){ cfg.kontakTarget = num('wspCfgKontak', 10); cfg.eventTarget = num('wspCfgEvent', 10); }
+  if(wspIsAdminDiv(divId)){ admList(divId).forEach(k=>{ const el = document.getElementById('wspCfg_'+k[0]); if(el) cfg[k[0]] = el.value==='' ? k[2] : Math.max(0, Number(el.value)||0); }); }
+  else if(divId === 'marketing'){ cfg.kontakTarget = num('wspCfgKontak', 10); cfg.eventTarget = num('wspCfgEvent', 10); }
   else if(divId === 'logistik'){ cfg.logTarget = num('wspCfgLog', 3); }
   else if(divId === 'produksi'){ cfg.prodTarget = num('wspCfgProd', 50); }
   else if(!div.builtin){
@@ -14804,6 +14948,7 @@ function wfsEnsureProjects(){
     wfsProjLoaded = true;
     try{ wfsAutoSoon(); }catch(e){}
     try{ renderKeuangan(); }catch(e){}
+    try{ keuEnsureProjInv(); }catch(e){}
   }, err=>console.warn('wfs projects', err));
 }
 function wfsState(){
@@ -18020,7 +18165,7 @@ function boot(){
   if(Z.booted || !dbOK()) return; Z.booted = true;
   const C = n => db.collection(n);
   subCol('projects','projects',null,C('projects').orderBy('createdAt','desc')); subCol('invoices','invoices',null,C('invoices').orderBy('createdAt','desc')); subCol('wspEmployees','emps',null,C('wspEmployees').orderBy('createdAt','asc'));
-  subCol('wspAttendance','att',null,C('wspAttendance').where('date','>=',tenxCutoff()).orderBy('date','desc')); subCol('wspMarketingProspects','pros',null,C('wspMarketingProspects').orderBy('createdAt','desc'));
+  subCol('wspAttendance','att',null,C('wspAttendance').where('date','>=',tenxCutoff()).orderBy('date','desc'));
   /* HEMAT BACA: izin/sakit dibatasi 150 hari terakhir; data berat (pelanggan, komplain, penawaran, gaji, dll) baru dimuat saat tab Pusat Bisnis / panel Owner dibuka -> lihat bootFull() */
   subCol('bizLeave','leaves',null,C('bizLeave').where('date','>=',tenxCutoff()).orderBy('date','desc'));
   try{ db.collection('bizSettings').doc('config').onSnapshot(d=>{ B.cfg = d.exists ? d.data() : {}; B.ready.cfg = true; refresh(); }, e=>console.warn('[biz] settings', e)); }catch(e){}
@@ -18028,6 +18173,7 @@ function boot(){
 function bootFull(){
   if(Z.bootedFull || !dbOK()) return; Z.bootedFull = true;
   const C = n => db.collection(n);
+  window.PROS.listen(r=>{ B.pros=r; B.ready.pros=true; refresh(); }, e=>{ console.warn('[biz] prospek', e); B.ready.pros=true; refresh(); });
   subCol('komisiClaims','claims',null,C('komisiClaims').orderBy('createdAt','desc'));
   subCol('bizQuotes','quotes',null,C('bizQuotes').orderBy('createdAt','desc').limit(300));
   subCol('bizCustomers','custs'); subCol('bizComplaints','comps'); subCol('bizPayroll','pays');
@@ -18345,15 +18491,21 @@ function tabKapasitas(){
 function matchCustomer(name, phone){
   const pk = phoneKey(phone);
   if(pk){ const c = B.custs.find(x=>phoneKey(x.hp)===pk); if(c) return { c, by:'hp' }; }
-  const k = nk(cleanName(name)); if(k){ const m = B.custs.filter(x=>nk(x.nama)===k); if(m.length===1) return { c:m[0], by:'nama' }; if(m.length>1) return { amb:m }; }
   return null;
+}
+/* Satu nomor HP = satu pelanggan: data ganda digabung ke yang paling dulu dibuat */
+function custMain(){
+  const hp = {}, id = {};
+  B.custs.slice().sort((a,b)=>(a.createdAt||0)-(b.createdAt||0)).forEach(c=>{ const k = phoneKey(c.hp); if(k && !hp[k]) hp[k] = c.id; id[c.id] = k ? hp[k] : c.id; });
+  return { hp, id };
 }
 function custStatsMap(){
   const M = {}; const get = id => M[id] || (M[id] = { inv:[], pro:[], quotes:[], comps:[], total:0, paid:0, sisa:0, last:'' });
-  B.invoices.forEach(i=>{ if(!i.customerId) return; const s = get(i.customerId); s.inv.push(i); s.total += Number(i.total)||0; s.paid += Number(i.totalDibayar)||0; s.sisa += invSisa(i); const d = String(i.invDate||i.createdAt||'').slice(0,10); if(d>s.last) s.last = d; });
-  B.projects.forEach(p=>{ if(p.customerId) get(p.customerId).pro.push(p); });
-  B.quotes.forEach(q=>{ if(q.customerId) get(q.customerId).quotes.push(q); });
-  B.comps.forEach(k=>{ if(k.customerId) get(k.customerId).comps.push(k); });
+  const C = custMain(), idOf = (cid, phone) => C.hp[phoneKey(phone)] || C.id[cid] || cid || '';
+  B.invoices.forEach(i=>{ const cid = idOf(i.customerId, i.custPhone); if(!cid) return; const s = get(cid); s.inv.push(i); s.total += Number(i.total)||0; s.paid += Number(i.totalDibayar)||0; s.sisa += invSisa(i); const d = String(i.invDate||i.createdAt||'').slice(0,10); if(d>s.last) s.last = d; });
+  B.projects.forEach(p=>{ const cid = idOf(p.customerId, p.noHp); if(cid) get(cid).pro.push(p); });
+  B.quotes.forEach(q=>{ if(q.customerId) get(C.id[q.customerId]||q.customerId).quotes.push(q); });
+  B.comps.forEach(k=>{ if(k.customerId) get(C.id[k.customerId]||k.customerId).comps.push(k); });
   return M;
 }
 function custTag(s){
@@ -18379,13 +18531,13 @@ function linkPlan(){
     let g = groups.get(key); if(!g){ g = { nama:cleanName(r.name), hp:pk?r.phone:'', inv:[], pro:[] }; groups.set(key, g); }
     (r.kind==='inv' ? g.inv : g.pro).push(r.id);
   };
-  withPhone.forEach(take); noPhone.forEach(take);
+  withPhone.forEach(take); /* tanpa nomor HP tidak ditautkan otomatis */
   return { matched, amb, groups:Array.from(groups.values()), unI:unI.length, unP:unP.length };
 }
 window.bizLinkPreview = function(){
   const pl = linkPlan();
   if(!pl.matched.length && !pl.groups.length){ alert(pl.amb.length ? pl.amb.length+' data bernama ganda — tautkan manual dari detail pelanggan.' : 'Semua nota & project sudah tertaut ke pelanggan.'); return; }
-  modal('<h3>Tautkan nota &amp; project ke pelanggan</h3><div class="bz-sub">Pencocokan memakai <b>no. HP</b> lebih dulu, lalu nama persis (setelah dirapikan). Hasilnya disimpan sebagai ID pelanggan permanen — tidak lagi menebak dari kemiripan nama.</div>'+
+  modal('<h3>Tautkan nota &amp; project ke pelanggan</h3><div class="bz-sub">Pencocokan hanya memakai <b>no. HP</b>; data tanpa nomor HP dilewati. Hasilnya disimpan sebagai ID pelanggan permanen — tidak lagi menebak dari kemiripan nama.</div>'+
     '<div class="bz-sum">• <b>'+pl.matched.length+'</b> nota/project cocok dengan pelanggan yang sudah ada<br>• <b>'+pl.groups.length+'</b> pelanggan baru akan dibuat (mencakup '+pl.groups.reduce((a,g)=>a+g.inv.length+g.pro.length,0)+' nota/project)<br>'+(pl.amb.length?'• <b>'+pl.amb.length+'</b> dilewati karena nama sama dengan lebih dari satu pelanggan<br>':'')+'</div>'+
     '<div class="bz-scroll" style="max-height:260px;overflow:auto"><table class="bz-tbl"><thead><tr><th>Pelanggan baru</th><th>HP</th><th>Nota</th><th>Project</th></tr></thead><tbody>'+pl.groups.slice(0,80).map(g=>'<tr><td>'+E(g.nama||'(tanpa nama)')+'</td><td>'+E(g.hp)+'</td><td>'+g.inv.length+'</td><td>'+g.pro.length+'</td></tr>').join('')+'</tbody></table></div>'+
     '<div class="bz-acts"><button class="bz-btn ghost" onclick="bizClose()">Batal</button><button class="bz-btn green" onclick="bizLinkRun()">Jalankan</button></div>', true);
@@ -18408,12 +18560,13 @@ window.bizLinkRun = async function(){
 function tabPelanggan(){
   const M = custStatsMap(), q = nk(Z.custQ), T = TODAY();
   const unlinkedI = B.invoices.filter(i=>!i.customerId).length;
-  let list = B.custs.map(c=>({c, s:M[c.id]||{inv:[],pro:[],quotes:[],comps:[],total:0,paid:0,sisa:0,last:''}}));
+  const C = custMain(), utama = B.custs.filter(c=>C.id[c.id]===c.id);
+  let list = utama.map(c=>({c, s:M[c.id]||{inv:[],pro:[],quotes:[],comps:[],total:0,paid:0,sisa:0,last:''}}));
   const repeat = list.filter(x=>x.s.inv.length>=2).length, buyers = list.filter(x=>x.s.inv.length>0).length;
   const dormant = list.filter(x=>x.s.last && Math.round((T-parseD(x.s.last))/864e5)>90).length;
   if(q) list = list.filter(x=>nk(x.c.nama).includes(q) || phoneKey(x.c.hp).includes(q.replace(/\s/g,'')));
   list.sort((a,b)=>b.s.total-a.s.total);
-  let h = '<div class="bz-grid"><div class="bz-stat"><b>'+B.custs.length+'</b><span>pelanggan terdaftar</span></div><div class="bz-stat ok"><b>'+(buyers?Math.round(repeat/buyers*100):0)+'%</b><span>repeat order ('+repeat+' dari '+buyers+')</span></div>'+
+  let h = '<div class="bz-grid"><div class="bz-stat"><b>'+utama.length+'</b><span>pelanggan terdaftar</span></div><div class="bz-stat ok"><b>'+(buyers?Math.round(repeat/buyers*100):0)+'%</b><span>repeat order ('+repeat+' dari '+buyers+')</span></div>'+
     '<div class="bz-stat '+(dormant?'warn':'')+'"><b>'+dormant+'</b><span>pelanggan tidur &gt;90 hari</span></div><div class="bz-stat '+(unlinkedI?'warn':'ok')+'"><b>'+unlinkedI+'</b><span>nota belum tertaut ke pelanggan</span></div></div>';
   h += '<div class="bz-row"><button class="bz-btn" onclick="bizCustForm()">+ Pelanggan</button>'+(unlinkedI||B.projects.some(p=>!p.customerId)?'<button class="bz-btn green" onclick="bizLinkPreview()">Tautkan otomatis nota &amp; project lama</button>':'')+'<input style="flex:1;min-width:160px;max-width:300px" placeholder="Cari nama / no. HP…" value="'+EA(Z.custQ)+'" onchange="bizSet(\'custQ\',this.value)"></div>';
   h += '<div class="bz-card bz-scroll">'+(list.length?'<table class="bz-tbl"><thead><tr><th>Pelanggan</th><th>Status</th><th>Order</th><th>Total belanja</th><th>Piutang</th><th>Order terakhir</th><th>Komplain</th><th></th></tr></thead><tbody>'+list.slice(0,200).map(x=>'<tr><td><b>'+E(x.c.nama)+'</b><br><small>'+E(x.c.hp||'-')+'</small></td><td>'+custTag(x.s)+'</td><td>'+x.s.inv.length+'</td><td>'+R(x.s.total)+'</td><td>'+(x.s.sisa?'<b style="color:#B15A3D">'+R(x.s.sisa)+'</b>':'-')+'</td><td>'+(x.s.last?fmtD(x.s.last):'-')+'</td><td>'+(x.s.comps.length||'-')+'</td><td><button class="bz-btn sm ghost" onclick="bizCustOpen('+J(x.c.id)+')">Detail</button></td></tr>').join('')+'</tbody></table>':'<div class="bz-empty">Belum ada pelanggan. Klik “Tautkan otomatis” untuk membangun master pelanggan dari nota & project yang sudah ada.</div>')+'</div>';
@@ -18485,12 +18638,12 @@ function tabFunnel(){
     return '<tr><td><b>'+E(p.namaPic||'-')+'</b><br><small>'+E(p.namaEvent||'')+(p.estimasiPcs?' · est '+E(p.estimasiPcs)+' pcs':'')+'</small></td><td>'+E(p.employeeName||'-')+'</td><td><span class="bz-tag '+(st==='order'?'g':st==='pic'?'':'b')+'">'+STAGE_LBL[st]+'</span>'+(p.invNo?'<br><small>Nota #'+E(p.invNo)+'</small>':'')+'</td><td>'+(d==null?'-':'<span class="bz-tag '+(d>=num(c.remFuHari)?'r':'')+'">'+d+' hr</span>')+'</td><td style="white-space:nowrap">'+(st==='pic'||st==='penawaran'||st==='followup'?'<button class="bz-btn sm ghost" onclick="bizFuProspect('+J(p.id)+')">FU</button> <button class="bz-btn sm ghost rust" onclick="bizProsLost('+J(p.id)+')">Tutup</button>':'')+'</td></tr>'; }).join('')+'</tbody></table>':'<div class="bz-empty">Tidak ada prospek aktif.</div>')+'</div>';
   return h;
 }
-window.bizProsLost = async function(id){ const why = prompt('Kenapa prospek ini tidak jadi? (harga / tidak respon / kompetitor / lainnya)'); if(why===null) return; try{ await db.collection('wspMarketingProspects').doc(id).set({ bizStage:'hilang', bizLostReason:why, bizLostAt:new Date().toISOString() }, {merge:true}); toast('Prospek ditutup'); }catch(e){ alert(e.message); } };
+window.bizProsLost = async function(id){ const why = prompt('Kenapa prospek ini tidak jadi? (harga / tidak respon / kompetitor / lainnya)'); if(why===null) return; try{ await db.collection('wspMarketingProspects').doc(id).set({ bizStage:'hilang', bizLostReason:why, bizLostAt:new Date().toISOString(), _ubah:firebase.firestore.FieldValue.serverTimestamp() }, {merge:true}); toast('Prospek ditutup'); }catch(e){ alert(e.message); } };
 function fuModal(title, who2, onSave){
   window.__bzFuSave = onSave;
   modal('<h3>Catat Follow-up</h3><div class="bz-sub">'+E(title)+'</div><label>Hasil / catatan follow-up</label><textarea id="bzFuN" rows="3" placeholder="cth. sudah ditelepon, minta revisi harga, akan kabari Jumat"></textarea><div class="bz-acts"><button class="bz-btn ghost" onclick="bizClose()">Batal</button><button class="bz-btn" onclick="__bzFuSave(document.getElementById(\'bzFuN\').value)">Simpan</button></div>');
 }
-window.bizFuProspect = function(id){ const p = B.pros.find(x=>x.id===id); if(!p) return; fuModal((p.namaPic||'')+' · '+(p.namaEvent||''), '', async note=>{ try{ await db.collection('wspMarketingProspects').doc(id).update({ fuLog:firebase.firestore.FieldValue.arrayUnion({ at:new Date().toISOString(), by:who(), note:String(note||'').slice(0,300) }), lastFuAt:new Date().toISOString() }); toast('Follow-up dicatat'); close(); }catch(e){ alert(e.message); } }); };
+window.bizFuProspect = function(id){ const p = B.pros.find(x=>x.id===id); if(!p) return; fuModal((p.namaPic||'')+' · '+(p.namaEvent||''), '', async note=>{ try{ await db.collection('wspMarketingProspects').doc(id).update({ fuLog:firebase.firestore.FieldValue.arrayUnion({ at:new Date().toISOString(), by:who(), note:String(note||'').slice(0,300) }), lastFuAt:new Date().toISOString(), _ubah:firebase.firestore.FieldValue.serverTimestamp() }); toast('Follow-up dicatat'); close(); }catch(e){ alert(e.message); } }); };
 window.bizLinkProsInv = function(){
   const pr = B.pros.filter(p=>!p.invNo && p.bizStage!=='hilang'), inv = B.invoices.filter(i=>!i.marketingId).slice(0,300);
   modal('<h3>Tautkan prospek ke nota</h3><div class="bz-sub">Untuk order lama yang tidak lewat penawaran. Setelah ditautkan, nota masuk hitungan konversi &amp; komisi marketing.</div>'+
@@ -18502,7 +18655,7 @@ window.bizLinkProsInvSave = async function(){
   const pid = $('bzLp').value, no = $('bzLi').value; if(!pid||!no){ alert('Pilih prospek dan nota.'); return; }
   const p = B.pros.find(x=>x.id===pid), inv = B.invoices.find(i=>String(i.invNo)===no);
   try{ const b = db.batch();
-    b.set(db.collection('wspMarketingProspects').doc(pid), { invNo:no, bizStage:'order', customerId:inv.customerId||'' }, {merge:true});
+    b.set(db.collection('wspMarketingProspects').doc(pid), PROS.cap({ invNo:no, bizStage:'order', customerId:inv.customerId||'' }), {merge:true});
     b.update(db.collection('invoices').doc(no), { marketingId:p.employeeId||'', marketingName:p.employeeName||'', prospectId:pid });
     if(inv.projectId) b.update(db.collection('projects').doc(inv.projectId), { marketingId:p.employeeId||'', marketingName:p.employeeName||'' });
     await b.commit(); toast('Ditautkan'); close(); }catch(e){ alert(e.message); }
