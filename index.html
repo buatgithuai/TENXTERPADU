@@ -3709,6 +3709,18 @@ window.addEventListener('resize',scale);
  #tpZoom{display:block;width:100%;margin-bottom:8px}
 }
 @media(max-width:480px){#techpackApp .tp-lay{padding:8px}#techpackApp .c{padding:10px}}
+#techpackApp #tpWiOv{position:fixed;inset:0;background:rgba(10,20,50,.55);z-index:99990;display:flex;align-items:center;justify-content:center;padding:14px}
+#techpackApp .tpWiM{background:#fff;border-radius:14px;padding:16px;max-width:620px;width:100%;max-height:90vh;overflow:auto}
+#techpackApp .tpWiM h3{margin:0 0 6px;font:22px 'Bebas Neue',sans-serif;letter-spacing:.04em;color:#152452}
+#techpackApp .tpWiG{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:10px;margin:10px 0}
+#techpackApp .tpWiC{border:2px solid #e3e6ee;border-radius:10px;padding:6px;margin:0;cursor:pointer;font-weight:700}
+#techpackApp .tpWiC img{width:100%;height:150px;object-fit:contain;background:#f6f8fe;border-radius:6px;display:block;margin-bottom:5px}
+#techpackApp .tpWiC input{width:auto;margin-right:6px}
+#techpackApp .tpWiB{display:flex;gap:8px;justify-content:flex-end;margin-top:10px}
+#techpackApp .tpWiL{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+#techpackApp .tpWiT{width:96px;border:1px solid #e3e6ee;border-radius:8px;padding:4px;text-align:center;font-size:10.5px;background:#fff;line-height:1.3;overflow-wrap:anywhere}
+#techpackApp .tpWiT img{width:100%;height:70px;object-fit:contain;background:#f6f8fe;border-radius:5px}
+#techpackApp .tpWiT button{width:100%;margin-top:3px;padding:3px;min-height:0;font-size:11px;color:#b0452a;border-color:#e8b4a8}
 </style>
 <div id="techpackApp">
 <div class="tp-head"><h1>TECH PACK</h1><div style="font-size:12px;color:#c6d0ec">Untuk penjahit mitra TENX &middot; mockup &amp; warna kain otomatis</div></div>
@@ -3720,7 +3732,15 @@ window.addEventListener('resize',scale);
 <div class="g2"><div><label>Model</label><select id="tpModel" onchange="tpR()"><option>Kaos O-Neck</option><option>Kaos V-Neck</option><option>Polo</option><option>Raglan</option><option>Ringer</option><option>Jersey V Raglan</option><option>Custom (impor pola)</option></select></div><div><label>Lengan</label><select id="tpLg" onchange="tpR()"><option>Pendek</option><option>Panjang</option></select></div></div>
 <div class="hint" id="tpLgHint"></div>
 <div id="tpCustBox" class="hint">Pola custom: unggah SVG. Bagian yang diberi id/class <b>body</b>/<b>badan</b>, <b>sleeve</b>/<b>lengan</b>, <b>collar</b>/<b>kerah</b> otomatis diwarnai. <input type="file" accept=".svg,image/svg+xml" onchange="tpPola(this)"></div>
-<label>Logo / desain depan &amp; belakang (opsional)</label><div class="g2"><input type="file" accept="image/*" onchange="tpImg(this,'f')"><input type="file" accept="image/*" onchange="tpImg(this,'b')"></div></div>
+<label>Logo / desain depan &amp; belakang (opsional)</label><div class="g2"><input type="file" accept="image/*" onchange="tpImg(this,'f')"><input type="file" accept="image/*" onchange="tpImg(this,'b')"></div>
+<label style="margin-top:12px">Gambar dari Work Order</label>
+<div class="hint">Kalau tidak ada pola yang pas, ambil mockup / gambar depan / belakang dari Work Order. Ada konfirmasi dulu sebelum masuk ke Tech Pack.</div>
+<div style="display:flex;gap:6px;flex-wrap:wrap"><button class="m" onclick="tpWiPick()">Ambil dari Arsip Work Order</button><button onclick="tpWiActive()">Dari Work Order aktif</button></div>
+<div id="tpWiBox" style="display:none;margin-top:8px;border:1px solid #cdd3e3;border-radius:8px;padding:8px;background:#f7f9fd"><input id="tpWiQ" placeholder="Cari work order…" oninput="tpWiRender()"><div id="tpWiRes" style="max-height:260px;overflow:auto;margin-top:6px"></div></div>
+<label style="font-weight:400;margin-top:8px">Atau upload gambar pola sendiri (PNG/JPG)</label><input type="file" accept="image/*" multiple onchange="tpWiFile(this)">
+<div class="hint">Begitu ada gambar (dari Work Order atau upload), pola bawaan otomatis disembunyikan. Gambar baru selalu menggantikan yang lama, tidak ditumpuk. Hapus semua gambar untuk menampilkan pola bawaan lagi.</div>
+<div class="tpWiL" id="tpWiL"></div>
+<label id="tpWiHideRow" style="font-weight:400;display:none;margin-top:8px"><input type="checkbox" id="tpWoHide" style="width:auto" onchange="tpR()"> Sembunyikan pola bawaan (pakai gambar Work Order saja)</label></div>
 <div class="c"><h2>Warna Kain</h2>
 <div class="g2"><div><label>Bagian</label><select id="tpPart" onchange="tpCat()"><option value="body">Badan</option><option value="sleeve">Lengan</option><option value="collar">Kerah / Rib</option></select><label style="font-weight:400"><input type="checkbox" id="tpSame" checked style="width:auto"> Lengan &amp; kerah ikut warna badan</label></div>
 <div><label>Supplier</label><select id="tpSup" onchange="tpCat()"><option value="anugerah">Anugerah Fabric</option><option value="karunia">Karunia Tekstil</option></select></div></div>
@@ -3821,6 +3841,40 @@ window.tpWoImp=async(id,btn)=>{const o=btn.textContent;btn.disabled=true;btn.tex
   if(Object.keys(CNT).length&&!confirm('Ukuran yang ada sekarang akan diganti dengan data dari "'+(r.meta.title||id)+'". Lanjut?'))return;
   applyWo(r.D,true);$('tpWoBox').style.display='none';tpToast('Ukuran & daftar nama diimpor dari Work Order: '+(r.meta.title||id))}
  catch(e){alert('Gagal impor: '+e.message)}finally{btn.disabled=false;btn.textContent=o}};
+/* ---------- GAMBAR DARI WORK ORDER (konfirmasi dulu sebelum masuk) ---------- */
+const WI_LBL={mockup:'Mockup',depan:'Depan',belakang:'Belakang',pola:'Pola'};
+const wiShrink=src=>new Promise(res=>{if(!/^data:image\//.test(src)||/^data:image\/svg/.test(src)){res(src);return}const im=new Image();im.onload=()=>{try{const t=Math.min(1,1000/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.max(1,Math.round(im.width*t));c.height=Math.max(1,Math.round(im.height*t));const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(im,0,0,c.width,c.height);res(c.toDataURL('image/jpeg',.85))}catch(e){res(src)}};im.onerror=()=>res(src);im.src=src});
+window.tpWiList=()=>{const L=IMG.wo||[],e=$('tpWiL');if(!e)return;e.innerHTML=L.map((x,i)=>`<div class="tpWiT"><img src="${x.src}"><div><b>${WI_LBL[x.k]||x.k}</b><br>${e2(x.from)}</div><button onclick="tpWiDel(${i})">Hapus</button></div>`).join('');$('tpWiHideRow').style.display='none'};
+window.tpWiDel=i=>{(IMG.wo||[]).splice(i,1);tpWiList();tpR()};
+window.tpWiAsk=(D,title)=>{const c=['mockup','depan','belakang'].filter(k=>D&&D[k]);
+ if(!c.length){alert('Work order "'+title+'" belum punya gambar (mockup / depan / belakang).');return}
+ const old=$('tpWiOv');if(old)old.remove();
+ const ov=document.createElement('div');ov.id='tpWiOv';
+ ov.innerHTML=`<div class="tpWiM"><h3>Konfirmasi gambar dari Work Order</h3><div class="hint">Sumber: <b>${e2(title)}</b>. Periksa dulu, centang gambar yang mau dimasukkan ke Tech Pack.</div><div class="tpWiG">${c.map(k=>`<label class="tpWiC"><img src="${D[k]}"><span><input type="checkbox" data-k="${k}" checked>${WI_LBL[k]}</span></label>`).join('')}</div><div class="hint">Gambar masuk ke bagian Mockup di Tech Pack.${(IMG.wo||[]).length?' <b>Gambar yang sudah ada sekarang akan diganti.</b>':''}</div><div class="tpWiB"><button id="tpWiNo">Batal</button><button class="m" id="tpWiOk">Konfirmasi &amp; Tambahkan</button></div></div>`;
+ $('techpackApp').appendChild(ov);
+ ov.querySelector('#tpWiNo').onclick=()=>ov.remove();
+ ov.onclick=e=>{if(e.target===ov)ov.remove()};
+ ov.querySelector('#tpWiOk').onclick=async function(){const ks=[...ov.querySelectorAll('input[data-k]:checked')].map(x=>x.dataset.k);
+  if(!ks.length){alert('Pilih minimal satu gambar, atau tekan Batal.');return}
+  this.disabled=true;this.textContent='Memproses…';
+  const L=[];for(const k of ks)L.push({id:'w'+Date.now().toString(36)+k,k:k,from:title,src:await wiShrink(D[k])});IMG.wo=L;
+  ov.remove();tpWiList();tpR();tpToast(ks.length+' gambar dari Work Order dipakai (menggantikan gambar sebelumnya)')}};
+window.tpWiPick=async()=>{if(!window.woApi){alert('Buka menu Work Order sekali dulu agar arsip siap.');return}
+ const bx=$('tpWiBox');if(bx.style.display==='block'){bx.style.display='none';return}
+ bx.style.display='block';$('tpWiRes').innerHTML='<div class="hint">Memuat arsip Work Order…</div>';
+ try{tpWoSrc=await woApi.ready()}catch(e){tpWoSrc=[]}tpWiRender()};
+window.tpWiRender=()=>{const q=($('tpWiQ').value||'').toLowerCase().trim(),a=(tpWoSrc||[]).filter(r=>!q||(r.title||'').toLowerCase().includes(q)).sort((x,y)=>(y.updatedAt||0)-(x.updatedAt||0));
+ $('tpWiRes').innerHTML=a.length?a.map(r=>`<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;border-bottom:1px solid #e3e6ee;padding:6px 2px"><div style="font-size:12.5px"><b>${e2(r.title)}</b><br><span style="color:#667">${r.pcs||0} pcs &middot; Deadline: ${e2(r.deadline||'-')}</span></div><button class="m" onclick="tpWiUse('${r.id}',this)">Lihat gambar</button></div>`).join(''):'<div class="hint">'+((tpWoSrc||[]).length?'Tidak ada yang cocok.':'Arsip Work Order masih kosong atau belum tersinkron.')+'</div>'};
+window.tpWiUse=async(id,btn)=>{const o=btn.textContent;btn.disabled=true;btn.textContent='…';
+ try{const r=await woApi.get(id);if(!r||!r.D)throw new Error('Work order tidak ditemukan.');tpWiAsk(r.D,r.meta.title||id)}
+ catch(e){alert('Gagal mengambil gambar: '+e.message)}finally{btn.disabled=false;btn.textContent=o}};
+window.tpWiActive=()=>{if(!window.woApi){alert('Buka menu Work Order dan upload gambarnya dulu.');return}const D=woApi.D();tpWiAsk(D,D.title||'Work Order aktif')};
+window.tpWiFile=async el=>{const fs=[...el.files];el.value='';if(!fs.length)return;const L=[];
+ for(const f of fs){if(!/^image\//.test(f.type)){alert(f.name+' bukan gambar.');continue}
+  const u=await new Promise(r=>{const fr=new FileReader();fr.onload=()=>r(fr.result);fr.onerror=()=>r(null);fr.readAsDataURL(f)});if(!u)continue;
+  L.push({id:'u'+Date.now().toString(36)+Math.random().toString(36).slice(2,5),k:'pola',from:f.name,src:await wiShrink(u)})}
+ if(!L.length)return;IMG.wo=L;tpWiList();tpR();tpToast('Gambar pola dipakai (menggantikan gambar sebelumnya)')};
+setTimeout(()=>tpWiList(),0);
 window.tpPasteImp=()=>{if(!window.woApi){alert('Buka menu Work Order sekali dulu agar pembaca teks siap.');return}const r=woApi.parse($('tpPaste').value,$('tpLg').value);
  if(r.man){CNT={};Object.keys(r.man).forEach(s=>CNT[s]={Panjang:+r.man[s].p||0,Pendek:+r.man[s].d||0})}else CNT=count(r.rows||[]);WL=(r.rows||[]).filter(x=>x&&x.n).map(x=>({n:String(x.n),u:String(x.u||''),l:x.l||''}));save();tpR();};
 window.tpSzFile=async el=>{const f=el.files[0];el.value='';if(!f||!window.woApi)return;try{const r=await woApi.grid(f,$('tpLg').value);CNT=r.man?Object.fromEntries(Object.keys(r.man).map(s=>[s,{Panjang:+r.man[s].p||0,Pendek:+r.man[s].d||0}])):count(r.rows||[]);save();tpR()}catch(e){alert('Gagal impor: '+e.message)}};
@@ -3841,10 +3895,10 @@ window.tpR=()=>{const v=id=>$(id).value.replace(/</g,'&lt;'),szs=SZ.concat(Objec
  const tot=t=>szs.reduce((a,s)=>a+(CNT[s][t]||0),0),N={body:'Badan',sleeve:'Lengan',collar:'Kerah / Rib'};
  const types=['Pendek','Panjang'].filter(t=>tot(t)),mixed=types.length>1;if(types.length===1)$('tpLg').value=types[0];
  $('tpLg').disabled=types.length>0;const lh=$('tpLgHint');if(lh)lh.textContent=mixed?'Ukuran campuran: '+tot('Pendek')+' pcs lengan pendek + '+tot('Panjang')+' pcs lengan panjang. Mockup, spesifikasi & daftar nama otomatis dipisah per jenis lengan.':types.length?'Lengan mengikuti data ukuran ('+types[0].toLowerCase()+').':'';
- const isCust=$('tpModel').value.startsWith('Custom'),mk=(L)=>`<div style="text-align:center"><div style="font-weight:800;color:#152452;margin-bottom:2px">LENGAN ${L.toUpperCase()}${mixed?' ('+tot(L)+' pcs)':''}</div><div style="display:flex;justify-content:space-around;text-align:center;font-weight:700">${shirt('f',L)}${shirt('b',L)}</div></div>`;
+ const wi=IMG.wo||[],hidePat=wi.length>0,woGal=()=>{const n=wi.length,w=n===1?480:n===2?340:230;return `${hidePat?'':'<div style="font-weight:800;color:#152452;margin:8px 0 2px">Gambar referensi dari Work Order</div>'}<div style="display:flex;flex-wrap:wrap;gap:10px;justify-content:space-around;align-items:flex-start;text-align:center;font-weight:700">${wi.map(x=>`<div><div style="width:${w}px;max-width:100%;height:300px;background:#fff url('${x.src}') center/contain no-repeat;border:1px solid #ccc"></div><div>${(WI_LBL[x.k]||x.k).toUpperCase()}</div></div>`).join('')}</div>`},isCust=$('tpModel').value.startsWith('Custom'),mk=(L)=>`<div style="text-align:center"><div style="font-weight:800;color:#152452;margin-bottom:2px">LENGAN ${L.toUpperCase()}${mixed?' ('+tot(L)+' pcs)':''}</div><div style="display:flex;justify-content:space-around;text-align:center;font-weight:700">${shirt('f',L)}${shirt('b',L)}</div></div>`;
  $('tpSheet').innerHTML=`<div style="display:flex;justify-content:space-between;align-items:center;border-bottom:3px solid #152452;padding-bottom:6px"><div style="font:30px 'Bebas Neue',sans-serif;color:#152452">TECH PACK &middot; TENX APPAREL</div><div style="text-align:right">Penjahit: <b>${v('tpPj')||'-'}</b><br>Deadline: <b>${v('tpDl')||'-'}</b></div></div>
  <div style="font-size:16px;font-weight:800;margin:8px 0">${v('tpNama')||'NAMA PRODUK'} <span style="font-weight:400;font-size:12px">(${v('tpModel')}, lengan ${mixed?'pendek &amp; panjang':v('tpLg').toLowerCase()})</span></div>${mixed?`<div style="background:#fff3cd;border:2px solid #e0a800;border-radius:6px;padding:5px 8px;font-weight:700;margin-bottom:4px">&#9888; PESANAN CAMPURAN: ${tot('Pendek')} pcs LENGAN PENDEK + ${tot('Panjang')} pcs LENGAN PANJANG &mdash; perhatikan jenis lengan tiap ukuran.</div>`:''}
- <div class="sec">Mockup</div>${mixed&&!isCust?types.map(mk).join(''):`<div style="display:flex;justify-content:space-around;text-align:center;font-weight:700">${shirt('f')}${shirt('b')}</div>`}
+ <div class="sec">Mockup${hidePat?' (dari Work Order)':''}</div>${hidePat?'':mixed&&!isCust?types.map(mk).join(''):`<div style="display:flex;justify-content:space-around;text-align:center;font-weight:700">${shirt('f')}${shirt('b')}</div>`}${wi.length?woGal():''}
  <div class="sec">Bahan &amp; Warna</div><table><tr><th>Bagian</th><th>Supplier</th><th>Jenis Kain</th><th>Warna</th><th>Swatch</th></tr>${Object.keys(N).map(p=>{const x=S[p]||{};return `<tr><td>${N[p]}</td><td>${x.sup?(window.tkiNama?tkiNama(x.sup):x.sup):'-'}</td><td>${x.k||'-'}</td><td>${x.u?`<a href="${x.u}">${x.w}</a>`:x.w||'-'}</td><td><span style="display:inline-block;width:40px;height:16px;background:${x.h||'#fff'};border:1px solid #333"></span></td></tr>`}).join('')}</table>
  <div class="sec">Rekap Ukuran</div><table><tr><th>Lengan</th>${szs.map(s=>`<th>${s}</th>`).join('')}<th>Total</th></tr>${['Pendek','Panjang'].filter(t=>tot(t)).map(t=>`<tr><td>${t}</td>${szs.map(s=>`<td>${CNT[s][t]||''}</td>`).join('')}<td><b>${tot(t)}</b></td></tr>`).join('')||'<tr><td>Belum ada ukuran</td></tr>'}</table>
  ${WL.length&&$('tpShowWL').checked?(()=>{const isP=x=>/pendek/i.test(x.l),cell=(x,i)=>`<div style="border-bottom:1px dotted #bbb;padding:1px 0">${i+1}. ${e2(x.n)} &middot; <b>${e2(x.u)}</b></div>`,grid=a=>`<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:1px 14px;font-size:10px;text-align:left">${a.map(cell).join('')}</div>`;
@@ -3870,7 +3924,7 @@ window.tpFoot=()=>{const m=tpMeta,cb=m?m.createdBy:tpWho(),ca=m?m.createdAt:Date
 const tpCurInfo=()=>{const e=$('tpCur');if(!e)return;
  if(!tpId||!tpMeta){e.innerHTML='Tech pack baru &middot; pembuat: <b>'+e2(tpWho())+'</b> (tercatat saat disimpan)';return}
  e.innerHTML='&#9729; <b>'+e2(tpId)+'</b> &middot; dibuat oleh <b>'+e2(tpMeta.createdBy)+'</b> ('+tpDt(tpMeta.createdAt)+') &middot; terakhir diubah <b>'+e2(tpMeta.updatedBy||'-')+'</b> ('+tpDt(tpMeta.updatedAt)+')'};
-const snap=()=>JSON.parse(JSON.stringify({f:{nama:$('tpNama').value,pj:$('tpPj').value,dl:$('tpDl').value,model:$('tpModel').value,lg:$('tpLg').value,note:$('tpNote').value,same:$('tpSame').checked,showWL:$('tpShowWL').checked},S:S,CNT:CNT,IMG:IMG,WL:WL}));
+const snap=()=>JSON.parse(JSON.stringify({f:{nama:$('tpNama').value,pj:$('tpPj').value,dl:$('tpDl').value,model:$('tpModel').value,lg:$('tpLg').value,note:$('tpNote').value,same:$('tpSame').checked,showWL:$('tpShowWL').checked,woHide:$('tpWoHide').checked},S:S,CNT:CNT,IMG:IMG,WL:WL}));
 const pcsN=()=>Object.keys(CNT).reduce((a,k)=>a+(CNT[k].Panjang||0)+(CNT[k].Pendek||0),0);
 async function mkTpPdf(){const host=document.createElement('div');host.style.cssText='position:fixed;left:-12000px;top:0;width:794px;background:#fff';const cl=$('tpSheet').cloneNode(true);cl.style.cssText='transform:none;margin:0;width:794px';host.appendChild(cl);document.body.appendChild(host);
  let c;try{const sc=Math.max(1,Math.min(2,Math.sqrt(12e6/(794*Math.max(1,cl.offsetHeight)))));c=await html2canvas(cl,{scale:sc,useCORS:true,backgroundColor:'#fff',logging:false})}finally{host.remove()}
@@ -3909,7 +3963,7 @@ window.tpPdfOut=async btn=>{const o=btn.textContent;btn.disabled=true;btn.textCo
  try{let g;try{g=await tpSave();tpToast('PDF diunduh & disimpan ke Arsip Cloud')}catch(e){console.error(e);if(/Dibatalkan/.test(e.message)){alert(e.message);return}tpToast('Gagal menyimpan ke arsip cloud, PDF tetap diunduh');g=await mkTpPdf()}
   g.pdf.save(tpPdfName($('tpNama').value))}catch(e){alert('Gagal membuat PDF: '+e.message)}
  finally{btn.disabled=false;btn.textContent=o}};
-window.tpReset=()=>{if(!confirm('Kosongkan tech pack?'))return;S={};CNT={};IMG={};WL=[];tpId=null;tpMeta=null;tpLoadedAt=0;['tpNama','tpPj','tpDl','tpPaste'].forEach(i=>$(i).value='');save();tpCat();tpR();tpCurInfo()};
+window.tpReset=()=>{if(!confirm('Kosongkan tech pack?'))return;S={};CNT={};IMG={};WL=[];$('tpWoHide').checked=false;tpWiList();tpId=null;tpMeta=null;tpLoadedAt=0;['tpNama','tpPj','tpDl','tpPaste'].forEach(i=>$(i).value='');save();tpCat();tpR();tpCurInfo()};
 window.tpTab=t=>{const a=t==='arsip';$('tpPageMake').style.display=a?'none':'block';$('tpPageArsip').style.display=a?'block':'none';
  $('tpTabMake').classList.toggle('on',!a);$('tpTabArsip').classList.toggle('on',a);$('techpackApp').classList.toggle('tp-arsip',a);if(a)tpArRender();else setTimeout(tpFit,30);window.scrollTo(0,0)};
 function tpStatus(){const e=$('tpArSync');if(!e)return;
@@ -3931,7 +3985,7 @@ Dibuat oleh <span class="tp-by">${e2(r.createdBy||'-')}</span> &middot; ${tpDt(r
 window.tpArDl=async id=>{let r;try{tpToast('Mengambil PDF…');r=await tpGet(id)}catch(e){return alert('Gagal mengambil PDF: '+e.message)}if(!r||!r.pdf)return alert('PDF tidak ditemukan.');
  const u=URL.createObjectURL(new Blob([r.pdf],{type:'application/pdf'})),a=document.createElement('a');a.href=u;a.download=tpPdfName(r.title);document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000)};
 window.tpArOpen=async id=>{let r;try{tpToast('Membuka tech pack…');r=await tpGet(id)}catch(e){return alert('Gagal membuka: '+e.message)}if(!r)return;
- const st=r.state,f=st.f||{};S=st.S||{};CNT=st.CNT||{};IMG=st.IMG||{};WL=st.WL||[];$('tpShowWL').checked=f.showWL!==false;
+ const st=r.state,f=st.f||{};S=st.S||{};CNT=st.CNT||{};IMG=st.IMG||{};WL=st.WL||[];$('tpShowWL').checked=f.showWL!==false;$('tpWoHide').checked=!!f.woHide;tpWiList();
  $('tpNama').value=f.nama||'';$('tpPj').value=f.pj||'';$('tpDl').value=f.dl||'';$('tpModel').value=f.model||$('tpModel').value;$('tpLg').value=f.lg||$('tpLg').value;$('tpNote').value=f.note||'';$('tpSame').checked=!!f.same;
  tpId=id;tpMeta={createdBy:r.createdBy,createdAt:r.createdAt,updatedBy:r.updatedBy,updatedAt:r.updatedAt};tpLoadedAt=Date.now();
  save();tpCat();tpR();tpCurInfo();tpTab('make');tpToast('Dibuka dari arsip. Klik Simpan ke Arsip untuk memperbarui.')};
@@ -4298,6 +4352,9 @@ async function saveInvoiceRecord(record){
   }
 }
 
+/* Nama orang yang sedang login (sama dengan yang dipakai Work Order). state.myName hanya terisi utk role desainer/produksi,
+   jadi untuk Admin dulu tersimpan '-' dan nota tidak terhitung di Papan Evaluasi. */
+function kgWho(){ try{ const n = (typeof stokMe==='function') ? stokMe() : ''; if(n) return n; }catch(e){} return (state && state.myName) || '-'; }
 async function addPaymentToInvoice(invNo, amount, note, extra){
   if(!CONFIG_READY) return false;
   const ref = db.collection('invoices').doc(invNo);
@@ -4310,7 +4367,7 @@ async function addPaymentToInvoice(invNo, amount, note, extra){
       const pay = {
         amount: Number(amount)||0,
         note: note || '',
-        by: state.myName || '-',
+        by: kgWho(),
         at: (extra && extra.at) || new Date().toISOString()
       };
       if(extra && extra.proofUrl) pay.proofUrl = extra.proofUrl;
@@ -6231,8 +6288,8 @@ async function ensureNotaSaved(){
       total: subtotal,
       notes: document.getElementById('notes').value || '',
       totalDibayar: dp,
-      payments: dp > 0 ? [{ amount: dp, note: 'DP awal saat nota dibuat', by: state.myName || '-', at: new Date().toISOString() }] : [],
-      createdBy: state.myName || '-',
+      payments: dp > 0 ? [{ amount: dp, note: 'DP awal saat nota dibuat', by: kgWho(), at: new Date().toISOString() }] : [],
+      createdBy: kgWho(),
       createdAt: new Date().toISOString()
     };
     const srcPid = notaSourceProjectId;
@@ -9412,8 +9469,8 @@ async function saveNotaEdit(silent){
       const sig = o => JSON.stringify([o.custName,o.custPhone||'',o.invDate||'',o.dueDate||'',o.notes||'',(o.items||[]).map(i=>[i.desc,Number(i.price)||0,Number(i.qty)||0])]);
       if(sig(d) === sig(patch)){ changed = false; return; }
       changed = true;
-      const hist = (d.editHistory||[]).concat([{ at:new Date().toISOString(), by:state.myName||'-', totalDari:Number(d.total)||0, totalMenjadi:subtotal, namaDari:d.custName||'' }]).slice(-30);
-      tx.update(ref, Object.assign({}, patch, { editedAt:new Date().toISOString(), editedBy:state.myName||'-', editHistory:hist }));
+      const hist = (d.editHistory||[]).concat([{ at:new Date().toISOString(), by:kgWho(), totalDari:Number(d.total)||0, totalMenjadi:subtotal, namaDari:d.custName||'' }]).slice(-30);
+      tx.update(ref, Object.assign({}, patch, { editedAt:new Date().toISOString(), editedBy:kgWho(), editHistory:hist }));
     });
     if(changed){
       await notaEditPropagate(invNo, before, patch);
@@ -9470,7 +9527,7 @@ async function kgMutatePayments(invNo, fn, label){
       const d = sn.data();
       const pays = fn((d.payments||[]).map(x=>Object.assign({}, x)));
       const totalDibayar = pays.reduce((a,x)=>a+(Number(x.amount)||0), 0);
-      const hist = (d.editHistory||[]).concat([{ at:new Date().toISOString(), by:state.myName||'-', pembayaran:label, dibayarDari:Number(d.totalDibayar)||0, dibayarMenjadi:totalDibayar }]).slice(-30);
+      const hist = (d.editHistory||[]).concat([{ at:new Date().toISOString(), by:kgWho(), pembayaran:label, dibayarDari:Number(d.totalDibayar)||0, dibayarMenjadi:totalDibayar }]).slice(-30);
       tx.update(ref, { payments:pays, totalDibayar, editHistory:hist });
     });
     try{ trkSyncSoon(); }catch(e){}
@@ -12168,6 +12225,22 @@ function admLoad(month){
       .onSnapshot(sn=>{ admData[month][col] = sn.docs.map(d=>d.data()); renderAbsensi(); }, e=>console.warn('[kpi admin] '+col, e));
   });
 }
+/* Pesanan masuk (Admin): nota (non-reseller) yang sudah ada DP/pembayaran. Poin diberikan ke admin yang mencatat
+   pembayaran PERTAMA, pada bulan pembayaran itu dicatat (bukan bulan nota dibuat). Nota belum DP belum dihitung. */
+function admPesananVal(month, sama){
+  const pr = month.split('-').map(Number), a = new Date(pr[0],pr[1]-1,1).getTime(), z = new Date(pr[0],pr[1],1).getTime();
+  const seen = {}, all = [];
+  (((admData[month]||{}).invoices)||[]).concat(typeof invoicesCache!=='undefined' ? invoicesCache : []).forEach(i=>{ const no = String(i.invNo); if(seen[no]) return; seen[no] = 1; all.push(i); });
+  return all.filter(i=>{
+    if(i.source==='reseller') return false;
+    const ps = (i.payments||[]).filter(x=>(Number(x.amount)||0)>0).slice().sort((x,y)=>(Date.parse(x.at)||0)-(Date.parse(y.at)||0));
+    if(!ps.length) return false;
+    const t = Date.parse(ps[0].at) || Date.parse(i.createdAt) || 0;
+    if(t < a || t >= z) return false;
+    const by = (ps[0].by && ps[0].by!=='-') ? ps[0].by : i.createdBy;
+    return sama(by);
+  }).length;
+}
 function adminKpi(e, month, wd, monthAtt){
   admLoad(month);
   const norm = n=>String(n||'').toLowerCase().replace(/\s+/g,' ').trim(), me = norm(e.name);
@@ -12175,7 +12248,7 @@ function adminKpi(e, month, wd, monthAtt){
   const parts = [], bits = [];
   admList(e.division).forEach(k=>{
     const tgtDay = admTarget(k); if(!tgtDay) return;
-    const val = ((admData[month]||{})[k[3]]||[]).filter(x=> k[3]==='invoices' ? x.source!=='reseller' && sama(x.createdBy) : sama(k[3]==='stokLog' ? x.by : x.createdBy)).length;
+    const val = k[0]==='admPesanan' ? admPesananVal(month, sama) : ((admData[month]||{})[k[3]]||[]).filter(x=> k[3]==='invoices' ? x.source!=='reseller' && sama(x.createdBy) : sama(k[3]==='stokLog' ? x.by : x.createdBy)).length;
     const tgt = wd * tgtDay;
     parts.push(tgt ? Math.min(120, val/tgt*100) : 0); bits.push(k[1]+' '+val+'/'+tgt);
   });
